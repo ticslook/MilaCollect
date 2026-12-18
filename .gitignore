@@ -378,3 +378,5 @@ appsettings.*.local.json
 server/**/appsettings.Development.local.json
 # Documento local (pode ter dados pessoais)
 question*riocep.pdf
+# Credenciais OAuth do Google baixadas do console
+client_secret*.json
