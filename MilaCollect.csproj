@@ -96,4 +96,9 @@
 		<AndroidAsset Remove="server\**" />
 	</ItemGroup>
 
+	<!-- Exceção: modelos do questionário e regras da planilha, compartilhados com o servidor (uma cópia só). -->
+	<ItemGroup>
+		<Compile Include="server\src\MilaCollect.Shared\Forms\*.cs" Link="Shared\%(Filename)%(Extension)" />
+	</ItemGroup>
+
 </Project>
