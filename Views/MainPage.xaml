@@ -491,6 +491,22 @@
             </Grid>
         </Border>
 
+        <!-- ===================== Sincronizando (cobre a tela) ===================== -->
+        <ContentView x:Name="SyncOverlay" Grid.RowSpan="2" IsVisible="False" BackgroundColor="#B3051F20">
+            <ContentView.GestureRecognizers>
+                <TapGestureRecognizer />
+            </ContentView.GestureRecognizers>
+            <Border Style="{StaticResource Card}" Margin="32" Padding="24" MaximumWidthRequest="420"
+                    HorizontalOptions="Fill" VerticalOptions="Center">
+                <VerticalStackLayout Spacing="14">
+                    <ActivityIndicator IsRunning="True" Color="{StaticResource Green700}" HorizontalOptions="Center" />
+                    <Label Text="Sincronizando" Style="{StaticResource SectionTitle}" HorizontalTextAlignment="Center" />
+                    <Label x:Name="SyncStatusLabel" Text="Preparando…" Style="{StaticResource Muted}"
+                           HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
+            </Border>
+        </ContentView>
+
     </Grid>
 
 </ContentPage>

@@ -135,6 +135,11 @@ Services/
   AuthService.cs     Sessão Google em SecureStorage (access + refresh token, expirações, nome, e-mail, foto) + SessionChanged.
                      GetAccessTokenAsync renova por POST /api/auth/refresh; SendAsync repete uma vez após 401;
                      SignOutAsync chama /api/auth/logout. Sem internet a sessão continua (vale o refresh token)
+  SyncService.cs     Sincronização: respostas finalizadas e recusas com SyncedAt nulo, por pesquisa, lotes de 20 em POST /api/sync
+                     (1º lote leva o .milacollect). Mídia por PUT nas URLs pré-assinadas do B2 + /api/sync/media/confirm;
+                     só marca "Sincronizada" com toda a mídia confirmada e se a resposta não foi editada no meio
+                     (MarkSyncedAsync com UpdatedAt). Acorda o servidor antes (/api/health, aviso após 4 s). Automática ao
+                     abrir com Wi-Fi e login (Configurações → "Sincronizar sozinho no Wi-Fi", padrão ligado)
   ApiConfig.cs       BaseUrl = https://milacollect.ticslook.com (Render; servidor em server\), CallbackScheme = "milacollect"
 Views/
   MainPage           Cabeçalho + 4 abas (Início, Pesquisas, Respostas, Menu) com barra inferior flutuante.
@@ -223,7 +228,7 @@ O app usa `WebAuthenticator`:
 - **Salvamento automático**: no `FormRunnerPage`, as respostas são salvas como rascunho (`IsDraft = true`) cerca de 600 ms após cada alteração, ao trocar de bloco e quando o app vai para segundo plano.
 - **Ao sair pelo voltar**: o app avisa que as respostas ficam salvas e pergunta "Sair" ou "Continuar preenchendo".
 - **No Início**: a seção "Continue de onde parou" retoma o rascunho no bloco salvo.
-- **Rascunhos ficam fora** da contagem de coletadas e da futura sincronização.
+- **Rascunhos ficam fora** da contagem de coletadas e da sincronização.
 - **Botão Próximo/Finalizar**: fica desativado enquanto houver pergunta obrigatória visível do bloco sem resposta
   (texto só com espaços não conta); um aviso discreto mostra "Faltam N respostas obrigatórias". "Voltar" sempre ativo.
 - **Editar uma resposta finalizada**: não salva sozinho. "Salvar alterações" só fica ativo se as respostas forem diferentes
@@ -242,11 +247,11 @@ O app usa `WebAuthenticator`:
    - login Google (`/mobileauth/Google`);
    - CRUD de formulários em JSON no formato `FormDefinition`/.milacollect, com visibilidade pública ou privada;
    - `GET` de pesquisas públicas sem login;
-   - recebimento das respostas (sincronização).
+   - recebimento das respostas (sincronização): feito (`/api/sync`; ver server/README.md).
 3. App:
    - "Baixar do servidor" (Origin = Downloaded, IsEditable = false, cache em LocalForm);
    - publicar pesquisa criada no app (ServerId, PublishedVersion, Visibility);
-   - implementar a sincronização (`MarkSyncedAsync` já existe);
+   - sincronização feita (botão Sincronizar + automática no Wi-Fi); falta testar fotos/áudios no B2 de verdade;
    - adicionar pesquisa por código/link.
 4. Site para criar e editar pesquisas.
 5. Ajustes menores:

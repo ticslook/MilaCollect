@@ -40,6 +40,7 @@ public partial class MainPage : ContentPage
         await FormRepository.Instance.EnsureLoadedAsync();
         await LoadResponsesAsync();
         await OpenIncomingFileAsync();
+        _ = TryAutoSyncAsync();
     }
 
     /// <summary>Arquivo .milacollect aberto pelo "Abrir com" do Android: vai para a prévia de importação.</summary>
@@ -296,19 +297,113 @@ public partial class MainPage : ContentPage
         }
     }
 
-    private async void OnSyncTapped(object? sender, TappedEventArgs e)
+    private async void OnSyncTapped(object? sender, TappedEventArgs e) => await SyncNowAsync();
+
+    private async Task SyncNowAsync()
     {
-        await Sheets.AlertAsync("Em breve",
-            "A sincronização das respostas com o servidor estará disponível em uma próxima versão.");
+        if (SyncService.IsRunning)
+        {
+            await Sheets.AlertAsync("Sincronizando", "A sincronização já está em andamento. Aguarde alguns instantes.", icon: Icons.Sync);
+            return;
+        }
+        if (!AuthService.Instance.IsSignedIn)
+        {
+            if (await Sheets.ConfirmAsync("Entre para sincronizar",
+                    "Para enviar as respostas ao servidor, entre com sua conta Google. As respostas continuam salvas neste aparelho.",
+                    "Entrar com Google", icon: Icons.Login))
+                await EntrarComGoogleAsync();
+            if (!AuthService.Instance.IsSignedIn) return;
+        }
+
+        SyncStatusLabel.Text = "Preparando…";
+        SyncOverlay.IsVisible = true;
+        SyncSummary? summary = null;
+        string? failure = null;
+        bool needsLogin = false;
+        try
+        {
+            var progress = new Progress<string>(text => SyncStatusLabel.Text = text);
+            summary = await SyncService.RunAsync(progress);
+        }
+        catch (SyncException ex)
+        {
+            failure = ex.Message;
+            needsLogin = ex.NeedsLogin;
+        }
+        catch (Exception ex)
+        {
+            failure = $"Erro inesperado: {ex.Message}";
+        }
+        finally
+        {
+            SyncOverlay.IsVisible = false;
+        }
+
+        await LoadResponsesAsync();
+
+        if (failure is not null)
+        {
+            if (needsLogin)
+            {
+                if (await Sheets.ConfirmAsync("Entre de novo", failure, "Entrar com Google", icon: Icons.Login))
+                    await EntrarComGoogleAsync();
+            }
+            else await Sheets.AlertAsync("Não foi possível sincronizar", failure, icon: Icons.Sync);
+            return;
+        }
+        if (summary is null) return;
+
+        if (summary.Pending == 0)
+            await Sheets.AlertAsync("Tudo em dia", "Não há respostas pendentes: todas já estão no servidor.", icon: Icons.Sync);
+        else if (summary.Failed == 0)
+            await Sheets.AlertAsync("Sincronização concluída",
+                summary.Synced == 1 ? "1 resposta enviada ao servidor." : $"{summary.Synced} respostas enviadas ao servidor.", icon: Icons.Sync);
+        else
+        {
+            var text = $"{summary.Synced} de {summary.Pending} respostas enviadas; {summary.Failed} continuam pendentes.";
+            if (summary.Errors.Count > 0) text += "\n\n" + string.Join("\n", summary.Errors.Select(m => "• " + m));
+            text += "\n\nToque em Sincronizar de novo para tentar outra vez; o que já foi enviado não se repete.";
+            await Sheets.AlertAsync("Sincronização incompleta", text, icon: Icons.Sync);
+        }
+    }
+
+    private static bool _autoSyncTried;
+
+    /// <summary>Uma vez por abertura do app: com login, Wi-Fi e respostas pendentes, sincroniza em segundo plano.</summary>
+    private async Task TryAutoSyncAsync()
+    {
+        if (_autoSyncTried || !SyncService.AutoSyncOnWifi || !AuthService.Instance.IsSignedIn || !SyncService.OnWifi) return;
+        _autoSyncTried = true;
+        try
+        {
+            if (await SyncService.CountPendingAsync() == 0) return;
+            var summary = await SyncService.RunAsync();
+            if (summary is { Synced: > 0 }) await LoadResponsesAsync();
+        }
+        catch
+        {
+            // Silencioso: o botão Sincronizar mostra o motivo quando a pessoa tentar.
+        }
     }
 
     private async void OnSettingsTapped(object? sender, TappedEventArgs e)
     {
+        var auto = SyncService.AutoSyncOnWifi;
         var choice = await Sheets.ChooseAsync("Configurações", new[]
         {
             new SheetOption("aparelho", "Nome deste aparelho", Icons.SwapDevice,
                 $"{DeviceIdentity.Name}  ·  coluna \"aparelho\" da planilha e transferências"),
+            new SheetOption("auto", "Sincronizar sozinho no Wi-Fi", Icons.Sync,
+                (auto ? "Ligado" : "Desligado") + "  ·  ao abrir o app, com login, envia as respostas pendentes"),
         });
+        if (choice == "auto")
+        {
+            SyncService.AutoSyncOnWifi = !auto;
+            await Sheets.AlertAsync("Sincronizar sozinho no Wi-Fi",
+                !auto ? "Ligado: ao abrir o app no Wi-Fi, com login, as respostas pendentes são enviadas sozinhas."
+                      : "Desligado: as respostas só são enviadas quando você tocar em Sincronizar.", icon: Icons.Sync);
+            return;
+        }
         if (choice != "aparelho") return;
         var name = await Sheets.PromptAsync("Nome deste aparelho",
             "Aparece na coluna \"aparelho\" das respostas coletadas a partir de agora e nos arquivos de transferência. Ex.: Tablet 1, Celular da Maria.",

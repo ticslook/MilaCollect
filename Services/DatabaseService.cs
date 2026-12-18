@@ -121,14 +121,20 @@ public class DatabaseService
         foreach (var id in ids) MediaService.DeleteForResponse(id);
     }
 
-    public async Task MarkSyncedAsync(int id)
+    /// <summary>
+    /// Marca como sincronizada. Se <paramref name="expectedUpdatedAt"/> não bate (a resposta foi editada durante o
+    /// envio), não marca: a versão nova vai na próxima sincronização.
+    /// </summary>
+    public async Task<bool> MarkSyncedAsync(int id, DateTime? expectedUpdatedAt = null)
     {
         var db = await GetConnectionAsync();
         var response = await GetResponseAsync(id);
-        if (response is null) return;
+        if (response is null || response.IsDraft) return false;
+        if (expectedUpdatedAt is not null && response.UpdatedAt != expectedUpdatedAt) return false;
 
         response.SyncedAt = DateTime.UtcNow;
         await db.UpdateAsync(response);
+        return true;
     }
 
     // ===================== Pesquisas =====================
