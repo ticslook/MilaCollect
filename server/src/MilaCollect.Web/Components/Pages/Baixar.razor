@@ -13,7 +13,7 @@
             @if (Url is not null)
             {
                 <div class="acoes">
-                    <a class="btn btn-principal" href="@Url" rel="nofollow"><Icone Nome="android" />Baixar o APK@(string.IsNullOrWhiteSpace(Versao) ? "" : $" (versão {Versao})")</a>
+                    <a class="btn btn-principal" href="@Url" rel="nofollow"><Icone Nome="android" />Baixar o APK@(string.IsNullOrWhiteSpace(Versao) ? "" : $" (versão {Versao}{(string.IsNullOrWhiteSpace(Tamanho) ? "" : $" · {Tamanho}")})")</a>
                 </div>
                 <p><small>O download vem do GitHub (página de versões do MilaCollect), em formato APK.</small></p>
             }
@@ -44,4 +44,5 @@
     private string? Url => Config["Site:ApkUrl"] is { Length: > 0 } u && Uri.TryCreate(u, UriKind.Absolute, out var uri)
                                                      && uri.Scheme == Uri.UriSchemeHttps ? uri.ToString() : null;
     private string? Versao => Config["Site:ApkVersao"];
+    private string? Tamanho => Config["Site:ApkTamanho"];
 }
