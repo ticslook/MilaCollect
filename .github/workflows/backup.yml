@@ -9,9 +9,8 @@
 name: Backup do banco
 
 on:
-  # Agendamento desligado: reativar depois de cadastrar NEON_DATABASE_URL, B2_KEY_ID e B2_APPLICATION_KEY nos Secrets.
-  # schedule:
-  #   - cron: "17 6 * * *"   # todo dia às 06:17 UTC (03:17 em Brasília)
+  schedule:
+    - cron: "17 6 * * *"   # todo dia às 06:17 UTC (03:17 em Brasília)
   workflow_dispatch: {}
 
 permissions:
@@ -77,14 +76,23 @@ jobs:
         run: |
           set -euo pipefail
           LIMITE=$(date -u -d "-${RETENCAO_DIAS} days" +%Y-%m-%dT%H:%M:%S)
+          # Lista "chave<TAB>data" de todos os dumps. Lista vazia ("None") não é erro.
           aws s3api list-objects-v2 --bucket "${B2_BUCKET}" --prefix "banco/" --endpoint-url "${B2_ENDPOINT}" \
-            --query "Contents[?LastModified<'${LIMITE}'].Key" --output text \
-            | tr '\t' '\n' | grep -v '^None$' | grep -v '^$' | while read -r CHAVE; do
-              echo "Apagando ${CHAVE}"
-              aws s3 rm "s3://${B2_BUCKET}/${CHAVE}" --endpoint-url "${B2_ENDPOINT}" --only-show-errors
-            done
+            --query "Contents[].[Key, LastModified]" --output text > lista.txt
+          # awk (e não grep): sem linhas encontradas ele sai com 0, o que não derruba o set -euo pipefail.
+          awk -F '\t' 'NF >= 2 && $1 != "None"' lista.txt > todos.txt
+          awk -F '\t' -v limite="${LIMITE}" '$2 < limite { print $1 }' todos.txt > antigos.txt
+          echo "Dumps no bucket: $(wc -l < todos.txt); com mais de ${RETENCAO_DIAS} dias (antes de ${LIMITE}Z): $(wc -l < antigos.txt)"
+          if [ ! -s antigos.txt ]; then echo "Nenhum dump antigo para apagar."; exit 0; fi
+          APAGADOS=0
+          while read -r CHAVE; do
+            echo "Apagando ${CHAVE}"
+            aws s3 rm "s3://${B2_BUCKET}/${CHAVE}" --endpoint-url "${B2_ENDPOINT}" --only-show-errors
+            APAGADOS=$((APAGADOS + 1))
+          done < antigos.txt
+          echo "Apagados: ${APAGADOS}"
           # Dica: no bucket, ative "Keep only the last version of the file" para que versões ocultas também saiam.
 
       - name: Limpar
         if: always()
-        run: rm -f ./*.dump
+        run: rm -f ./*.dump lista.txt todos.txt antigos.txt
