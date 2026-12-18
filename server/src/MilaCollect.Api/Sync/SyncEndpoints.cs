@@ -1,9 +1,9 @@
 using System.Security.Claims;
-using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using MilaCollect.Api.Auth;
 using MilaCollect.Api.Data;
+using MilaCollect.Api.Forms;
 using MilaCollect.Api.Storage;
 using MilaCollect.Shared;
 
@@ -32,9 +32,10 @@ public static class SyncEndpoints
 
     // ===================== POST /api/sync =====================
 
-    private static async Task<IResult> SyncAsync(SyncRequest body, ClaimsPrincipal principal, AppDbContext db,
+    private static async Task<IResult> SyncAsync(SyncRequest body, ClaimsPrincipal principal, FormService forms,
         IMediaStorage storage, ILoggerFactory logs, CancellationToken ct)
     {
+        var db = forms.Db;
         var me = await AuthEndpoints.FindUserAsync(principal, db, ct);
         if (me is null) return Results.Unauthorized();
 
@@ -48,58 +49,17 @@ public static class SyncEndpoints
         if (body.Definition is { Length: > 0 } && !IsJson(body.Definition))
             return Error("questionario_invalido", "O questionário enviado não é um JSON válido.");
 
-        // A pesquisa da conta: a que a pessoa criou ou da qual participa. Se só existe na conta de outra
-        // pessoa (ex.: a mesma pesquisa embutida ou um arquivo compartilhado), vira uma cópia separada nesta conta.
-        var form = await db.Forms.FirstOrDefaultAsync(f => f.OwnerId == me.Id && f.ClientFormId == clientFormId, ct);
-        var role = FormRole.Owner;
-        if (form is null)
-        {
-            var member = await db.FormMembers.Include(m => m.Form)
-                .Where(m => m.UserId == me.Id && m.Form!.ClientFormId == clientFormId)
-                .OrderBy(m => m.Role).FirstOrDefaultAsync(ct);
-            if (member is not null) { form = member.Form; role = member.Role; }
-        }
+        // A pesquisa: a baixada do servidor (se é da equipe), a da conta com o mesmo id ou uma cópia nova nesta conta.
+        Form form; FormRole? role; bool created;
+        try { (form, role, created) = await forms.ResolveAsync(me, clientFormId, body.ServerFormId, body.Title, body.FormVersion, ct); }
+        catch (FormException ex) { return FormEndpoints.Error(ex); }
+        if (created && string.IsNullOrEmpty(body.Definition))
+            return Error("questionario_ausente", "Envie o questionário junto na primeira sincronização desta pesquisa.");
 
-        if (form is null)
-        {
-            if (string.IsNullOrEmpty(body.Definition))
-                return Error("questionario_ausente", "Envie o questionário junto na primeira sincronização desta pesquisa.");
-            form = new Form
-            {
-                ClientFormId = clientFormId,
-                OwnerId = me.Id,
-                Title = Trim(body.Title, 300) is { Length: > 0 } t ? t : "Pesquisa sem título",
-                CurrentVersion = Math.Max(1, body.FormVersion),
-                Code = await NewCodeAsync(db, ct)
-            };
-            form.Members.Add(new FormMember { UserId = me.Id, Role = FormRole.Owner });
-            db.Forms.Add(form);
-        }
-
-        // Versão do questionário: quem edita (dono/editor) registra a versão nova; entrevistador só envia respostas.
-        if (!string.IsNullOrEmpty(body.Definition) && role != FormRole.Interviewer && body.FormVersion >= 1)
-        {
-            var version = Math.Max(1, body.FormVersion);
-            var exists = db.Entry(form).State != EntityState.Added
-                && await db.FormVersions.AnyAsync(v => v.FormId == form.Id && v.Version == version, ct);
-            if (!exists)
-            {
-                db.FormVersions.Add(new FormVersion
-                {
-                    FormId = form.Id,
-                    Version = version,
-                    SchemaVersion = body.SchemaVersion,
-                    DefinitionJson = body.Definition,
-                    CreatedById = me.Id
-                });
-            }
-            if (version >= form.CurrentVersion)
-            {
-                form.CurrentVersion = version;
-                if (Trim(body.Title, 300) is { Length: > 0 } title) form.Title = title;
-            }
-            form.UpdatedAt = DateTime.UtcNow;
-        }
+        // Versão do questionário: quem edita (dono/editor) registra; entrevistador só envia respostas.
+        if (!string.IsNullOrEmpty(body.Definition) && FormService.CanEdit(role) && body.FormVersion >= form.CurrentVersion)
+            await forms.SaveVersionAsync(form, me.Id, Math.Max(1, body.FormVersion), body.SchemaVersion, body.Definition,
+                FormService.ParseDefinition(body.Definition), ct, body.Title);
 
         // Respostas que já existem (em qualquer pesquisa: o ResponseUid é único no servidor).
         var uids = responses.Select(r => r.ResponseUid).Where(u => u != Guid.Empty).Distinct().ToList();
@@ -326,17 +286,4 @@ public static class SyncEndpoints
         ".m4a" or ".mp4" => "audio/mp4",
         _ => string.IsNullOrWhiteSpace(declared) || declared.Length > 100 ? "application/octet-stream" : declared
     };
-
-    private const string CodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // sem 0/O, 1/I
-
-    /// <summary>Código curto da pesquisa (ex.: K7Q2-MXR4), único.</summary>
-    private static async Task<string> NewCodeAsync(AppDbContext db, CancellationToken ct)
-    {
-        for (int attempt = 0; ; attempt++)
-        {
-            var chars = RandomNumberGenerator.GetItems<char>(CodeAlphabet, 8);
-            var code = $"{new string(chars, 0, 4)}-{new string(chars, 4, 4)}";
-            if (attempt >= 5 || !await db.Forms.AnyAsync(f => f.Code == code, ct)) return code;
-        }
-    }
 }

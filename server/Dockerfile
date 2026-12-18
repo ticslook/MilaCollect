@@ -21,8 +21,9 @@ RUN dotnet publish src/MilaCollect.Web/MilaCollect.Web.csproj \
         -o /app
 
 # ---------- runtime ----------
-# Imagem "chiseled": mínima, sem shell e já roda como usuário sem privilégios (app, uid 1654).
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled AS final
+# Imagem "chiseled-extra": mínima, sem shell, roda como usuário sem privilégios (app, uid 1654) e traz ICU e fusos
+# horários (pt-BR e America/Porto_Velho nas planilhas e no painel).
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra AS final
 WORKDIR /app
 COPY --from=build /app ./
 

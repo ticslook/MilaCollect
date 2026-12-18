@@ -12,6 +12,10 @@ using MilaCollect.Api.Auth;
 using MilaCollect.Api.Data;
 using MilaCollect.Api.Storage;
 using MilaCollect.Api.Sync;
+using MilaCollect.Api.Forms;
+using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
 using MilaCollect.Shared;
 
 namespace MilaCollect.Api;
@@ -49,6 +53,27 @@ public static class ApiSetup
         services.Configure<B2Options>(config.GetSection(B2Options.Section));
         services.AddSingleton<IMediaStorage, B2MediaStorage>();
         services.AddScoped<TokenService>();
+        services.AddScoped<FormService>();
+        services.AddScoped<ResponseService>();
+        services.AddScoped<PublicLinkService>();
+
+        // Enums como texto no JSON ("Owner", "Public"): mais legível para o app e para quem depura.
+        services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
+        // Link público: por IP, 30 envios (respostas + fotos) a cada 10 minutos.
+        services.AddRateLimiter(o =>
+        {
+            o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            o.OnRejected = async (ctx, ct) =>
+            {
+                ctx.HttpContext.Response.ContentType = "application/json";
+                await ctx.HttpContext.Response.WriteAsJsonAsync(new ApiError("muitos_envios",
+                    "Muitos envios seguidos deste endereço. Espere alguns minutos e tente de novo."), ct);
+            };
+            o.AddPolicy(FormEndpoints.PublicRateLimit, http => RateLimitPartition.GetFixedWindowLimiter(
+                http.Connection.RemoteIpAddress?.ToString() ?? "desconhecido",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(10), QueueLimit = 0 }));
+        });
 
         // Banco: ConnectionStrings__Default (Neon). Sem ele, o site e o /api/health continuam no ar.
         var connection = ConnectionStrings.Normalize(config.GetConnectionString("Default"));
@@ -129,6 +154,7 @@ public static class ApiSetup
         app.UseForwardedHeaders();
         app.UseAuthentication();
         app.UseAuthorization();
+        app.UseRateLimiter();
         return app;
     }
 
@@ -139,6 +165,7 @@ public static class ApiSetup
 
         app.MapAuthEndpoints();
         app.MapSyncEndpoints();
+        app.MapFormEndpoints();
 
         // Qualquer outra rota /api inexistente responde 404 em JSON (e não a página do site).
         app.Map("/api/{**resto}", () => Results.Json(new ApiError("nao_encontrado", "Rota da API não encontrada."),

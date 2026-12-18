@@ -31,6 +31,8 @@ public interface IMediaStorage
     string GetDownloadUrl(string objectKey, string? downloadFileName = null, TimeSpan? validFor = null);
     Task<bool> ExistsAsync(string objectKey, CancellationToken ct = default);
     Task DeleteAsync(IEnumerable<string> objectKeys, CancellationToken ct = default);
+    /// <summary>Envio pelo servidor (respostas do link: o navegador manda ao site, que repassa ao bucket).</summary>
+    Task UploadAsync(string objectKey, Stream content, string contentType, CancellationToken ct = default);
 
     /// <summary>Chave padrão: forms/{formId}/responses/{responseUid}/{arquivo}.</summary>
     static string KeyFor(Guid formId, Guid responseUid, string fileName) =>
@@ -131,6 +133,19 @@ public sealed class B2MediaStorage : IMediaStorage, IDisposable
             foreach (var v in exact)
                 await _client.Value.DeleteObjectAsync(new DeleteObjectRequest { BucketName = _opt.Bucket, Key = key, VersionId = v.VersionId }, ct);
         }
+    }
+
+    public async Task UploadAsync(string objectKey, Stream content, string contentType, CancellationToken ct = default)
+    {
+        await _client.Value.PutObjectAsync(new PutObjectRequest
+        {
+            BucketName = _opt.Bucket,
+            Key = objectKey,
+            InputStream = content,
+            ContentType = contentType,
+            AutoCloseStream = false,
+            UseChunkEncoding = false   // o B2 não aceita o envio em blocos assinados do SDK
+        }, ct);
     }
 
     public void Dispose()
