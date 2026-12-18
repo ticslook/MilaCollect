@@ -12,6 +12,8 @@ public class ResponseListItem
 
     // Usados nos cartões de "Continue de onde parou"
     public bool IsDraft { get; set; }
+    /// <summary>Finalizada (ou recusa) ainda não enviada ao servidor.</summary>
+    public bool CanSync { get; set; }
     public string ProgressLabel { get; set; } = "";
     public double Progress { get; set; }
 
@@ -42,6 +44,7 @@ public class ResponseListItem
                 ? $"atualizado em {(r.UpdatedAt ?? r.CreatedAt):dd/MM/yyyy HH:mm}"
                 : r.CreatedAt.ToString("dd/MM/yyyy HH:mm"),
             IsDraft = r.IsDraft,
+            CanSync = !r.IsDraft && !r.SyncedAt.HasValue,
             StatusLabel = r.IsDraft ? "Em andamento" : r.Refused ? "Recusou participar" : r.SyncedAt.HasValue ? "Sincronizada" : "Pendente",
             StatusColor = (Color)resources[r.IsDraft ? "StatusDraft" : r.Refused ? "Danger" : r.SyncedAt.HasValue ? "StatusSynced" : "StatusPending"],
             ProgressLabel = $"Bloco {block + 1} de {blocks}",

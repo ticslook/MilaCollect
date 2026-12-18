@@ -9,6 +9,10 @@ public class ResponseGroup : INotifyPropertyChanged
     public string Title { get; set; } = "";
     public string MetaLabel { get; set; } = "";
     public bool FormExists { get; set; }
+    /// <summary>Finalizadas e recusas ainda não enviadas ao servidor.</summary>
+    public int PendingCount { get; set; }
+    public bool CanSync => FormExists && PendingCount > 0;
+    public string SyncLabel => $"Sincronizar ({PendingCount})";
     public DateTime LatestDate { get; set; }
     public List<ResponseListItem> Items { get; set; } = new();
 
@@ -62,6 +66,7 @@ public class ResponseGroup : INotifyPropertyChanged
                 FormId = g.Key,
                 Title = form?.Title ?? "Pesquisa removida",
                 FormExists = form != null,
+                PendingCount = pending,
                 MetaLabel = string.Join("  ·  ", parts),
                 LatestDate = items.Max(i => i.SortDate),
                 Items = items

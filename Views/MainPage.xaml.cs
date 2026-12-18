@@ -250,6 +250,12 @@ public partial class MainPage : ContentPage
             await Shell.Current.GoToAsync($"{nameof(ResponsesListPage)}?formId={group.FormId}");
     }
 
+    private async void OnResponseGroupSyncClicked(object? sender, EventArgs e)
+    {
+        if ((sender as Button)?.CommandParameter is ResponseGroup group)
+            await SyncNowAsync(r => r.FormId == group.FormId, "nesta pesquisa");
+    }
+
     private async void OnResponseGroupExportClicked(object? sender, EventArgs e)
     {
         if ((sender as Button)?.CommandParameter is ResponseGroup group)
@@ -298,72 +304,19 @@ public partial class MainPage : ContentPage
 
     private async void OnSyncTapped(object? sender, TappedEventArgs e) => await SyncNowAsync();
 
-    private async Task SyncNowAsync()
+    /// <summary>Véu de espera da tela (texto = mostrar; null = esconder).</summary>
+    internal void SetBusy(string? text)
     {
-        if (SyncService.IsRunning)
-        {
-            await Sheets.AlertAsync("Sincronizando", "A sincronização já está em andamento. Aguarde alguns instantes.", icon: Icons.Sync);
-            return;
-        }
-        if (!AuthService.Instance.IsSignedIn)
-        {
-            if (await Sheets.ConfirmAsync("Entre para sincronizar",
-                    "Para enviar as respostas ao servidor, entre com sua conta Google. As respostas continuam salvas neste aparelho.",
-                    "Entrar com Google", icon: Icons.Login))
-                await EntrarComGoogleAsync();
-            if (!AuthService.Instance.IsSignedIn) return;
-        }
-
-        SyncStatusLabel.Text = "Preparando…";
+        if (text is null) { SyncOverlay.IsVisible = false; return; }
+        SyncStatusLabel.Text = text;
         SyncOverlay.IsVisible = true;
-        SyncSummary? summary = null;
-        string? failure = null;
-        bool needsLogin = false;
-        try
-        {
-            var progress = new Progress<string>(text => SyncStatusLabel.Text = text);
-            summary = await SyncService.RunAsync(progress);
-        }
-        catch (SyncException ex)
-        {
-            failure = ex.Message;
-            needsLogin = ex.NeedsLogin;
-        }
-        catch (Exception ex)
-        {
-            failure = $"Erro inesperado: {ex.Message}";
-        }
-        finally
-        {
-            SyncOverlay.IsVisible = false;
-        }
+    }
 
+    /// <summary>Sincroniza tudo, ou só o que passar no filtro (uma pesquisa).</summary>
+    internal async Task SyncNowAsync(Func<SavedResponse, bool>? only = null, string? scope = null)
+    {
+        await SyncUi.RunAsync(SetBusy, only, scope);
         await LoadResponsesAsync();
-
-        if (failure is not null)
-        {
-            if (needsLogin)
-            {
-                if (await Sheets.ConfirmAsync("Entre de novo", failure, "Entrar com Google", icon: Icons.Login))
-                    await EntrarComGoogleAsync();
-            }
-            else await Sheets.AlertAsync("Não foi possível sincronizar", failure, icon: Icons.Sync);
-            return;
-        }
-        if (summary is null) return;
-
-        if (summary.Pending == 0)
-            await Sheets.AlertAsync("Tudo em dia", "Não há respostas pendentes: todas já estão no servidor.", icon: Icons.Sync);
-        else if (summary.Failed == 0)
-            await Sheets.AlertAsync("Sincronização concluída",
-                summary.Synced == 1 ? "1 resposta enviada ao servidor." : $"{summary.Synced} respostas enviadas ao servidor.", icon: Icons.Sync);
-        else
-        {
-            var text = $"{summary.Synced} de {summary.Pending} respostas enviadas; {summary.Failed} continuam pendentes.";
-            if (summary.Errors.Count > 0) text += "\n\n" + string.Join("\n", summary.Errors.Select(m => "• " + m));
-            text += "\n\nToque em Sincronizar de novo para tentar outra vez; o que já foi enviado não se repete.";
-            await Sheets.AlertAsync("Sincronização incompleta", text, icon: Icons.Sync);
-        }
     }
 
     private static bool _autoSyncTried;
@@ -438,23 +391,5 @@ public partial class MainPage : ContentPage
         if (confirmar) await AuthService.Instance.SignOutAsync();
     }
 
-    private async Task EntrarComGoogleAsync()
-    {
-        if (!ApiConfig.IsConfigured)
-        {
-            await Sheets.AlertAsync("Em breve",
-                "O login com Google estará disponível quando o servidor do MilaCollect for publicado. Enquanto isso, use o app como visitante.");
-            return;
-        }
-
-        try
-        {
-            if (await AuthService.Instance.SignInWithGoogleAsync())
-                await Sheets.AlertAsync("Bem-vindo(a)!", $"Conectado como {AuthService.Instance.CurrentUserLabel}.");
-        }
-        catch (Exception ex)
-        {
-            await Sheets.AlertAsync("Não foi possível entrar", ex.Message);
-        }
-    }
+    private static Task EntrarComGoogleAsync() => SyncUi.SignInAsync();
 }

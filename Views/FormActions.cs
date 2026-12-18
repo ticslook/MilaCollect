@@ -24,6 +24,8 @@ public static class FormActions
         const string transferir = "transferir";
         const string excluir = "excluir";
         const string publicar = "publicar";
+        const string sincronizar = "sincronizar";
+        var pendentes = await SyncUi.PendingForFormAsync(formId);
 
         var options = new List<SheetOption>
         {
@@ -40,6 +42,9 @@ public static class FormActions
                 local.ServerId is null ? "Equipe, painel no site e link para responder"
                 : local.PublishedVersion == local.Version ? $"Publicada (versão {local.Version}); envia de novo"
                 : $"Enviar a versão {local.Version} (no servidor: {local.PublishedVersion?.ToString() ?? "outra"})"));
+        if (pendentes > 0)
+            options.Add(new(sincronizar, "Sincronizar respostas", Icons.Sync,
+                pendentes == 1 ? "Enviar ao servidor a resposta pendente desta pesquisa" : $"Enviar ao servidor as {pendentes} respostas pendentes desta pesquisa"));
         options.Add(new(exportar, "Exportar respostas", Icons.Table, "Planilha XLSX ou CSV"));
         options.Add(new(transferir, "Transferir para outro aparelho", Icons.SwapDevice, "Respostas, fotos e áudios num arquivo .milabackup"));
         options.Add(new(excluir, "Excluir", Icons.Delete, local.Origin == FormOrigin.Embedded ? "Ocultar do aparelho" : "Apaga a pesquisa e as respostas") { Destructive = true });
@@ -83,6 +88,11 @@ public static class FormActions
 
             case publicar:
                 await PublishAsync(page, local, form);
+                return true;
+
+            case sincronizar:
+                if (page is MainPage mainPage) await mainPage.SyncNowAsync(r => r.FormId == formId, "nesta pesquisa");
+                else await SyncUi.RunAsync(_ => { }, r => r.FormId == formId, "nesta pesquisa");
                 return true;
 
             case excluir:

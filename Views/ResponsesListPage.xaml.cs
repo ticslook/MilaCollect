@@ -34,6 +34,27 @@ public partial class ResponsesListPage : ContentPage
         await Shell.Current.GoToAsync($"{nameof(ExportPage)}?formId={_formId}");
     }
 
+    private void SetBusy(string? text)
+    {
+        if (text is null) { BusyOverlay.IsVisible = false; return; }
+        BusyLabel.Text = text;
+        BusyOverlay.IsVisible = true;
+    }
+
+    private async void OnSincronizarTodasClicked(object? sender, EventArgs e)
+    {
+        var formId = _formId;
+        await SyncUi.RunAsync(SetBusy, r => r.FormId == formId, "nesta pesquisa");
+        await LoadResponsesAsync();
+    }
+
+    private async void OnSincronizarClicked(object? sender, EventArgs e)
+    {
+        if (sender is not Button button || button.CommandParameter is not int id) return;
+        await SyncUi.RunAsync(SetBusy, r => r.Id == id, "nesta resposta");
+        await LoadResponsesAsync();
+    }
+
     private async Task LoadResponsesAsync()
     {
         var saved = await DatabaseService.Instance.GetAllResponsesAsync();
@@ -57,7 +78,7 @@ public partial class ResponsesListPage : ContentPage
         if (response is null) return;
 
         var mensagemAviso = response.SyncedAt.HasValue
-            ? "Esta resposta já foi sincronizada com a planilha. Excluir aqui remove apenas do celular — a linha na planilha do Google precisa ser removida manualmente, se necessário.\n\nDeseja excluir mesmo assim?"
+            ? "Esta resposta já foi enviada ao servidor. Excluir aqui remove apenas deste aparelho; no servidor (painel do site) ela continua.\n\nDeseja excluir mesmo assim?"
             : "Deseja excluir esta resposta? Essa ação não pode ser desfeita.";
         if (System.IO.Directory.Exists(System.IO.Path.Combine(MediaService.Root, id.ToString())))
             mensagemAviso += "\n\nAs fotos e os áudios desta resposta também serão apagados.";

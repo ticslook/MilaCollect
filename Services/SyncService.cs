@@ -53,18 +53,20 @@ public static class SyncService
     public static async Task<int> CountPendingAsync() =>
         (await DatabaseService.Instance.GetAllResponsesAsync()).Count(IsPending);
 
-    private static bool IsPending(SavedResponse r) => !r.IsDraft && r.SyncedAt is null;
+    public static bool IsPending(SavedResponse r) => !r.IsDraft && r.SyncedAt is null;
 
     public static bool OnWifi => Connectivity.Current.NetworkAccess == NetworkAccess.Internet
         && Connectivity.Current.ConnectionProfiles.Contains(ConnectionProfile.WiFi);
 
     /// <summary>Roda uma sincronização. null = já havia outra em andamento.</summary>
-    public static async Task<SyncSummary?> RunAsync(IProgress<string>? progress = null, CancellationToken ct = default)
+    /// <param name="only">Filtro opcional: só as respostas pendentes que passarem (uma resposta, uma pesquisa).</param>
+    public static async Task<SyncSummary?> RunAsync(IProgress<string>? progress = null, CancellationToken ct = default,
+        Func<SavedResponse, bool>? only = null)
     {
         if (!await Running.WaitAsync(0, ct)) return null;
         try
         {
-            return await RunCoreAsync(progress, ct);
+            return await RunCoreAsync(progress, only, ct);
         }
         finally
         {
@@ -72,7 +74,7 @@ public static class SyncService
         }
     }
 
-    private static async Task<SyncSummary> RunCoreAsync(IProgress<string>? progress, CancellationToken ct)
+    private static async Task<SyncSummary> RunCoreAsync(IProgress<string>? progress, Func<SavedResponse, bool>? only, CancellationToken ct)
     {
         var auth = AuthService.Instance;
         if (!ApiConfig.IsConfigured)
@@ -83,7 +85,7 @@ public static class SyncService
             throw new SyncException("Sem conexão com a internet. As respostas continuam salvas no aparelho; tente de novo quando tiver sinal.");
 
         var all = await DatabaseService.Instance.GetAllResponsesAsync();
-        var pending = all.Where(IsPending).OrderBy(r => r.CreatedAt).ToList();
+        var pending = all.Where(r => IsPending(r) && (only is null || only(r))).OrderBy(r => r.CreatedAt).ToList();
         var summary = new SyncSummary { Pending = pending.Count };
         if (pending.Count == 0) return summary;
 

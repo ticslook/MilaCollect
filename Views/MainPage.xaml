@@ -145,6 +145,8 @@
                                     Clicked="OnResponseGroupSeeAllClicked" CommandParameter="{Binding .}" />
                             <Button Text="Exportar" Style="{StaticResource PillButton}" IsVisible="{Binding FormExists}"
                                     Clicked="OnResponseGroupExportClicked" CommandParameter="{Binding .}" />
+                            <Button Text="{Binding SyncLabel}" Style="{StaticResource PillButton}" IsVisible="{Binding CanSync}"
+                                    Clicked="OnResponseGroupSyncClicked" CommandParameter="{Binding .}" />
                         </HorizontalStackLayout>
                     </VerticalStackLayout>
                 </VerticalStackLayout>

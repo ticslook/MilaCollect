@@ -137,6 +137,13 @@ public static class ApiSetup
                 o.Scope.Add("profile");
                 o.Scope.Add("email");
                 o.ClaimActions.MapJsonKey("picture", "picture");
+                // Sempre mostra a escolha de conta: depois de "Sair", dá para entrar com outra conta Google
+                // (sem isso o Google reaproveita a sessão do navegador e entra direto na anterior).
+                o.Events.OnRedirectToAuthorizationEndpoint = ctx =>
+                {
+                    ctx.Response.Redirect(Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(ctx.RedirectUri, "prompt", "select_account"));
+                    return Task.CompletedTask;
+                };
             });
         }
 

@@ -7,6 +7,7 @@
              BackgroundColor="{StaticResource Surface}">
 
     <ContentPage.ToolbarItems>
+        <ToolbarItem Text="Sincronizar" Clicked="OnSincronizarTodasClicked" />
         <ToolbarItem Text="Exportar" Clicked="OnExportarClicked" />
     </ContentPage.ToolbarItems>
 
@@ -32,7 +33,7 @@
                             <TapGestureRecognizer Tapped="OnResponseTapped" CommandParameter="{Binding Id}" />
                         </Border.GestureRecognizers>
 
-                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto">
                             <Label Grid.Row="0" Grid.Column="0"
                                    Text="{Binding FormTitle}"
                                    FontSize="16" FontAttributes="Bold"
@@ -57,21 +58,35 @@
                                    FontSize="12"
                                    TextColor="{StaticResource TextMuted}" />
 
-                            <Button Grid.Row="0" Grid.RowSpan="3" Grid.Column="1"
-                                    Text="Excluir"
-                                    Clicked="OnExcluirClicked"
-                                    CommandParameter="{Binding Id}"
-                                    BackgroundColor="Transparent"
-                                    TextColor="{StaticResource Tertiary}"
-                                    FontSize="12"
-                                    HeightRequest="34"
-                                    Margin="0,30,0,0" />    
+                            <HorizontalStackLayout Grid.Row="3" Grid.ColumnSpan="2" Spacing="8" Margin="0,8,0,0"
+                                                   HorizontalOptions="End">
+                                <Button Text="Sincronizar" Style="{StaticResource PillButton}" IsVisible="{Binding CanSync}"
+                                        Clicked="OnSincronizarClicked" CommandParameter="{Binding Id}" />
+                                <Button Text="Excluir"
+                                        Clicked="OnExcluirClicked"
+                                        CommandParameter="{Binding Id}"
+                                        BackgroundColor="Transparent"
+                                        TextColor="{StaticResource Tertiary}"
+                                        FontSize="12"
+                                        HeightRequest="34" />
+                            </HorizontalStackLayout>
 
                         </Grid>
                     </Border>
                 </DataTemplate>
             </CollectionView.ItemTemplate>
         </CollectionView>
+
+        <!-- Sincronizando (cobre a tela) -->
+        <ContentView x:Name="BusyOverlay" Grid.RowSpan="2" IsVisible="False" BackgroundColor="#B3051F20">
+            <Border Style="{StaticResource Card}" Padding="24" Margin="32" VerticalOptions="Center" HorizontalOptions="Center">
+                <VerticalStackLayout Spacing="12" WidthRequest="240">
+                    <ActivityIndicator IsRunning="True" Color="{StaticResource Green700}" />
+                    <Label Text="Sincronizando" Style="{StaticResource SectionTitle}" HorizontalTextAlignment="Center" />
+                    <Label x:Name="BusyLabel" Text="Preparando…" Style="{StaticResource Muted}" HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
+            </Border>
+        </ContentView>
 
     </Grid>
 
