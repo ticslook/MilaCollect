@@ -127,7 +127,7 @@ p { margin: 0; }
 .hero-celular .celular { width: clamp(230px, 21vw, 272px); }
 
 .selo-flutuante {
-    position: absolute; display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center;
+    position: absolute; z-index: 3; width: max-content; display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center;
     padding: 12px 16px; border-radius: 18px;
     background: rgba(243, 248, 244, .94); color: var(--texto);
     box-shadow: 0 20px 40px -18px rgba(0, 0, 0, .45);
@@ -135,8 +135,10 @@ p { margin: 0; }
 }
 .selo-flutuante .icone { grid-row: span 2; width: 34px; height: 34px; padding: 7px; border-radius: 11px; background: var(--g100); fill: var(--g700); }
 .selo-flutuante small { font-weight: 500; color: var(--texto-suave); font-size: .78rem; }
-.selo-a { left: -110px; top: 6%; }
-.selo-b { left: -132px; bottom: 7%; }
+/* Balões "quina com quina" com a moldura: o de cima alinhado ao topo do celular e o de baixo à base,
+   encostados na lateral esquerda (cobrem só a borda da moldura; a tela do app, com o relógio, fica inteira). */
+.selo-a { right: calc(100% - 4px); top: 0; }
+.selo-b { right: calc(100% - 4px); bottom: 0; }
 
 /* Rotas do mapa: linhas curvas pontilhadas que "andam" */
 .rotas { overflow: visible; }
@@ -157,7 +159,7 @@ p { margin: 0; }
 .celular {
     position: relative; margin: 0;
     width: clamp(230px, 26vw, 300px);
-    padding: 9px; border-radius: 46px;
+    padding: 9px; border-radius: 30px;
     background: linear-gradient(145deg, #1b3f38, var(--g950) 60%);
     box-shadow:
         inset 0 0 0 1.5px rgba(142, 182, 155, .28),
@@ -168,7 +170,7 @@ p { margin: 0; }
     content: ""; position: absolute; z-index: 2; top: 20px; left: 50%; width: 12px; height: 12px; margin-left: -6px;
     border-radius: 50%; background: #020d0d; box-shadow: inset 0 0 0 2px #14302b;
 }
-.celular img { display: block; width: 100%; height: auto; border-radius: 37px; background: var(--g800); }
+.celular img { display: block; width: 100%; height: auto; border-radius: 21px; background: var(--g800); }
 
 /* ---------- Seções ---------- */
 .secao { padding: clamp(84px, 11vw, 150px) 0; }
@@ -356,8 +358,6 @@ p { margin: 0; }
     .hero-grade { grid-template-columns: 1fr; gap: 56px; }
     .hero h1 { max-width: 14ch; }
     .hero-celular { justify-self: center; margin-right: 0; }
-    .selo-a { left: -60px; }
-    .selo-b { left: auto; right: -60px; }
     .mapa-caixa { height: auto; width: 150%; top: -2%; right: -62%; opacity: .55; }
     .bento-3, .bento-midia, .bento-org { grid-template-columns: 1fr 1fr; }
     .bento-3 .cartao-alto { grid-column: 1 / -1; grid-row: auto; min-height: 320px; }
@@ -376,8 +376,9 @@ p { margin: 0; }
     .hero-fatos { gap: 18px 28px; }
     .hero-fatos strong { font-size: 1.5rem; }
     .mapa-caixa { width: 190%; right: -95%; top: 4%; opacity: .5; }
-    .selo-a { left: -14px; top: 18%; }
-    .selo-b { left: auto; right: -12px; bottom: 12%; }
+    /* Sem espaço ao lado: os balões ficam sobre as quinas do celular, quase todo para fora, quina com quina. */
+    .selo-a { right: auto; left: -14px; top: -46px; }
+    .selo-b { right: -12px; bottom: -46px; }
     .selo-flutuante { font-size: .82rem; padding: 10px 12px; }
     .bento-3, .bento-midia, .bento-org, .bento-4 { grid-template-columns: 1fr; }
     .mini-gps { grid-template-columns: 1fr 1fr 1fr; }
