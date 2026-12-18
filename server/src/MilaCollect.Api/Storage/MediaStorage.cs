@@ -30,6 +30,8 @@ public interface IMediaStorage
     string GetUploadUrl(string objectKey, string contentType, TimeSpan? validFor = null);
     string GetDownloadUrl(string objectKey, string? downloadFileName = null, TimeSpan? validFor = null);
     Task<bool> ExistsAsync(string objectKey, CancellationToken ct = default);
+    /// <summary>Tamanho do arquivo no bucket, ou null se não existe.</summary>
+    Task<long?> GetSizeAsync(string objectKey, CancellationToken ct = default);
     Task DeleteAsync(IEnumerable<string> objectKeys, CancellationToken ct = default);
     /// <summary>Envio pelo servidor (respostas do link: o navegador manda ao site, que repassa ao bucket).</summary>
     Task UploadAsync(string objectKey, Stream content, string contentType, CancellationToken ct = default);
@@ -110,6 +112,19 @@ public sealed class B2MediaStorage : IMediaStorage, IDisposable
         catch (AmazonS3Exception ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
         {
             return false;
+        }
+    }
+
+    public async Task<long?> GetSizeAsync(string objectKey, CancellationToken ct = default)
+    {
+        try
+        {
+            var meta = await _client.Value.GetObjectMetadataAsync(_opt.Bucket, objectKey, ct);
+            return meta.ContentLength;
+        }
+        catch (AmazonS3Exception ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return null;
         }
     }
 

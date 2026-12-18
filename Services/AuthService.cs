@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json.Serialization;
 
 namespace MilaCollect.Services;
@@ -9,9 +11,11 @@ namespace MilaCollect.Services;
 /// Sessão do usuário. O login é opcional: sem login o app funciona no modo visitante
 /// (formulários públicos e respostas salvas só no aparelho).
 ///
-/// O login Google é feito pela API ASP.NET: o app abre {BaseUrl}/mobileauth/Google no navegador,
-/// a API faz o desafio OAuth com o Google, emite os tokens próprios e redireciona para
-/// milacollect://#access_token=...&amp;expires_in=...&amp;refresh_token=...&amp;refresh_expires_in=...&amp;name=...&amp;email=...&amp;picture=...
+/// O login Google é feito pela API ASP.NET com código de uso único + PKCE: o app gera um segredo (code_verifier),
+/// abre {BaseUrl}/mobileauth/Google?code_challenge={SHA-256 do segredo} no navegador, a API faz o desafio OAuth com o
+/// Google e redireciona para milacollect://#code=... (só um código curto, válido por 2 minutos). O app troca o código
+/// + o segredo pelos tokens em POST /api/auth/troca. Outro app que capture a URL milacollect:// fica só com o código,
+/// que não serve sem o segredo.
 ///
 /// O access token (JWT) dura ~60 min; o refresh token (rotativo, ~60 dias) renova o par em
 /// POST /api/auth/refresh. A sessão vale enquanto o refresh token valer: sem internet o usuário
@@ -98,11 +102,14 @@ public class AuthService
         if (!ApiConfig.IsConfigured)
             throw new InvalidOperationException("O servidor do MilaCollect ainda não foi configurado.");
 
+        var verifier = Base64Url(RandomNumberGenerator.GetBytes(32));
+        var challenge = Base64Url(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
+
         WebAuthenticatorResult result;
         try
         {
             result = await WebAuthenticator.Default.AuthenticateAsync(
-                new Uri($"{ApiConfig.BaseUrl.TrimEnd('/')}/mobileauth/Google"),
+                new Uri($"{ApiConfig.BaseUrl.TrimEnd('/')}/mobileauth/Google?code_challenge={challenge}"),
                 new Uri($"{ApiConfig.CallbackScheme}://"));
         }
         catch (TaskCanceledException)
@@ -112,18 +119,33 @@ public class AuthService
 
         if (Prop(result, "error") is { Length: > 0 })
             throw new InvalidOperationException("O Google não confirmou a conta. Tente de novo.");
-        if (string.IsNullOrEmpty(result.AccessToken))
+        var code = Prop(result, "code");
+        if (string.IsNullOrEmpty(code))
             throw new InvalidOperationException("O servidor não devolveu a sessão. Tente de novo.");
 
-        AccessToken = result.AccessToken;
-        ExpiresAt = result.ExpiresIn;
-        RefreshToken = Prop(result, "refresh_token");
-        RefreshExpiresAt = SecondsFromNow(Prop(result, "refresh_expires_in"));
-        var name = Prop(result, "name");
-        var email = Prop(result, "email");
-        DisplayName = string.IsNullOrWhiteSpace(name) ? email : name;
-        Email = email;
-        PhotoUrl = Prop(result, "picture") is { Length: > 0 } picture ? picture : null;
+        // Troca o código de uso único (+ o segredo que só este app conhece) pelos tokens.
+        LoginExchange? session;
+        try
+        {
+            using var response = await Http.PostAsJsonAsync(Url("/api/auth/troca"), new LoginExchangeBody(code, verifier));
+            if (!response.IsSuccessStatusCode)
+                throw new InvalidOperationException(await SyncService.ErrorMessageAsync(response, CancellationToken.None));
+            session = await response.Content.ReadFromJsonAsync<LoginExchange>();
+        }
+        catch (HttpRequestException)
+        {
+            throw new InvalidOperationException("Sem conexão com o servidor para concluir o login. Tente de novo.");
+        }
+        if (session is null || string.IsNullOrEmpty(session.AccessToken))
+            throw new InvalidOperationException("O servidor não devolveu a sessão. Tente de novo.");
+
+        AccessToken = session.AccessToken;
+        ExpiresAt = DateTimeOffset.UtcNow.AddSeconds(session.ExpiresIn);
+        RefreshToken = session.RefreshToken;
+        RefreshExpiresAt = DateTimeOffset.UtcNow.AddSeconds(session.RefreshExpiresIn);
+        DisplayName = string.IsNullOrWhiteSpace(session.Name) ? session.Email : session.Name;
+        Email = session.Email;
+        PhotoUrl = string.IsNullOrWhiteSpace(session.Picture) ? null : session.Picture;
 
         await SaveAsync();
         SessionChanged?.Invoke(this, EventArgs.Empty);
@@ -270,8 +292,21 @@ public class AuthService
     private static DateTimeOffset? ParseUnix(string? value) =>
         long.TryParse(value, out var unix) ? DateTimeOffset.FromUnixTimeSeconds(unix) : null;
 
-    private static DateTimeOffset? SecondsFromNow(string? value) =>
-        int.TryParse(value, out var s) && s > 0 ? DateTimeOffset.UtcNow.AddSeconds(s) : null;
+    private static string Base64Url(byte[] bytes) =>
+        Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+    private sealed record LoginExchangeBody(
+        [property: JsonPropertyName("code")] string Code,
+        [property: JsonPropertyName("codeVerifier")] string CodeVerifier);
+
+    private sealed record LoginExchange(
+        [property: JsonPropertyName("accessToken")] string AccessToken,
+        [property: JsonPropertyName("expiresIn")] int ExpiresIn,
+        [property: JsonPropertyName("refreshToken")] string RefreshToken,
+        [property: JsonPropertyName("refreshExpiresIn")] int RefreshExpiresIn,
+        [property: JsonPropertyName("name")] string? Name,
+        [property: JsonPropertyName("email")] string? Email,
+        [property: JsonPropertyName("picture")] string? Picture);
 
     private sealed record RefreshBody([property: JsonPropertyName("refreshToken")] string RefreshToken);
 

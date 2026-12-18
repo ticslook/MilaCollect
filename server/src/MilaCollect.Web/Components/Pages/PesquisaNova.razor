@@ -43,7 +43,9 @@
     private async Task CriarAsync()
     {
         if (Me is null) return;
-        var id = await Editor.CreateAsync(Me, Form("titulo"), Ct);
+        Guid id;
+        try { id = await Editor.CreateAsync(Me, Form("titulo"), Ct); }
+        catch (FormException ex) { Back("/pesquisas/nova", erro: ex.Message); return; }
         Nav.NavigateTo($"/pesquisas/{id}/editar");
     }
 

@@ -21,8 +21,10 @@ public sealed class FormException(string code, string message, int status = Stat
 /// Regras das pesquisas no servidor: papéis, publicação de versões, equipe e convites. Usado pela API (app) e
 /// pelas páginas do site, para as duas aplicarem exatamente as mesmas permissões.
 /// </summary>
-public sealed class FormService(AppDbContext db)
+public sealed class FormService(AppDbContext db, Microsoft.Extensions.Options.IOptions<LimitsOptions>? limits = null)
 {
+    private int MaxFormsPerAccount => Math.Max(1, limits?.Value.FormsPerAccount ?? new LimitsOptions().FormsPerAccount);
+
     public const int InviteDays = 7;
     public const int MaxDefinitionChars = 8 * 1024 * 1024;
     private const string CodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // sem 0/O, 1/I
@@ -230,6 +232,8 @@ public sealed class FormService(AppDbContext db)
             .OrderBy(m => m.Role).FirstOrDefaultAsync(ct);
         if (team?.Form is not null) return (team.Form, team.Role, false);
 
+        await EnsureFormQuotaAsync(me.Id, ct);
+
         var form = new Form
         {
             ClientFormId = clientFormId,
@@ -241,6 +245,15 @@ public sealed class FormService(AppDbContext db)
         form.Members.Add(new FormMember { UserId = me.Id, Role = FormRole.Owner });
         db.Forms.Add(form);
         return (form, FormRole.Owner, true);
+    }
+
+    /// <summary>Limite de pesquisas por conta (Limites__FormsPerAccount; ver LimitsOptions).</summary>
+    public async Task EnsureFormQuotaAsync(Guid ownerId, CancellationToken ct = default)
+    {
+        if (await db.Forms.CountAsync(f => f.OwnerId == ownerId, ct) >= MaxFormsPerAccount)
+            throw new FormException("limite_pesquisas",
+                $"Esta conta já tem {MaxFormsPerAccount} pesquisas no servidor, o máximo permitido.",
+                StatusCodes.Status409Conflict);
     }
 
     public async Task SetVisibilityAsync(Guid formId, Guid userId, FormVisibility visibility, CancellationToken ct = default)
@@ -272,6 +285,10 @@ public sealed class FormService(AppDbContext db)
         if (email is not null && (email.Length > 320 || !email.Contains('@') || email.Contains(' ')))
             throw new FormException("email_invalido", "Digite um e-mail válido.");
         if (!Enum.IsDefined(role)) throw new FormException("papel_invalido", "Papel inválido.");
+        // Link aberto ("qualquer pessoa com o link") só para entrevistador: dono e editor veem todas as respostas,
+        // e um link encaminhado sem querer daria isso a qualquer um.
+        if (email is null && !OpenInviteAllowed(role))
+            throw new FormException("convite_precisa_email", "Para convidar como Dono ou Editor, digite o e-mail da pessoa.");
 
         var invite = new Invite
         {
@@ -312,6 +329,8 @@ public sealed class FormService(AppDbContext db)
         string? problem = null;
         if (invite.ExpiresAt <= DateTime.UtcNow) problem = "Este convite venceu. Peça outro a quem convidou.";
         else if (invite.Email is not null && invite.AcceptedAt is not null) problem = "Este convite já foi usado.";
+        else if (invite.Email is null && !OpenInviteAllowed(invite.Role))
+            problem = "Este convite não vale mais. Peça um convite novo, com o seu e-mail, a quem convidou.";
         else if (invite.Email is not null && userEmail is not null && !string.Equals(invite.Email, userEmail, StringComparison.OrdinalIgnoreCase))
             problem = $"Este convite é para {MaskEmail(invite.Email)}. Entre com essa conta Google.";
         return new InviteInfo(invite.Code, InviteUrl(baseUrl, invite.Code), invite.FormId, invite.Form!.Title, invite.Role, invite.Email,
@@ -365,6 +384,9 @@ public sealed class FormService(AppDbContext db)
 
     private Task<int> OwnersAsync(Guid formId, CancellationToken ct) =>
         db.FormMembers.CountAsync(m => m.FormId == formId && m.Role == FormRole.Owner, ct);
+
+    /// <summary>Convite sem e-mail (qualquer pessoa com o link) só pode ser de entrevistador.</summary>
+    public static bool OpenInviteAllowed(FormRole role) => role == FormRole.Interviewer;
 
     public static string InviteUrl(string baseUrl, string code) => $"{baseUrl.TrimEnd('/')}/convite/{code}";
 

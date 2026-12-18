@@ -27,6 +27,11 @@ namespace MilaCollect.Api;
 public static class ApiSetup
 {
     public const string ApiPolicy = "api";
+    public const string AuthRateLimit = "login";
+    public const string AccountRateLimit = "conta";
+
+    /// <summary>IP de quem fez a requisição (já resolvido pelo UseForwardedHeaders).</summary>
+    public static string ClientIp(HttpContext http) => http.Connection.RemoteIpAddress?.ToString() ?? "desconhecido";
 
     public static string Version { get; } =
         typeof(ApiSetup).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0.0.0";
@@ -46,7 +51,13 @@ public static class ApiSetup
             o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost;
             o.KnownIPNetworks.Clear();
             o.KnownProxies.Clear();
+            // Só o último endereço da lista (o que o proxy do Render acrescentou). Os anteriores vêm do visitante e
+            // podem ser inventados: usá-los deixaria burlar o limite por IP (teste em SegurancaTests).
+            o.ForwardLimit = 1;
         });
+        services.Configure<LimitsOptions>(config.GetSection(LimitsOptions.Section));
+        services.AddMemoryCache();
+        services.AddSingleton<MobileLoginCodes>();
 
         services.AddSingleton(TimeProvider.System);
         services.Configure<JwtOptions>(config.GetSection(JwtOptions.Section));
@@ -61,7 +72,8 @@ public static class ApiSetup
         // Enums como texto no JSON ("Owner", "Public"): mais legível para o app e para quem depura.
         services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
-        // Link público: por IP, 30 envios (respostas + fotos) a cada 10 minutos.
+        // Limites de taxa: link público por IP (30 envios a cada 10 min) e rotas da escrita por conta (padrão 60/min).
+        var limits = config.GetSection(LimitsOptions.Section).Get<LimitsOptions>() ?? new LimitsOptions();
         services.AddRateLimiter(o =>
         {
             o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -69,11 +81,22 @@ public static class ApiSetup
             {
                 ctx.HttpContext.Response.ContentType = "application/json";
                 await ctx.HttpContext.Response.WriteAsJsonAsync(new ApiError("muitos_envios",
-                    "Muitos envios seguidos deste endereço. Espere alguns minutos e tente de novo."), ct);
+                    "Muitos envios seguidos. Espere alguns minutos e tente de novo."), ct);
             };
             o.AddPolicy(FormEndpoints.PublicRateLimit, http => RateLimitPartition.GetFixedWindowLimiter(
-                http.Connection.RemoteIpAddress?.ToString() ?? "desconhecido",
+                ClientIp(http),
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(10), QueueLimit = 0 }));
+            // Login (site e app) e renovação de sessão: por IP (folga para uma turma inteira atrás do mesmo Wi-Fi).
+            o.AddPolicy(AuthRateLimit, http => RateLimitPartition.GetFixedWindowLimiter(
+                ClientIp(http),
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 100, Window = TimeSpan.FromMinutes(5), QueueLimit = 0 }));
+            // Rotas que gravam (sincronizar, publicar, convites): por conta; sem conta, por IP.
+            o.AddPolicy(AccountRateLimit, http => RateLimitPartition.GetSlidingWindowLimiter(
+                http.User.UserId() is Guid uid ? "u:" + uid : "ip:" + ClientIp(http),
+                _ => new SlidingWindowRateLimiterOptions
+                {
+                    PermitLimit = Math.Max(10, limits.RequestsPerMinute), Window = TimeSpan.FromMinutes(1), SegmentsPerWindow = 6, QueueLimit = 0
+                }));
         });
 
         // Banco: ConnectionStrings__Default (Neon). Sem ele, o site e o /api/health continuam no ar.
@@ -156,10 +179,19 @@ public static class ApiSetup
         return builder;
     }
 
-    /// <summary>Middlewares que precisam vir antes de tudo (proxy, autenticação).</summary>
-    public static WebApplication UseMilaCollectApi(this WebApplication app)
+    /// <summary>
+    /// Cabeçalhos do proxy (IP real, HTTPS, host). Fica separado do UseMilaCollectApi para o site chamá-lo antes do
+    /// redirecionamento de endereço (HostCanonico) e uma vez só.
+    /// </summary>
+    public static WebApplication UseMilaCollectForwardedHeaders(this WebApplication app)
     {
         app.UseForwardedHeaders();
+        return app;
+    }
+
+    /// <summary>Autenticação, autorização e limites de taxa (o UseMilaCollectForwardedHeaders vem antes).</summary>
+    public static WebApplication UseMilaCollectApi(this WebApplication app)
+    {
         app.UseAuthentication();
         app.UseAuthorization();
         app.UseRateLimiter();

@@ -5,6 +5,7 @@ using MilaCollect.Api.Auth;
 using MilaCollect.Api.Data;
 using MilaCollect.Api.Forms;
 using MilaCollect.Api.Storage;
+using Microsoft.Extensions.Options;
 using MilaCollect.Shared;
 
 namespace MilaCollect.Api.Sync;
@@ -22,7 +23,7 @@ public static class SyncEndpoints
     public static void MapSyncEndpoints(this IEndpointRouteBuilder app)
     {
         var api = app.MapGroup("/api/sync").RequireAuthorization(ApiSetup.ApiPolicy);
-        api.MapPost("", SyncAsync);
+        api.MapPost("", SyncAsync).RequireRateLimiting(ApiSetup.AccountRateLimit);
         api.MapPost("/media/confirm", ConfirmMediaAsync);
         api.MapGet("/responses", ListAsync);
     }
@@ -33,8 +34,9 @@ public static class SyncEndpoints
     // ===================== POST /api/sync =====================
 
     private static async Task<IResult> SyncAsync(SyncRequest body, ClaimsPrincipal principal, FormService forms,
-        IMediaStorage storage, ILoggerFactory logs, CancellationToken ct)
+        IMediaStorage storage, ILoggerFactory logs, IOptions<LimitsOptions> limitOptions, CancellationToken ct)
     {
+        var limits = limitOptions.Value;
         var db = forms.Db;
         var me = await AuthEndpoints.FindUserAsync(principal, db, ct);
         if (me is null) return Results.Unauthorized();
@@ -65,7 +67,12 @@ public static class SyncEndpoints
         var uids = responses.Select(r => r.ResponseUid).Where(u => u != Guid.Empty).Distinct().ToList();
         var existing = await db.Responses.Include(r => r.Media)
             .Where(r => uids.Contains(r.ResponseUid)).ToDictionaryAsync(r => r.ResponseUid, ct);
-        var accessibleForms = await db.FormMembers.Where(m => m.UserId == me.Id).Select(m => m.FormId).ToListAsync(ct);
+        // Papel da pessoa em cada pesquisa de que participa (para saber se pode mexer em resposta de outra pessoa).
+        var myRoles = await db.FormMembers.Where(m => m.UserId == me.Id).ToDictionaryAsync(m => m.FormId, m => m.Role, ct);
+
+        // Cota de mídia do dono da pesquisa (fotos e áudios somados em todas as pesquisas dele).
+        var ownerId = form.OwnerId;
+        long mediaUsed = await db.MediaFiles.Where(m => m.Response!.Form!.OwnerId == ownerId).SumAsync(m => (long?)m.SizeBytes, ct) ?? 0;
 
         var results = new List<SyncResponseResult>();
         var removedKeys = new List<string>();
@@ -84,10 +91,15 @@ public static class SyncEndpoints
                 results.Add(Fail(item.ResponseUid, "Respostas em formato inválido."));
                 continue;
             }
+            if (item.AnswersJson.Length > limits.MaxAnswersJsonChars)
+            {
+                results.Add(Fail(item.ResponseUid, "As respostas desta entrevista são grandes demais para enviar."));
+                continue;
+            }
             var media = (item.Media ?? new())
                 .Select(m => m with { FileName = IMediaStorage.SafeFileName(m.FileName) })
                 .GroupBy(m => m.FileName, StringComparer.OrdinalIgnoreCase).Select(g => g.First()).ToList();
-            if (media.FirstOrDefault(m => m.SizeBytes > MaxMediaBytes) is { } big)
+            if (media.FirstOrDefault(m => m.SizeBytes < 0 || m.SizeBytes > MaxMediaBytes) is { } big)
             {
                 results.Add(Fail(item.ResponseUid,
                     $"O arquivo {big.FileName} passa de {MaxMediaBytes / (1024 * 1024)} MB e não pode ser enviado."));
@@ -96,14 +108,30 @@ public static class SyncEndpoints
 
             string status;
             existing.TryGetValue(item.ResponseUid, out var entity);
-            if (entity is not null && entity.FormId != form.Id
-                && !accessibleForms.Contains(entity.FormId) && entity.SubmittedById != me.Id)
+            if (entity is not null && entity.SubmittedById != me.Id
+                && !(myRoles.TryGetValue(entity.FormId, out var entityRole) && FormService.CanEdit(entityRole)))
             {
-                // Já está no servidor, numa pesquisa de outra pessoa (ex.: veio por transferência de aparelho).
+                // Já está no servidor, enviada por outra pessoa (ex.: veio por transferência de aparelho). Só quem enviou,
+                // ou dono/editor da pesquisa dela, pode atualizar; um entrevistador não sobrescreve a de um colega.
                 results.Add(new SyncResponseResult(item.ResponseUid, "outra_conta",
                     "Esta resposta já foi enviada por outra conta.", true, new()));
                 continue;
             }
+
+            // Cota de mídia: soma o que esta resposta acrescenta (arquivos novos ou maiores).
+            long extra = 0;
+            foreach (var m in media)
+            {
+                var current = entity?.Media.FirstOrDefault(x => string.Equals(x.FileName, m.FileName, StringComparison.OrdinalIgnoreCase));
+                extra += Math.Max(0, m.SizeBytes - (current?.SizeBytes ?? 0));
+            }
+            if (extra > 0 && mediaUsed + extra > limits.MediaBytesPerAccount)
+            {
+                results.Add(Fail(item.ResponseUid,
+                    $"O espaço para fotos e áudios desta pesquisa ({limits.MediaMegabytesPerAccount:N0} MB por conta) acabou."));
+                continue;
+            }
+            mediaUsed += extra;
 
             if (entity is null)
             {
@@ -218,10 +246,25 @@ public static class SyncEndpoints
             return Error("armazenamento", "O envio de fotos e áudios não está disponível no servidor agora. Tente mais tarde.",
                 StatusCodes.Status503ServiceUnavailable);
 
+        var rejected = new List<string>();
         foreach (var m in toCheck)
-            if (await storage.ExistsAsync(m.ObjectKey, ct))
-                m.UploadedAt = DateTime.UtcNow;
+        {
+            // Uma URL pré-assinada não limita o tamanho do envio: confere o arquivo que chegou de fato.
+            var size = await storage.GetSizeAsync(m.ObjectKey, ct);
+            if (size is null) continue;
+            if (size.Value > MaxMediaBytes || (m.SizeBytes > 0 && size.Value > m.SizeBytes))
+            {
+                rejected.Add(m.ObjectKey);
+                continue;
+            }
+            m.SizeBytes = size.Value;
+            m.UploadedAt = DateTime.UtcNow;
+        }
         await db.SaveChangesAsync(ct);
+        if (rejected.Count > 0)
+        {
+            try { await storage.DeleteAsync(rejected, ct); } catch { /* fica como pendente; o app tenta enviar de novo */ }
+        }
 
         var missing = response.Media.Where(m => m.UploadedAt is null).Select(m => m.FileName).ToList();
         return Results.Ok(new MediaConfirmResult(response.ResponseUid, missing.Count == 0, missing));
@@ -284,6 +327,7 @@ public static class SyncEndpoints
         ".jpg" or ".jpeg" => "image/jpeg",
         ".png" => "image/png",
         ".m4a" or ".mp4" => "audio/mp4",
-        _ => string.IsNullOrWhiteSpace(declared) || declared.Length > 100 ? "application/octet-stream" : declared
+        // Outras extensões não usam o tipo informado pelo app (poderia ser text/html): o arquivo só baixa.
+        _ => "application/octet-stream"
     };
 }

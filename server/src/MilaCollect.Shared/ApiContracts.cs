@@ -8,6 +8,13 @@ public sealed record TokenResponse(string AccessToken, int ExpiresIn, string Ref
 
 public sealed record RefreshRequest(string RefreshToken);
 
+/// <summary>Troca do código de uso único do login do app (PKCE) pelos tokens.</summary>
+public sealed record LoginExchangeRequest(string Code, string CodeVerifier);
+
+/// <summary>Tokens + dados da pessoa (o que antes ia na URL milacollect://).</summary>
+public sealed record LoginExchangeResponse(string AccessToken, int ExpiresIn, string RefreshToken, int RefreshExpiresIn,
+    string Name, string Email, string? Picture);
+
 public sealed record MeResponse(Guid Id, string Name, string Email, string? Picture, DateTime CreatedAt);
 
 public sealed record ApiError(string Erro, string Mensagem);

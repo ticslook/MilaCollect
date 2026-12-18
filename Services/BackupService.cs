@@ -232,12 +232,14 @@ public static partial class BackupService
                     return Fail(path, parsed?.Error ?? "O arquivo não traz o questionário da pesquisa.");
 
                 var responses = JsonSerializer.Deserialize<List<BackupResponse>>(ReadText(zip, ResponsesEntry) ?? "[]", Json) ?? new();
-                responses = responses.Where(r => !string.IsNullOrEmpty(r.Uid)).GroupBy(r => r.Uid).Select(g => g.OrderByDescending(r => r.Stamp).First()).ToList();
+                // Identificador precisa ser um GUID: ele entra no caminho das fotos dentro do arquivo.
+                responses = responses.Where(r => Guid.TryParse(r.Uid, out _)).GroupBy(r => r.Uid).Select(g => g.OrderByDescending(r => r.Stamp).First()).ToList();
 
-                // Só conta a mídia que está mesmo no arquivo.
+                // Só conta a mídia que está mesmo no arquivo e com nome seguro (sem pastas, "..", caminho absoluto):
+                // um .milabackup montado de propósito não pode gravar fora da pasta de mídia do app.
                 var entries = zip.Entries.Select(e => e.FullName).ToHashSet();
                 foreach (var r in responses)
-                    r.Media = r.Media.Where(m => entries.Contains($"{MediaPrefix}{r.Uid}/{m}")).ToList();
+                    r.Media = (r.Media ?? new()).Where(m => IsSafeMediaName(m) && entries.Contains($"{MediaPrefix}{r.Uid}/{m}")).ToList();
 
                 var status = new Dictionary<string, BackupItemStatus>();
                 foreach (var r in responses)
@@ -335,10 +337,16 @@ public static partial class BackupService
             MediaService.DeleteForResponse(target.Id);
             foreach (var name in r.Media)
             {
-                var folder = MediaService.Folder(target.Id);
+                if (!IsSafeMediaName(name)) continue;
+                var folder = System.IO.Path.GetFullPath(MediaService.Folder(target.Id));
                 var entry = zip.GetEntry($"{MediaPrefix}{r.Uid}/{name}");
                 if (entry is null) continue;
-                entry.ExtractToFile(System.IO.Path.Combine(folder, Rename(name, r.OriginalId, target.Id)), overwrite: true);
+                var destination = System.IO.Path.GetFullPath(System.IO.Path.Combine(folder, Rename(name, r.OriginalId, target.Id)));
+                // Defesa extra: o arquivo final tem de ficar dentro da pasta desta resposta.
+                if (!destination.StartsWith(folder.TrimEnd(System.IO.Path.DirectorySeparatorChar) + System.IO.Path.DirectorySeparatorChar,
+                        StringComparison.Ordinal))
+                    continue;
+                entry.ExtractToFile(destination, overwrite: true);
             }
             target.AnswersJson = RewriteReferences(r.AnswersJson, r.OriginalId, target.Id);
             await DatabaseService.Instance.SaveResponseAsync(target);
@@ -347,6 +355,12 @@ public static partial class BackupService
         }
         return result;
     }
+
+    /// <summary>Nome de arquivo de mídia simples (letras, números, ponto, hífen e sublinhado; sem pastas nem "..").</summary>
+    internal static bool IsSafeMediaName(string? name) =>
+        !string.IsNullOrEmpty(name) && name.Length <= 200 && name == System.IO.Path.GetFileName(name)
+        && !name.StartsWith('.') && !name.Contains("..")
+        && name.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-');
 
     private static string Rename(string file, int oldId, int newId) =>
         Regex.Replace(file, $@"^r{oldId}_", $"r{newId}_");

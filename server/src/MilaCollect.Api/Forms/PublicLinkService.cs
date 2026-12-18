@@ -23,6 +23,11 @@ public sealed record LinkSettings(bool IsOpen, DateOnly? ClosesOn, int? MaxRespo
 public sealed class PublicLinkService(FormService forms, IMediaStorage storage)
 {
     public const long MaxPhotoBytes = 15L * 1024 * 1024;
+    /// <summary>Corpo máximo do envio das respostas (JSON). Uma entrevista normal tem poucos KB.</summary>
+    public const long MaxSubmitBytes = 512 * 1024;
+    /// <summary>Caracteres por resposta (texto longo incluído) e no total da entrevista.</summary>
+    public const int MaxAnswerChars = 10_000;
+    public const int MaxTotalChars = 200_000;
     public const int MinElapsedMs = 3000;
     public static readonly TimeSpan UploadWindow = TimeSpan.FromHours(2);
 
@@ -107,7 +112,7 @@ public sealed class PublicLinkService(FormService forms, IMediaStorage storage)
         if (existing) return new PublicSubmitResult(req.ResponseUid, new(), view.Link.FinalMessage); // reenvio (clique duplo)
 
         var def = view.Definition;
-        var answers = Clean(req.Answers ?? new());
+        var answers = Clean(def, req.Answers ?? new());
         var problems = Validate(def, answers, req.Refused);
         if (problems.Count > 0)
             throw new FormException("respostas_invalidas", "Confira as respostas: " + string.Join(" ", problems.Take(3)));
@@ -146,8 +151,11 @@ public sealed class PublicLinkService(FormService forms, IMediaStorage storage)
         return new PublicSubmitResult(response.ResponseUid, pending, view.Link.FinalMessage);
     }
 
-    /// <summary>Foto de uma resposta do link, enviada logo depois dela (até 2 h, uma vez por arquivo).</summary>
-    public async Task UploadAsync(string slug, Guid responseUid, string fileName, Stream content, long length, string contentType,
+    /// <summary>
+    /// Confere, antes de ler o arquivo, se a foto é esperada: resposta do link desta pesquisa, enviada há menos de 2 h,
+    /// arquivo ainda não recebido, tipo JPEG/PNG e tamanho declarado dentro do limite.
+    /// </summary>
+    public async Task<MediaFile> PrepareUploadAsync(string slug, Guid responseUid, string fileName, long length, string contentType,
         CancellationToken ct = default)
     {
         if (length <= 0 || length > MaxPhotoBytes)
@@ -162,20 +170,75 @@ public sealed class PublicLinkService(FormService forms, IMediaStorage storage)
             throw FormException.NotFound("Arquivo não esperado.");
         if (!storage.IsConfigured)
             throw new FormException("armazenamento", "O envio de fotos não está disponível agora.", StatusCodes.Status503ServiceUnavailable);
+        return media;
+    }
 
+    /// <summary>Foto de uma resposta do link (já conferida por PrepareUploadAsync), uma vez por arquivo.</summary>
+    public async Task UploadAsync(MediaFile media, MemoryStream content, string contentType, CancellationToken ct = default)
+    {
+        if (!LooksLike(content, contentType))
+            throw new FormException("tipo_invalido", "O arquivo enviado não é uma foto JPEG ou PNG.");
+        content.Position = 0;
         await storage.UploadAsync(media.ObjectKey, content, contentType, ct);
         media.UploadedAt = DateTime.UtcNow;
-        media.SizeBytes = length;
+        media.SizeBytes = content.Length;
         media.ContentType = contentType;
         await Db.SaveChangesAsync(ct);
     }
 
+    /// <summary>Assinatura do arquivo (primeiros bytes) confere com o tipo declarado?</summary>
+    public static bool LooksLike(MemoryStream content, string contentType)
+    {
+        var b = content.GetBuffer();
+        var n = content.Length;
+        return contentType switch
+        {
+            "image/jpeg" => n >= 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF,
+            "image/png" => n >= 8 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47
+                           && b[4] == 0x0D && b[5] == 0x0A && b[6] == 0x1A && b[7] == 0x0A,
+            _ => false
+        };
+    }
+
     // ===================== Validação (mesmas regras do app) =====================
 
-    private static Dictionary<string, string> Clean(Dictionary<string, string> answers) =>
-        answers.Where(kv => !string.IsNullOrWhiteSpace(kv.Key) && kv.Key.Length <= 120 && kv.Value is not null && kv.Value.Length <= 20_000)
-            .Take(3000)
-            .ToDictionary(kv => kv.Key.Trim(), kv => kv.Value.Trim());
+    /// <summary>
+    /// Só as chaves que a pesquisa conhece (perguntas, "Outro", data do termo, localização da entrevista), com tamanho
+    /// limitado. Chaves desconhecidas são descartadas: antes, qualquer coisa enviada ia parar no banco.
+    /// </summary>
+    public static Dictionary<string, string> Clean(FormDefinition def, Dictionary<string, string> answers)
+    {
+        var allowed = AllowedKeys(def);
+        var clean = new Dictionary<string, string>();
+        long total = 0;
+        foreach (var (rawKey, rawValue) in answers)
+        {
+            var key = rawKey?.Trim();
+            if (string.IsNullOrEmpty(key) || rawValue is null || !allowed.Contains(key)) continue;
+            var value = rawValue.Trim();
+            if (value.Length > MaxAnswerChars)
+                throw new FormException("resposta_grande", $"Uma das respostas passa de {MaxAnswerChars:N0} caracteres.");
+            total += key.Length + value.Length;
+            if (total > MaxTotalChars)
+                throw new FormException("resposta_grande", "As respostas são grandes demais para enviar.");
+            clean[key] = value;
+        }
+        return clean;
+    }
+
+    /// <summary>Chaves que o navegador pode mandar para esta pesquisa.</summary>
+    public static HashSet<string> AllowedKeys(FormDefinition def)
+    {
+        var keys = new HashSet<string>(StringComparer.Ordinal) { FormDefinition.InterviewLocationKey };
+        foreach (var q in def.AllQuestions())
+        {
+            if (string.IsNullOrWhiteSpace(q.Id)) continue;
+            keys.Add(q.Id);
+            keys.Add(q.OtherKey);
+            keys.Add(q.ConsentAtKey);
+        }
+        return keys;
+    }
 
     /// <summary>Perguntas visíveis obrigatórias respondidas e respostas válidas. Áudio não é exigido no navegador.</summary>
     public static List<string> Validate(FormDefinition def, Dictionary<string, string> answers, bool refused)

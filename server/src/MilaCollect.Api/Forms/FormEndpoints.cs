@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Mvc;
 using MilaCollect.Api.Auth;
 using MilaCollect.Api.Data;
 using MilaCollect.Api.Storage;
@@ -23,7 +24,7 @@ public static class FormEndpoints
             Run(p, s, me => s.ListForUserAsync(me.Id, ct, publishedOnly: true), ct));
 
         api.MapPost("/forms/publish", (PublishRequest body, ClaimsPrincipal p, FormService s, CancellationToken ct) =>
-            Run(p, s, me => s.PublishAsync(me, body, ct), ct));
+            Run(p, s, me => s.PublishAsync(me, body, ct), ct)).RequireRateLimiting(ApiSetup.AccountRateLimit);
 
         api.MapGet("/forms/{id:guid}", (Guid id, ClaimsPrincipal p, FormService s, CancellationToken ct) =>
             Run(p, s, me => s.DownloadAsync(id, me.Id, ct), ct));
@@ -40,16 +41,16 @@ public static class FormEndpoints
             {
                 var invite = await s.CreateInviteAsync(id, me.Id, body.Email, body.Role, ct);
                 return await s.InviteInfoAsync(invite.Code, BaseUrl(http), null, ct);
-            }, ct));
+            }, ct)).RequireRateLimiting(ApiSetup.AccountRateLimit);
 
         api.MapDelete("/forms/{id:guid}/members/{userId:guid}", (Guid id, Guid userId, ClaimsPrincipal p, FormService s, CancellationToken ct) =>
             Run(p, s, async me => { await s.RemoveMemberAsync(id, userId, me.Id, ct); return true; }, ct));
 
         api.MapGet("/invites/{code}", (string code, ClaimsPrincipal p, FormService s, HttpContext http, CancellationToken ct) =>
-            Run(p, s, me => s.InviteInfoAsync(code, BaseUrl(http), me.Email, ct), ct));
+            Run(p, s, me => s.InviteInfoAsync(code, BaseUrl(http), me.Email, ct), ct)).RequireRateLimiting(ApiSetup.AccountRateLimit);
 
         api.MapPost("/invites/{code}/accept", (string code, ClaimsPrincipal p, FormService s, CancellationToken ct) =>
-            Run(p, s, me => s.AcceptInviteAsync(code, me, ct), ct));
+            Run(p, s, me => s.AcceptInviteAsync(code, me, ct), ct)).RequireRateLimiting(ApiSetup.AccountRateLimit);
 
         // ----- Site (cookie): exportar e abrir fotos/áudios -----
         app.MapGet("/pesquisas/{id:guid}/exportar", async (Guid id, string? formato, string? valores, string? de, string? ate,
@@ -103,27 +104,42 @@ public static class FormEndpoints
         {
             try { return Results.Ok(await links.SubmitAsync(slug, body, ct)); }
             catch (FormException ex) { return Error(ex); }
-        });
+        }).WithMetadata(new RequestSizeLimitAttribute(PublicLinkService.MaxSubmitBytes));
 
         pub.MapPost("/responses/{uid:guid}/media", async (string slug, Guid uid, string name, HttpContext http, PublicLinkService links,
             CancellationToken ct) =>
         {
+            // Tudo o que dá para conferir sem ler o corpo vem primeiro: foto esperada, tipo e tamanho declarado.
             var length = http.Request.ContentLength ?? 0;
-            if (http.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limit)
-                limit.MaxRequestBodySize = PublicLinkService.MaxPhotoBytes;
+            var contentType = http.Request.ContentType ?? "";
+            MediaFile media;
+            try { media = await links.PrepareUploadAsync(slug, uid, name, length, contentType, ct); }
+            catch (FormException ex) { return Error(ex); }
+
+            // Poucos envios de foto ao mesmo tempo no servidor inteiro: cada um ocupa até 15 MB de memória.
+            if (!await PublicUploadSlots.WaitAsync(TimeSpan.FromSeconds(20), ct))
+                return Error(new FormException("ocupado", "Servidor ocupado. Tente enviar a foto de novo em instantes.",
+                    StatusCodes.Status503ServiceUnavailable));
             try
             {
+                if (http.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limit)
+                    limit.MaxRequestBodySize = length;
                 // Copia para a memória: o SDK do S3 precisa do tamanho e de um fluxo que possa reler.
-                using var buffer = new MemoryStream((int)Math.Min(length, PublicLinkService.MaxPhotoBytes));
+                using var buffer = new MemoryStream((int)length);
                 await http.Request.Body.CopyToAsync(buffer, ct);
+                if (buffer.Length != length) return Error(new FormException("arquivo_incompleto", "A foto não chegou inteira. Tente de novo."));
                 buffer.Position = 0;
-                await links.UploadAsync(slug, uid, name, buffer, buffer.Length, http.Request.ContentType ?? "", ct);
+                await links.UploadAsync(media, buffer, contentType, ct);
                 return Results.NoContent();
             }
             catch (FormException ex) { return Error(ex); }
             catch (BadHttpRequestException) { return Error(new FormException("arquivo_grande", "A foto é grande demais.")); }
-        });
+            finally { PublicUploadSlots.Release(); }
+        }).WithMetadata(new RequestSizeLimitAttribute(PublicLinkService.MaxPhotoBytes));
     }
+
+    /// <summary>Envios de foto do link público processados ao mesmo tempo (memória do plano gratuito do Render).</summary>
+    private static readonly SemaphoreSlim PublicUploadSlots = new(4, 4);
 
     /// <summary>Endereço usado nos links compartilhados (convite, link público, planilha): o principal
     /// (Site__CanonicalHost) quando configurado; senão o endereço por onde a requisição chegou.</summary>

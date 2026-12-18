@@ -11,6 +11,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Testes de integração (WebApplicationFactory) sobem o site inteiro. -->
+    <InternalsVisibleTo Include="MilaCollect.Web.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Estados e municípios do IBGE (mesma lista do app) para o editor de pesquisas. -->
     <None Update="Dados\ibge_municipios.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

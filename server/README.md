@@ -54,6 +54,11 @@ dotnet user-secrets --project src\MilaCollect.Web set "ConnectionStrings:Default
 | `Site__ApkUrl` | não | Link HTTPS do APK; com ele, `/baixar` redireciona para o arquivo. |
 | `Site__CanonicalHost` | não | Endereço principal (ex.: `milacollect.com`). Com ele, páginas abertas por outro domínio redirecionam com 301 para `https://milacollect.com` e os links de convite/compartilhar usam esse endereço. Vazio = desligado. Ligue só depois que o DNS e o certificado de `milacollect.com` estiverem ativos no Render. |
 | `Site__ContatoEmail` | não | E-mail de contato exibido na política de privacidade e nos termos. |
+| `Auth__LoginAntigo` | não | `true` (padrão) ainda aceita o login dos APKs 1.1/1.2, que recebem os tokens direto na URL `milacollect://`. Quando todos estiverem no APK 1.3 (código de uso único + PKCE), defina `false`. |
+| `Limites__RequestsPerMinute` | não | Envios por minuto de cada conta em sincronizar, publicar e convites. Padrão 60. |
+| `Limites__FormsPerAccount` | não | Pesquisas que uma conta pode ter como dona. Padrão 100. |
+| `Limites__MediaMegabytesPerAccount` | não | Fotos e áudios (MB) somados nas pesquisas de um dono. Padrão 5000. |
+| `Limites__MaxAnswersJsonChars` | não | Tamanho máximo das respostas de uma entrevista vinda do app. Padrão 524288. |
 
 **Domínios**: `milacollect.com` é o endereço principal. `www.milacollect.com`, `milacollect.com.br`,
 `www.milacollect.com.br`, `milacollect.ticslook.com` e o endereço `*.onrender.com` apontam para o mesmo serviço e, com
@@ -94,7 +99,8 @@ Sem as variáveis do Google ou do JWT, `/mobileauth/Google` responde 503 com men
 | Método | Rota | Observação |
 |---|---|---|
 | GET | `/api/health` | **Não acessa o banco** (para o UptimeRobot não acordar o Neon). |
-| GET | `/mobileauth/Google` | Login do app. |
+| GET | `/mobileauth/Google` | Login do app. Com `?code_challenge=` (APK 1.3+) volta só com um código de uso único (`milacollect://#code=...`). |
+| POST | `/api/auth/troca` | Troca o código + `codeVerifier` (PKCE) pelos tokens. |
 | GET | `/conta/entrar`, `/conta/sair` | Login do site (cookie). |
 | POST | `/api/auth/refresh`, `/api/auth/logout` | Tokens do app. |
 | GET | `/api/me` | Perfil (JWT ou cookie). |

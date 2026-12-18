@@ -118,7 +118,7 @@
                     <h3>Convidar</h3>
                     <form method="post" @formname="convite" @onsubmit="ConvidarAsync" class="linha-form">
                         <AntiforgeryToken />
-                        <label class="campo"><span>E-mail (opcional: sem e-mail, o link serve para várias pessoas)</span><input type="email" name="email" placeholder="nome@exemplo.com" /></label>
+                        <label class="campo"><span>E-mail (obrigatório para Editor e Dono; sem e-mail, o link serve para vários entrevistadores)</span><input type="email" name="email" placeholder="nome@exemplo.com" /></label>
                         <label class="campo"><span>Papel</span>
                             <select name="papel">
                                 <option value="Interviewer">Entrevistador</option>

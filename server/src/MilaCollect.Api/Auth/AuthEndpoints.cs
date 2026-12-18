@@ -28,10 +28,12 @@ public static class AuthEndpoints
     public static void MapAuthEndpoints(this IEndpointRouteBuilder app)
     {
         // Fluxo do app: WebAuthenticator abre esta URL; no fim volta para milacollect://#access_token=...
-        app.MapGet("/mobileauth/{scheme}", MobileAuthAsync).ExcludeFromDescription();
+        // Com ?code_challenge= (app 1.3+): volta só com um código de uso único (milacollect://#code=...), trocado
+        // pelos tokens em POST /api/auth/troca. Sem ele (APK 1.1/1.2): tokens na URL, enquanto Auth__LoginAntigo=true.
+        app.MapGet("/mobileauth/{scheme}", MobileAuthAsync).ExcludeFromDescription().RequireRateLimiting(ApiSetup.AuthRateLimit);
 
         // Login do site (cookie). ?voltar=/caminho
-        app.MapGet("/conta/entrar", SiteLoginAsync).ExcludeFromDescription();
+        app.MapGet("/conta/entrar", SiteLoginAsync).ExcludeFromDescription().RequireRateLimiting(ApiSetup.AuthRateLimit);
         app.MapGet("/conta/sair", async (HttpContext http) =>
         {
             await http.SignOutAsync(AuthSchemes.Site);
@@ -39,6 +41,20 @@ public static class AuthEndpoints
         }).ExcludeFromDescription();
 
         var api = app.MapGroup("/api");
+
+        api.MapPost("/auth/troca", async (LoginExchangeRequest body, MobileLoginCodes codes, AppDbContext db, TokenService tokens,
+            HttpContext http, IOptions<JwtOptions> jwt, CancellationToken ct) =>
+        {
+            if (!jwt.Value.IsConfigured) return NotConfigured("Jwt__SigningKey");
+            var userId = codes.Redeem(body.Code, body.CodeVerifier);
+            var user = userId is Guid id ? await db.Users.FindAsync([id], ct) : null;
+            if (user is null)
+                return Results.Json(new ApiError("codigo_invalido", "O login não foi concluído. Tente entrar de novo."),
+                    statusCode: StatusCodes.Status401Unauthorized);
+            var pair = await tokens.IssueAsync(user, ClientOf(http), ct: ct);
+            return Results.Ok(new LoginExchangeResponse(pair.AccessToken, pair.ExpiresIn, pair.RefreshToken, pair.RefreshExpiresIn,
+                user.Name, user.Email, user.PictureUrl));
+        }).RequireRateLimiting(ApiSetup.AuthRateLimit);
 
         api.MapPost("/auth/refresh", async (RefreshRequest body, TokenService tokens, HttpContext http, IOptions<JwtOptions> jwt, CancellationToken ct) =>
         {
@@ -52,7 +68,7 @@ public static class AuthEndpoints
                     RefreshFailure.Reused => "Sessão encerrada por segurança. Entre de novo com o Google.",
                     _ => "Sessão inválida. Entre de novo com o Google."
                 }), statusCode: StatusCodes.Status401Unauthorized);
-        });
+        }).RequireRateLimiting(ApiSetup.AuthRateLimit);
 
         api.MapPost("/auth/logout", async (RefreshRequest body, TokenService tokens, CancellationToken ct) =>
         {
@@ -102,8 +118,15 @@ public static class AuthEndpoints
     }
 
     private static async Task<IResult> MobileAuthAsync(string scheme, HttpContext http, IAuthenticationSchemeProvider schemes,
-        AppDbContext db, TokenService tokens, IOptions<JwtOptions> jwt, CancellationToken ct)
+        AppDbContext db, TokenService tokens, MobileLoginCodes codes, IConfiguration config, IOptions<JwtOptions> jwt,
+        [Microsoft.AspNetCore.Mvc.FromQuery(Name = "code_challenge")] string? challenge, CancellationToken ct)
     {
+        var pkce = !string.IsNullOrEmpty(challenge);
+        if (pkce && !MobileLoginCodes.IsValidChallenge(challenge))
+            return Results.Redirect($"{AppCallbackScheme}://#error=login_invalido");
+        if (!pkce && !config.GetValue("Auth:LoginAntigo", true))
+            return Results.Redirect($"{AppCallbackScheme}://#error=atualize_o_app");
+
         if (!string.Equals(scheme, "Google", StringComparison.OrdinalIgnoreCase))
             return Results.NotFound();
         if (await schemes.GetSchemeAsync(AuthSchemes.Google) is null)
@@ -114,12 +137,19 @@ public static class AuthEndpoints
         var result = await http.AuthenticateAsync(AuthSchemes.External);
         if (!result.Succeeded || result.Principal is null)
         {
-            return Results.Challenge(new AuthenticationProperties { RedirectUri = http.Request.Path }, [AuthSchemes.Google]);
+            // Volta para esta mesma URL (com o code_challenge) depois do Google.
+            return Results.Challenge(new AuthenticationProperties { RedirectUri = http.Request.Path + http.Request.QueryString },
+                [AuthSchemes.Google]);
         }
 
         var user = await UpsertUserAsync(result.Principal, db, ct);
         await http.SignOutAsync(AuthSchemes.External);
         if (user is null) return Results.Redirect($"{AppCallbackScheme}://#error=login_invalido");
+
+        if (pkce)
+            return Results.Redirect($"{AppCallbackScheme}://#code={Uri.EscapeDataString(codes.Issue(user.Id, challenge!))}");
+
+        // Fluxo antigo (APK 1.1/1.2): tokens direto na URL. Desligar com Auth__LoginAntigo=false quando todos atualizarem.
 
         var pair = await tokens.IssueAsync(user, ClientOf(http), ct: ct);
         var fragment = string.Join("&", new Dictionary<string, string?>

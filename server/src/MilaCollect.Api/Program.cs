@@ -12,6 +12,7 @@ internal static class ApiProgram
         builder.AddMilaCollectApi();
 
         var app = builder.Build();
+        app.UseMilaCollectForwardedHeaders();
         app.UseMilaCollectApi();
         app.MapMilaCollectApi();
         app.MapGet("/", () => Results.Redirect("/api/health"));

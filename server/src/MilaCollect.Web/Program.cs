@@ -22,8 +22,8 @@ var app = builder.Build();
 
 // Endereço principal (Site__CanonicalHost): outros domínios redirecionam com 301 antes de qualquer outra coisa
 // (inclusive do pedido de login). A API e o login do app ficam de fora. O proxy do Render manda o host real nos
-// cabeçalhos X-Forwarded-*, por isso o UseForwardedHeaders vem antes (repeti-lo depois não tem efeito).
-app.UseForwardedHeaders();
+// cabeçalhos X-Forwarded-*, por isso o UseMilaCollectForwardedHeaders vem antes (uma vez só; o UseMilaCollectApi não o repete).
+app.UseMilaCollectForwardedHeaders();
 app.UseHostCanonico(app.Configuration);
 
 // Páginas de erro do site só fora da API (a API responde JSON). Precisa vir ANTES do UseRouting:

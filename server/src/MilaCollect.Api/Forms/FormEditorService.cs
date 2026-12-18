@@ -102,6 +102,7 @@ public sealed class FormEditorService(AppDbContext db, FormService forms)
     private async Task<Guid> CreateFromAsync(User me, FormDefinition def, CancellationToken ct)
     {
         Normalize(def);
+        await forms.EnsureFormQuotaAsync(me.Id, ct);
         var form = new Form
         {
             ClientFormId = def.Id,
