@@ -11,7 +11,8 @@ COPY MilaCollect.Server.sln ./
 COPY src/MilaCollect.Shared/MilaCollect.Shared.csproj src/MilaCollect.Shared/
 COPY src/MilaCollect.Api/MilaCollect.Api.csproj src/MilaCollect.Api/
 COPY src/MilaCollect.Web/MilaCollect.Web.csproj src/MilaCollect.Web/
-RUN dotnet restore src/MilaCollect.Web/MilaCollect.Web.csproj -r linux-x64
+# PublishReadyToRun também no restore: senão o pacote do compilador R2R não é baixado (erro NETSDK1094).
+RUN dotnet restore src/MilaCollect.Web/MilaCollect.Web.csproj -r linux-x64 -p:PublishReadyToRun=true
 
 COPY src/ src/
 RUN dotnet publish src/MilaCollect.Web/MilaCollect.Web.csproj \
