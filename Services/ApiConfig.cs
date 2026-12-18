@@ -5,9 +5,8 @@ namespace MilaCollect.Services;
 /// </summary>
 public static class ApiConfig
 {
-    // Endereço da API. Enquanto não houver servidor publicado, o login Google fica indisponível.
-    // Exemplo: "https://api.milacollect.com.br"
-    public const string BaseUrl = "";
+    // Endereço do servidor (site + API em /api), hospedado no Render. Vazio = login indisponível ("Em breve").
+    public const string BaseUrl = "https://milacollect.ticslook.com";
 
     // Esquema de URL que a API usa para devolver o resultado do login ao app.
     // Precisa ser o mesmo do WebAuthenticatorCallbackActivity (Android).

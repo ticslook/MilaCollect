@@ -341,7 +341,7 @@ public partial class MainPage : ContentPage
         var confirmar = await Sheets.ConfirmAsync("Sair da conta",
             $"Conectado como {AuthService.Instance.Email}.\n\nAo sair, você continua usando o app como visitante. As respostas salvas neste aparelho não serão apagadas.",
             "Sair", icon: Icons.Logout);
-        if (confirmar) AuthService.Instance.SignOut();
+        if (confirmar) await AuthService.Instance.SignOutAsync();
     }
 
     private async Task EntrarComGoogleAsync()
