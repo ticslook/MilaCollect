@@ -665,8 +665,8 @@ label.r-btn { justify-self: start; }
 .ed-bloco-cabeca .ed-icones button { color: var(--branco); border-color: rgba(218, 241, 222, .3); }
 .ed-seta { background: none; border: 0; color: inherit; font-size: 1.6rem; line-height: 1; width: 32px; cursor: pointer; transition: transform .2s; }
 .ed-seta.aberta { transform: rotate(90deg); }
-.ed-perguntas { display: grid; gap: 0; }
-.ed-q { border-bottom: 1px solid var(--borda); }
+.ed-perguntas { display: grid; gap: 0; grid-template-columns: minmax(0, 1fr); }
+.ed-q { border-bottom: 1px solid var(--borda); min-width: 0; }
 .ed-q.subitem { padding-left: 28px; }
 .ed-q.ativa { background: #FBFDFB; box-shadow: inset 4px 0 0 var(--g700); }
 .ed-q-resumo { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; padding: 14px 18px; cursor: pointer; }
@@ -676,9 +676,11 @@ label.r-btn { justify-self: start; }
 .ed-q-meta { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .82rem; }
 .ed-q-meta code { color: var(--texto-suave); }
 .ed-q-meta .chip { font-size: .74rem; padding: 2px 10px; }
-.ed-q-corpo { padding: 4px 18px 18px; }
+.ed-q-corpo { padding: 4px 18px 18px; min-width: 0; display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.ed-q-corpo > * { min-width: 0; }
+.ed-q-corpo .campo { min-width: 0; }
 .ed-largo { flex: 3 1 320px; }
-.ed-tipo { flex: 1 1 200px; }
+.ed-tipo { flex: 1 1 270px; }
 .ed-curto { flex: 0 1 170px; }
 .ed-medio { flex: 1 1 240px; }
 .ed-q-acoes { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; border-top: 1px solid var(--borda); padding-top: 12px; }
@@ -687,21 +689,26 @@ label.r-btn { justify-self: start; }
 .ed-icones button:hover:not(:disabled) { background: var(--g100); }
 .ed-icones button:disabled { opacity: .35; cursor: default; }
 .ed-icones button.perigo:hover { background: #FBE3E1; color: #8A1C12; }
-.ed-opcoes-lista { display: grid; gap: 10px; }
+.ed-opcoes-lista { display: grid; gap: 10px; min-width: 0; }
 .ed-sub { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .ed-inline { display: inline-flex; gap: 8px; align-items: center; font-size: .88rem; font-weight: 600; }
+.ed-sub > * { min-width: 0; max-width: 100%; }
+.ed-inline { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+.ed-inline select { min-width: 0; max-width: 100%; text-overflow: ellipsis; }
 .ed-inline select, .ed-mae, .ed-busca, .ed-rotulo, .ed-codigo, .ed-colar textarea { font: inherit; border: 1.5px solid var(--borda); border-radius: 10px; padding: 7px 10px; background: var(--surface); }
 .ed-opcoes-itens { list-style: decimal; padding-left: 26px; margin: 0; display: grid; gap: 6px; }
-.ed-opcoes-itens li { display: flex; gap: 6px; align-items: center; }
+.ed-opcoes-itens li { display: flex; gap: 6px; align-items: center; min-width: 0; }
+.ed-opcoes-itens .ed-icones { flex: none; }
 .ed-rotulo { flex: 1 1 auto; min-width: 0; }
-.ed-codigo { width: 150px; font-family: ui-monospace, Consolas, monospace; font-size: .85rem; color: var(--texto-suave); }
-.ed-mae { width: 150px; }
+.ed-codigo { flex: 0 1 150px; width: 150px; min-width: 80px; font-family: ui-monospace, Consolas, monospace; font-size: .85rem; color: var(--texto-suave); }
+.ed-mae { flex: 0 1 150px; width: 150px; min-width: 90px; }
 .ed-busca { width: 100%; }
 .ed-colar { display: grid; gap: 8px; }
 .ed-colar textarea { width: 100%; }
 .ed-arquivo { position: relative; overflow: hidden; }
 .ed-arquivo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-.ed-grade { grid-template-columns: 1fr 1fr; }
+.ed-grade { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.ed-grade > div { min-width: 0; }
 .ed-bloco-rodape { padding: 12px 18px; }
 .ed-final { display: flex; justify-content: center; margin: 8px 0 40px; }
 .ed-veu { position: fixed; inset: 0; background: rgba(5, 31, 32, .45); z-index: 80; }
@@ -717,6 +724,8 @@ label.r-btn { justify-self: start; }
     .ed-opcoes-itens li { flex-wrap: wrap; padding-bottom: 6px; border-bottom: 1px dashed var(--borda); }
     .ed-rotulo { flex: 1 1 100%; }
     .ed-codigo, .ed-mae { flex: 1 1 100px; width: auto; min-width: 0; }
+    .ed-tipo, .ed-largo { flex-basis: 100%; }
+    .ed-q.subitem { padding-left: 12px; }
     .ed-q-corpo { padding: 4px 12px 16px; }
     .ed-q-resumo { padding: 12px; }
     .conta-nome { display: none; }
