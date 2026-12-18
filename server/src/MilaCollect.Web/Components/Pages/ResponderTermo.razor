@@ -1,0 +1,55 @@
+@page "/r/{Slug}/termo"
+@layout Layout.PublicoLayout
+@inject PublicLinkService Links
+
+<PageTitle>Termo de consentimento · @(view?.Definition.Title ?? "Pesquisa")</PageTitle>
+<HeadContent><meta name="robots" content="noindex" /></HeadContent>
+
+<div class="r-pagina">
+    <div class="r-largura">
+        @if (termo is null || view is null)
+        {
+            <section class="r-cartao r-aviso"><h1>Termo não encontrado</h1><p>Volte ao questionário pelo link que você recebeu.</p></section>
+        }
+        else
+        {
+            <section class="r-cartao r-termo-pagina" data-termo="@($"{view.Link.Slug}:{termo.Id}")">
+                <p class="r-sobre">@view.Definition.Title</p>
+                <h1>Termo de consentimento</h1>
+                <div class="r-termo-texto">@((MarkupString)MarkdownHtml.Render(termo.ConsentText))</div>
+                <p class="r-fim-termo" id="fim-termo">Fim do termo.</p>
+                <div class="r-acoes">
+                    <a class="r-btn r-btn-principal" href="/r/@view.Link.Slug#termo-@termo.Id">Voltar ao questionário</a>
+                    <button type="button" class="r-btn r-btn-suave" onclick="window.print()">Imprimir ou salvar em PDF</button>
+                </div>
+            </section>
+            <script>
+                // Marca que o termo foi lido até o fim (o questionário libera o "Li e concordo" quando a leitura completa é exigida).
+                (function () {
+                    var chave = 'mc_termo_lido:' + document.querySelector('[data-termo]').getAttribute('data-termo');
+                    var fim = document.getElementById('fim-termo');
+                    var marcar = function () { try { localStorage.setItem(chave, '1'); } catch (e) { } };
+                    if ('IntersectionObserver' in window) {
+                        new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) marcar(); }).observe(fim);
+                    } else marcar();
+                })();
+            </script>
+        }
+    </div>
+</div>
+
+@code {
+    [CascadingParameter] public HttpContext? Http { get; set; }
+    [Parameter] public string Slug { get; set; } = "";
+    [SupplyParameterFromQuery(Name = "q")] public string? Q { get; set; }
+    private PublicFormView? view;
+    private Question? termo;
+
+    protected override async Task OnInitializedAsync()
+    {
+        view = await Links.LoadAsync(Slug);
+        var termos = view?.Definition.AllQuestions().Where(q => q.Type == QuestionType.Consent).ToList() ?? new();
+        termo = termos.FirstOrDefault(q => q.Id == Q) ?? termos.FirstOrDefault();
+        if (termo is null && Http is not null) Http.Response.StatusCode = StatusCodes.Status404NotFound;
+    }
+}

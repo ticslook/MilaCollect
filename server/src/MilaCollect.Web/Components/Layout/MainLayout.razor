@@ -42,7 +42,10 @@
             <a href="/privacidade">Privacidade</a>
             <a href="/termos">Termos de uso</a>
             <a href="/baixar">Baixar o app</a>
-            <a href="/entrar">Entrar</a>
+            <AuthorizeView>
+                <Authorized><a href="/pesquisas">Minhas pesquisas</a></Authorized>
+                <NotAuthorized><a href="/entrar">Entrar</a></NotAuthorized>
+            </AuthorizeView>
         </nav>
     </div>
     <div class="container rodape-base">

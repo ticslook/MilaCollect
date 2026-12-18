@@ -1,35 +1,83 @@
 @page "/r/{Slug}"
-@page "/r/{Slug}/termo"
-@inject NavigationManager Nav
+@layout Layout.PublicoLayout
+@inject PublicLinkService Links
+@using System.Text.Json
+@using System.Text.Encodings.Web
 
-@* Reservado para "responder por link" (fase 5.4). Por enquanto só um aviso, sem consultar o banco. *@
-<PageTitle>@(EhTermo ? "Termo de consentimento" : "Responder pesquisa") · MilaCollect</PageTitle>
-<HeadContent><meta name="robots" content="noindex" /></HeadContent>
+<PageTitle>@(view?.Definition.Title ?? "Pesquisa") · MilaCollect</PageTitle>
+<HeadContent>
+    <meta name="robots" content="noindex" />
+    <meta name="description" content="Responda à pesquisa pelo navegador." />
+</HeadContent>
 
-<div class="pagina">
-    <div class="documento">
-        <section class="aviso">
-            <span class="cartao-icone"><Icone Nome="@(EhTermo ? "termo" : "link")" /></span>
-            <h1>@(EhTermo ? "Termo de consentimento" : "Responder pelo navegador")</h1>
-            <p>
-                @if (EhTermo)
+<div class="r-pagina">
+    <div class="r-largura">
+        @if (view is null)
+        {
+            <section class="r-cartao r-aviso">
+                <h1>Link não encontrado</h1>
+                <p>Confira o endereço com quem enviou a pesquisa.</p>
+            </section>
+        }
+        else
+        {
+            <section class="r-cartao r-capa">
+                <h1>@view.Definition.Title</h1>
+                @if (!string.IsNullOrWhiteSpace(view.Definition.Description))
                 {
-                    <text>Aqui ficará o termo completo da pesquisa <code>@Slug</code>, para ler com calma ou guardar.</text>
+                    <div class="r-descricao">@((MarkupString)MarkdownHtml.Render(view.Definition.Description))</div>
                 }
-                else
-                {
-                    <text>Em breve você poderá responder à pesquisa <code>@Slug</code> direto por este link, sem instalar nada.</text>
-                }
-            </p>
-            <p>Enquanto isso, peça ao responsável pela pesquisa para aplicar o questionário pelo aplicativo.</p>
-            <div class="acoes">
-                <a class="btn btn-principal" href="/">Conhecer o MilaCollect</a>
-            </div>
-        </section>
+                @if (view.IsOpen) { <p class="r-obrigatorio-legenda"><span class="r-ast">*</span> Obrigatória</p> }
+            </section>
+
+            @if (!view.IsOpen)
+            {
+                <section class="r-cartao r-aviso"><h2>Respostas encerradas</h2><p>@view.ClosedReason</p></section>
+            }
+            else
+            {
+                <div id="questionario" class="r-questionario" aria-live="polite">
+                    <noscript><section class="r-cartao r-aviso"><p>Para responder, ative o JavaScript do navegador.</p></section></noscript>
+                    <section class="r-cartao r-carregando js-somente"><p>Carregando o questionário…</p></section>
+                </div>
+                <script type="application/json" id="mc-dados">@((MarkupString)Dados())</script>
+                <script src="@Assets["js/responder.js"]" defer></script>
+            }
+        }
     </div>
 </div>
 
 @code {
+    [CascadingParameter] public HttpContext? Http { get; set; }
     [Parameter] public string Slug { get; set; } = "";
-    private bool EhTermo => Nav.ToBaseRelativePath(Nav.Uri).TrimEnd('/').EndsWith("/termo", StringComparison.OrdinalIgnoreCase);
+    private PublicFormView? view;
+
+    private static readonly JsonSerializerOptions JsonSeguro = new(MilaCollect.Models.FormJson.Options)
+    {
+        WriteIndented = false,
+        Encoder = JavaScriptEncoder.Default // escapa < > & (seguro dentro de <script>)
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        view = await Links.LoadAsync(Slug);
+        if (view is null && Http is not null) Http.Response.StatusCode = StatusCodes.Status404NotFound;
+    }
+
+    private string Dados()
+    {
+        var def = view!.Definition;
+        var termos = def.AllQuestions().Where(q => q.Type == QuestionType.Consent)
+            .ToDictionary(q => q.Id, q => MarkdownHtml.Render(q.ConsentText));
+        var notas = def.AllQuestions().Where(q => !string.IsNullOrWhiteSpace(q.Note)).ToDictionary(q => q.Id, q => q.Note!);
+        return JsonSerializer.Serialize(new
+        {
+            slug = view.Link.Slug,
+            versao = def.Version,
+            numeros = def.ShowNumbers ? def.QuestionNumbers() : new Dictionary<string, int>(),
+            termos,
+            mensagemFinal = view.Link.FinalMessage,
+            formulario = def
+        }, JsonSeguro);
+    }
 }

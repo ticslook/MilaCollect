@@ -35,7 +35,10 @@ app.Use(async (ctx, next) =>
     h["Referrer-Policy"] = "strict-origin-when-cross-origin";
     // Em desenvolvimento a página pode ser embutida (prints automáticos em server\docs\prints).
     if (!app.Environment.IsDevelopment()) h.XFrameOptions = "DENY";
-    h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+    // O link público (/r/...) pode usar a câmera (foto) e a localização do navegador; o resto do site não.
+    h["Permissions-Policy"] = ctx.Request.Path.StartsWithSegments("/r")
+        ? "camera=(self), microphone=(), geolocation=(self)"
+        : "camera=(), microphone=(), geolocation=()";
     await next();
 });
 
