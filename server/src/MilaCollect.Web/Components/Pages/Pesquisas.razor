@@ -35,7 +35,7 @@
                             @if (f.Visibility == FormVisibility.Public) { <span class="chip chip-claro">Pública</span> }
                         </div>
                         <h2><a href="/pesquisas/@f.Id">@f.Title</a></h2>
-                        @if (!string.IsNullOrWhiteSpace(f.Description)) { <p class="suave limita">@f.Description</p> }
+                        @if (!string.IsNullOrWhiteSpace(f.Description)) { <p class="suave limita">@f.Description.Replace("**", "").Replace("__", "")</p> }
                         <p class="meta">Versão @f.CurrentVersion · @(f.ResponseCount == 1 ? "1 resposta" : $"{f.ResponseCount} respostas")@(f.Role == FormRole.Interviewer ? " suas" : "") · de @f.OwnerName</p>
                         <div class="acoes-p">
                             <a class="btn btn-principal btn-p" href="/pesquisas/@f.Id">Respostas</a>
