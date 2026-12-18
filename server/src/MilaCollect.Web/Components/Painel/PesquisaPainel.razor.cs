@@ -100,6 +100,19 @@ public partial class PesquisaPainel : ComponentBase, IDisposable
         StateHasChanged();
     }
 
+    /// <summary>Filtros em texto, para o cabeçalho do PDF.</summary>
+    private string DescricaoFiltros(DashboardData d)
+    {
+        if (!Filtrando) return "nenhum (todas as respostas)";
+        var partes = new List<string>();
+        if (de is not null && ate is not null) partes.Add($"de {de:dd/MM/yyyy} a {ate:dd/MM/yyyy}");
+        else if (de is not null) partes.Add($"a partir de {de:dd/MM/yyyy}");
+        else if (ate is not null) partes.Add($"até {ate:dd/MM/yyyy}");
+        if (aparelho != "") partes.Add($"aparelho {aparelho}");
+        if (versao != "") partes.Add($"versão {versao}");
+        return string.Join(" · ", partes);
+    }
+
     private static string Hora(DateTime utc) => ResponseService.ToLocal(utc).ToString("HH:mm:ss");
 
     private string MidiaUrl(DashboardMedia m) => $"/midia/{m.Uid}/{Uri.EscapeDataString(m.File)}";

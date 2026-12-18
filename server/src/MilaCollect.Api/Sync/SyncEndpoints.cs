@@ -64,6 +64,14 @@ public static class SyncEndpoints
             await forms.SaveVersionAsync(form, me.Id, Math.Max(1, body.FormVersion), body.SchemaVersion, body.Definition,
                 FormService.ParseDefinition(body.Definition), ct, body.Title);
 
+        // Pesquisa de outra pessoa (equipe ou pública): respostas que antes caíram numa cópia automática na conta de quem
+        // envia voltam para a original (regra antiga; ver StrayCopies).
+        if (!created && form.OwnerId != me.Id && body.ServerFormId == form.Id)
+        {
+            var stray = await Forms.StrayCopies.FindAsync(db, me.Id, form, ct);
+            if (stray.Count > 0) await Forms.StrayCopies.ApplyAsync(db, stray, ct);
+        }
+
         // Respostas que já existem (em qualquer pesquisa: o ResponseUid é único no servidor).
         var uids = responses.Select(r => r.ResponseUid).Where(u => u != Guid.Empty).Distinct().ToList();
         var existing = await db.Responses.Include(r => r.Media)

@@ -237,6 +237,17 @@ public static class ApiSetup
             app.Logger.LogError(ex, "Falha ao aplicar as migrations. O site continua no ar; verifique o banco.");
         }
 
+        // Cópias automáticas da regra antiga de sincronização (ver Forms/StrayCopies). Sem "aplicar", só registra no log.
+        try
+        {
+            var apply = string.Equals(config["Reparo:CopiasAutomaticas"], "aplicar", StringComparison.OrdinalIgnoreCase);
+            await Forms.StrayCopies.RunAtStartupAsync(db, app.Logger, apply);
+        }
+        catch (Exception ex)
+        {
+            app.Logger.LogError(ex, "Falha no reparo de cópias automáticas. O site continua no ar.");
+        }
+
         if (!app.Services.GetRequiredService<IOptions<JwtOptions>>().Value.IsConfigured)
             app.Logger.LogWarning("Jwt__SigningKey não definida (mínimo 32 caracteres): o login do app fica indisponível.");
     }

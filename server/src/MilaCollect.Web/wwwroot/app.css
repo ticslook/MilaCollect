@@ -830,3 +830,46 @@ label.r-btn { justify-self: start; }
     .pv-fotos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .gc-area { height: 120px; }
 }
+
+/* Painel: impressão / "Gerar PDF" (A4 retrato, pelo navegador) */
+.pv-impressao { display: none; }
+.pv-pdf { margin-left: auto; }
+@media print {
+    @page { size: A4 portrait; margin: 14mm 12mm; }
+    html, body { background: #fff !important; }
+    body { font-size: 10.5pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .painel-ao-vivo ~ *, .topo, .rodape, .painel-cabeca, .pv-barra, .pv-filtros, .pv-mais, .pv-audio audio { display: none !important; }
+    .painel-ao-vivo .container { max-width: none; padding: 0; }
+    .painel.pagina, .painel-ao-vivo { padding: 0 !important; margin: 0 !important; }
+    .pv-impressao { display: block; border-bottom: 2px solid var(--g700); padding-bottom: 8px; margin-bottom: 12px; }
+    .pv-impressao h1 { font-size: 17pt; margin: 2px 0 4px; line-height: 1.2; }
+    .pv-impressao p { margin: 0; font-size: 9pt; color: #333; }
+    .pv-imp-marca { font-weight: 700; color: var(--g700) !important; text-transform: uppercase; letter-spacing: .08em; font-size: 7.5pt !important; }
+    .pv-kpis { grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+    .pv-kpi { background: #fff; color: var(--g900); border: 1px solid #9DB5A8; padding: 6px 10px; border-radius: 8px; }
+    .pv-kpi span { color: #4A5F55; font-size: 8pt; }
+    .pv-kpi strong { font-size: 16pt; }
+    .pv-grade, .pv-topo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+    .pv-cartao { box-shadow: none; border: 1px solid #C9D8CF; border-radius: 8px; padding: 10px 12px; gap: 8px; break-inside: avoid; page-break-inside: avoid; }
+    .painel .pv-cartao h2, .painel .pv-cartao h3 { font-size: 10.5pt; }
+    .painel h2.pv-bloco { font-size: 12pt; margin: 6px 0 6px; break-after: avoid; page-break-after: avoid; }
+    .pv-cartao .chip { border: 1px solid #9DB5A8; background: #fff; color: #333; font-size: 7pt; padding: 0 6px; }
+    .pv-cartao header p { font-size: 8pt; }
+    .gb { gap: 4px; }
+    .gb-linha { font-size: 8.5pt; grid-template-columns: minmax(0, 42%) minmax(0, 1fr) auto; }
+    .gb-trilho { height: 8px; background: #E8EFEA; border: 1px solid #D3DFD7; }
+    .gb-barra { background: var(--g700); }
+    .gc-area { height: 90px; padding-top: 12px; }
+    .gc-barra { background: var(--g700); }
+    .gc-valor, .gc-rotulos { font-size: 7pt; }
+    .pv-estat dd { font-size: 11pt; }
+    .pv-estat div { background: #fff; border: 1px solid #D3DFD7; padding: 4px 6px; }
+    .pv-textos { max-height: none; overflow: visible; }
+    .pv-textos li { background: #fff; border-bottom: 1px solid #E1ECE4; border-radius: 0; padding: 3px 0; font-size: 8.5pt; }
+    .pv-fotos { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+    .pv-fotos img { border-radius: 4px; }
+    .mapa-pontos svg { max-height: 240px; }
+    .tabela-rolagem { overflow: visible; }
+    .pv-grade-tabela .tabela th, .pv-grade-tabela .tabela td { padding: 3px 5px; font-size: 8pt; }
+    a { color: inherit; text-decoration: none; }
+}

@@ -28,7 +28,20 @@
                     @(atualizando ? "Atualizando…" : $"Ao vivo · atualizado às {Hora(view.LoadedAtUtc)}")
                 </span>
                 <span class="suave pv-dica">Novas respostas do app e do link aparecem sozinhas.</span>
+                @* PDF pelo próprio navegador ("Salvar como PDF" na janela de impressão): nada roda no servidor. *@
+                <button type="button" class="btn btn-suave btn-p pv-pdf"
+                        onclick="document.querySelectorAll('.pv-gerado').forEach(e=>e.textContent=new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}));window.print()">
+                    Gerar PDF
+                </button>
             </div>
+
+            <header class="pv-impressao" aria-hidden="true">
+                <p class="pv-imp-marca">MilaCollect · Painel da pesquisa</p>
+                <h1>@view.Form.Title</h1>
+                <p>Versão @view.Form.CurrentVersion · Código @view.Form.Code · @Fmt.Inteiro(d.Total) @(d.Total == 1 ? "resposta" : "respostas")</p>
+                <p>Filtros: @DescricaoFiltros(d)</p>
+                <p>Gerado em <span class="pv-gerado">@ResponseService.ToLocal(view.LoadedAtUtc).ToString("dd/MM/yyyy HH:mm")</span> · dados de @Hora(view.LoadedAtUtc)</p>
+            </header>
 
             <div class="filtros pv-filtros" aria-label="Filtros">
                 <label class="campo"><span>De</span><input type="date" @bind="de" @bind:after="FiltrarAsync" /></label>

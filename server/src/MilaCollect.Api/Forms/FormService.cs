@@ -208,9 +208,15 @@ public sealed class FormService(AppDbContext db, Microsoft.Extensions.Options.IO
     }
 
     /// <summary>
-    /// A pesquisa em que a pessoa trabalha: a indicada (se participa), a da conta com o mesmo id do app, a de uma
-    /// equipe com o mesmo id ou, se nada disso, uma nova na conta dela (cópia separada da de outra pessoa).
+    /// A pesquisa em que a pessoa trabalha. Com <paramref name="serverFormId"/> (pesquisa baixada do servidor ou publicada
+    /// dele): sempre a original, se a pessoa é da equipe ou a pesquisa é pública (aí sem papel: só envia respostas);
+    /// privada sem acesso = recusa, nunca uma cópia silenciosa. Sem: a da conta com o mesmo id do app, a de uma equipe
+    /// com o mesmo id ou uma nova na conta dela. "Duplicar" no app gera outro id e não leva o id do servidor.
     /// </summary>
+    public const string PrivateNoAccessMessage =
+        "Esta pesquisa é privada e esta conta não faz parte da equipe dela. Peça um convite a quem criou a pesquisa; " +
+        "as respostas ficam guardadas no aparelho até lá.";
+
     public async Task<(Form Form, FormRole? Role, bool Created)> ResolveAsync(User me, string clientFormId, Guid? serverFormId,
         string? title, int version, CancellationToken ct)
     {
@@ -222,6 +228,14 @@ public sealed class FormService(AppDbContext db, Microsoft.Extensions.Options.IO
             var member = await db.FormMembers.Include(m => m.Form)
                 .FirstOrDefaultAsync(m => m.FormId == sid && m.UserId == me.Id, ct);
             if (member?.Form is not null) return (member.Form, member.Role, false);
+
+            var target = await db.Forms.FirstOrDefaultAsync(f => f.Id == sid, ct);
+            if (target is not null)
+            {
+                if (target.Visibility == FormVisibility.Public) return (target, null, false);
+                throw new FormException("pesquisa_privada", PrivateNoAccessMessage, StatusCodes.Status403Forbidden);
+            }
+            // Pesquisa apagada no servidor: segue como antes (a da conta ou uma nova), para as respostas não se perderem.
         }
 
         var own = await db.Forms.FirstOrDefaultAsync(f => f.OwnerId == me.Id && f.ClientFormId == clientFormId, ct);
