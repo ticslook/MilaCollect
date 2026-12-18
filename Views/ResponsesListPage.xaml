@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:models="clr-namespace:MilaCollect.Models"
+             x:Class="MilaCollect.Views.ResponsesListPage"
+             Title="Respostas salvas"
+             BackgroundColor="{StaticResource Surface}">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="Exportar" Clicked="OnExportarClicked" />
+    </ContentPage.ToolbarItems>
+
+    <Grid RowDefinitions="Auto,*">
+
+        <Label x:Name="EmptyLabel"
+               Grid.Row="1"
+               Text="Nenhuma resposta salva ainda."
+               FontSize="15"
+               TextColor="{StaticResource TextMuted}"
+               HorizontalOptions="Center"
+               VerticalOptions="Center"
+               IsVisible="False" />
+
+        <CollectionView x:Name="ResponsesCollectionView" Grid.Row="1" SelectionMode="None"
+                         Margin="16">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="models:ResponseListItem">
+                    <Border Style="{StaticResource Card}"
+                        Padding="16,14"
+                        Margin="0,0,0,10">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnResponseTapped" CommandParameter="{Binding Id}" />
+                        </Border.GestureRecognizers>
+
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
+                            <Label Grid.Row="0" Grid.Column="0"
+                                   Text="{Binding FormTitle}"
+                                   FontSize="16" FontAttributes="Bold"
+                                   TextColor="{StaticResource TextDark}" />
+
+                            <Border Grid.Row="0" Grid.Column="1"
+                                    BackgroundColor="{Binding StatusColor}"
+                                    Padding="8,3" VerticalOptions="Start">
+                                <Border.StrokeShape>
+                                    <RoundRectangle CornerRadius="10" />
+                                </Border.StrokeShape>
+                                <Label Text="{Binding StatusLabel}" FontSize="11" TextColor="White" />
+                            </Border>
+
+                            <Label Grid.Row="1" Grid.ColumnSpan="2"
+                                   Text="{Binding RespondentName}"
+                                   FontSize="13"
+                                   TextColor="{StaticResource TextMuted}" />
+
+                            <Label Grid.Row="2" Grid.ColumnSpan="2"
+                                   Text="{Binding CreatedAtLabel}"
+                                   FontSize="12"
+                                   TextColor="{StaticResource TextMuted}" />
+
+                            <Button Grid.Row="0" Grid.RowSpan="3" Grid.Column="1"
+                                    Text="Excluir"
+                                    Clicked="OnExcluirClicked"
+                                    CommandParameter="{Binding Id}"
+                                    BackgroundColor="Transparent"
+                                    TextColor="{StaticResource Tertiary}"
+                                    FontSize="12"
+                                    HeightRequest="34"
+                                    Margin="0,30,0,0" />    
+
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+    </Grid>
+
+</ContentPage>

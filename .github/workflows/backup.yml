@@ -1,0 +1,89 @@
+# Cópia de segurança diária do banco (Neon) para o Backblaze B2.
+# Guarda 30 dias: dumps mais antigos são apagados do bucket.
+#
+# Segredos do repositório (Settings → Secrets and variables → Actions), preenchidos pelo dono:
+#   NEON_DATABASE_URL   postgresql://usuario:senha@host/banco?sslmode=require
+#                       (de preferência um usuário só de leitura)
+#   B2_KEY_ID           keyID de uma Application Key com acesso só ao bucket de backups
+#   B2_APPLICATION_KEY  applicationKey dessa chave
+name: Backup do banco
+
+on:
+  schedule:
+    - cron: "17 6 * * *"   # todo dia às 06:17 UTC (03:17 em Brasília)
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-banco
+  cancel-in-progress: false
+
+env:
+  B2_ENDPOINT: https://s3.us-east-005.backblazeb2.com
+  B2_REGION: us-east-005
+  B2_BUCKET: milacollect-backups
+  RETENCAO_DIAS: "30"
+  PG_MAJOR: "17"   # mesma versão principal do Postgres do Neon
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Instalar pg_dump ${{ env.PG_MAJOR }}
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq "postgresql-client-${PG_MAJOR}"
+          "/usr/lib/postgresql/${PG_MAJOR}/bin/pg_dump" --version
+
+      - name: Gerar o dump
+        env:
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DATABASE_URL}" ]; then echo "Segredo NEON_DATABASE_URL não definido."; exit 1; fi
+          ARQ="milacollect-$(date -u +%Y-%m-%dT%H%M%SZ).dump"
+          "/usr/lib/postgresql/${PG_MAJOR}/bin/pg_dump" --format=custom --no-owner --no-privileges --compress=9 \
+            --file="${ARQ}" "${DATABASE_URL}"
+          ls -lh "${ARQ}"
+          echo "ARQ=${ARQ}" >> "$GITHUB_ENV"
+
+      - name: Enviar para o B2
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.B2_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.B2_APPLICATION_KEY }}
+          AWS_DEFAULT_REGION: ${{ env.B2_REGION }}
+          # O B2 não aceita os checksums novos que o AWS CLI manda por padrão.
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        run: |
+          set -euo pipefail
+          aws s3 cp "${ARQ}" "s3://${B2_BUCKET}/banco/${ARQ}" --endpoint-url "${B2_ENDPOINT}" --only-show-errors
+          echo "Enviado: banco/${ARQ}"
+
+      - name: Apagar dumps com mais de ${{ env.RETENCAO_DIAS }} dias
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.B2_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.B2_APPLICATION_KEY }}
+          AWS_DEFAULT_REGION: ${{ env.B2_REGION }}
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        run: |
+          set -euo pipefail
+          LIMITE=$(date -u -d "-${RETENCAO_DIAS} days" +%Y-%m-%dT%H:%M:%S)
+          aws s3api list-objects-v2 --bucket "${B2_BUCKET}" --prefix "banco/" --endpoint-url "${B2_ENDPOINT}" \
+            --query "Contents[?LastModified<'${LIMITE}'].Key" --output text \
+            | tr '\t' '\n' | grep -v '^None$' | grep -v '^$' | while read -r CHAVE; do
+              echo "Apagando ${CHAVE}"
+              aws s3 rm "s3://${B2_BUCKET}/${CHAVE}" --endpoint-url "${B2_ENDPOINT}" --only-show-errors
+            done
+          # Dica: no bucket, ative "Keep only the last version of the file" para que versões ocultas também saiam.
+
+      - name: Limpar
+        if: always()
+        run: rm -f ./*.dump

@@ -1,0 +1,42 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="MilaCollect.Views.FormRunnerPage"
+             Title="Questionário"
+             BackgroundColor="{StaticResource Surface}">
+
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        <VerticalStackLayout Grid.Row="0" Padding="20,16,20,8" Spacing="8">
+            <Border x:Name="PreviewBanner" IsVisible="False" BackgroundColor="{StaticResource Green100}"
+                    StrokeThickness="0" StrokeShape="RoundRectangle 14" Padding="14,10">
+                <Label Text="Modo teste: as respostas não serão salvas." FontSize="13"
+                       TextColor="{StaticResource Green800}" FontFamily="OpenSansSemibold" />
+            </Border>
+            <Grid ColumnDefinitions="*,Auto">
+                <Label x:Name="BlockTitleLabel" Style="{StaticResource SectionTitle}" />
+                <Label x:Name="ProgressLabel" Grid.Column="1" Style="{StaticResource Muted}"
+                       FontSize="12" VerticalOptions="Center" />
+            </Grid>
+            <ProgressBar x:Name="BlockProgressBar" ProgressColor="{StaticResource Green700}" />
+            <!-- Localização e gravação da entrevista (quando a pesquisa pede) -->
+            <VerticalStackLayout x:Name="InterviewBar" IsVisible="False" Spacing="2" Margin="0,4,0,0" />
+        </VerticalStackLayout>
+
+        <ScrollView x:Name="QuestionsScroll" Grid.Row="1">
+            <VerticalStackLayout x:Name="QuestionsContainer" Padding="20,8,20,24" Spacing="22" />
+        </ScrollView>
+
+        <Grid Grid.Row="2" Padding="20,8,20,20" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto"
+              ColumnSpacing="12" RowSpacing="6" BackgroundColor="{StaticResource Surface}">
+            <Label x:Name="NavHintLabel" Grid.ColumnSpan="2" Style="{StaticResource Muted}" FontSize="12"
+                   HorizontalTextAlignment="End" IsVisible="False" />
+            <Button x:Name="VoltarButton" Grid.Row="1" Grid.Column="0" Text="Voltar" Clicked="OnVoltarClicked"
+                    Style="{StaticResource SoftButton}" />
+            <Button x:Name="ProximoButton" Grid.Row="1" Grid.Column="1" Text="Próximo" Clicked="OnProximoClicked"
+                    Style="{StaticResource PrimaryButton}" />
+        </Grid>
+
+    </Grid>
+
+</ContentPage>

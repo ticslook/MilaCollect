@@ -1,0 +1,204 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.Google;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using MilaCollect.Api.Data;
+using MilaCollect.Api.Storage;
+using MilaCollect.Shared;
+
+namespace MilaCollect.Api.Auth;
+
+public static class AuthSchemes
+{
+    /// <summary>Cookie temporário com o resultado do Google (só durante o login).</summary>
+    public const string External = "External";
+    /// <summary>Cookie de sessão do site.</summary>
+    public const string Site = "Site";
+    /// <summary>Esquema que diz se o login Google foi configurado.</summary>
+    public const string Google = GoogleDefaults.AuthenticationScheme;
+}
+
+public static class AuthEndpoints
+{
+    /// <summary>Esquema de retorno para o app (WebAuthenticator). Ver ApiConfig.CallbackScheme no app.</summary>
+    public const string AppCallbackScheme = "milacollect";
+
+    public static void MapAuthEndpoints(this IEndpointRouteBuilder app)
+    {
+        // Fluxo do app: WebAuthenticator abre esta URL; no fim volta para milacollect://#access_token=...
+        app.MapGet("/mobileauth/{scheme}", MobileAuthAsync).ExcludeFromDescription();
+
+        // Login do site (cookie). ?voltar=/caminho
+        app.MapGet("/conta/entrar", SiteLoginAsync).ExcludeFromDescription();
+        app.MapGet("/conta/sair", async (HttpContext http) =>
+        {
+            await http.SignOutAsync(AuthSchemes.Site);
+            return Results.Redirect("/");
+        }).ExcludeFromDescription();
+
+        var api = app.MapGroup("/api");
+
+        api.MapPost("/auth/refresh", async (RefreshRequest body, TokenService tokens, HttpContext http, IOptions<JwtOptions> jwt, CancellationToken ct) =>
+        {
+            if (!jwt.Value.IsConfigured) return NotConfigured("Jwt__SigningKey");
+            var (pair, failure) = await tokens.RefreshAsync(body.RefreshToken, ClientOf(http), ct);
+            return pair is not null
+                ? Results.Ok(pair)
+                : Results.Json(new ApiError("refresh_invalido", failure switch
+                {
+                    RefreshFailure.Expired => "Sessão expirada. Entre de novo com o Google.",
+                    RefreshFailure.Reused => "Sessão encerrada por segurança. Entre de novo com o Google.",
+                    _ => "Sessão inválida. Entre de novo com o Google."
+                }), statusCode: StatusCodes.Status401Unauthorized);
+        });
+
+        api.MapPost("/auth/logout", async (RefreshRequest body, TokenService tokens, CancellationToken ct) =>
+        {
+            await tokens.RevokeAsync(body.RefreshToken, ct);
+            return Results.NoContent();
+        });
+
+        api.MapGet("/me", async (ClaimsPrincipal user, AppDbContext db, CancellationToken ct) =>
+        {
+            var me = await FindUserAsync(user, db, ct);
+            return me is null
+                ? Results.Unauthorized()
+                : Results.Ok(new MeResponse(me.Id, me.Name, me.Email, me.PictureUrl, me.CreatedAt));
+        }).RequireAuthorization(ApiSetup.ApiPolicy);
+
+        // LGPD: apaga a conta, as pesquisas de que é dono (com respostas) e a mídia no B2.
+        api.MapDelete("/me", async (ClaimsPrincipal user, AppDbContext db, IMediaStorage storage, ILoggerFactory logs, CancellationToken ct) =>
+        {
+            var me = await FindUserAsync(user, db, ct);
+            if (me is null) return Results.Unauthorized();
+
+            var keys = await db.MediaFiles
+                .Where(m => m.Response!.Form!.OwnerId == me.Id || m.Response!.SubmittedById == me.Id)
+                .Select(m => m.ObjectKey).ToListAsync(ct);
+            if (keys.Count > 0 && !storage.IsConfigured)
+                return Results.Json(new ApiError("armazenamento", "Não foi possível apagar as fotos e áudios agora. Tente mais tarde."),
+                    statusCode: StatusCodes.Status503ServiceUnavailable);
+
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            // Respostas enviadas por esta pessoa em pesquisas de outros também saem.
+            await db.Responses.Where(r => r.SubmittedById == me.Id).ExecuteDeleteAsync(ct);
+            db.Users.Remove(me); // cascata: tokens, pesquisas próprias (versões, respostas, mídia, link), participações
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+
+            try
+            {
+                if (keys.Count > 0) await storage.DeleteAsync(keys, ct);
+            }
+            catch (Exception ex)
+            {
+                // Os dados já saíram do banco; registra só a quantidade (sem dados pessoais) para limpeza manual.
+                logs.CreateLogger("Conta").LogError(ex, "Falha ao apagar {Count} arquivos de mídia de uma conta excluída", keys.Count);
+            }
+            return Results.NoContent();
+        }).RequireAuthorization(ApiSetup.ApiPolicy);
+    }
+
+    private static async Task<IResult> MobileAuthAsync(string scheme, HttpContext http, IAuthenticationSchemeProvider schemes,
+        AppDbContext db, TokenService tokens, IOptions<JwtOptions> jwt, CancellationToken ct)
+    {
+        if (!string.Equals(scheme, "Google", StringComparison.OrdinalIgnoreCase))
+            return Results.NotFound();
+        if (await schemes.GetSchemeAsync(AuthSchemes.Google) is null)
+            return NotConfigured("Authentication__Google__ClientId e Authentication__Google__ClientSecret");
+        if (!jwt.Value.IsConfigured)
+            return NotConfigured("Jwt__SigningKey");
+
+        var result = await http.AuthenticateAsync(AuthSchemes.External);
+        if (!result.Succeeded || result.Principal is null)
+        {
+            return Results.Challenge(new AuthenticationProperties { RedirectUri = http.Request.Path }, [AuthSchemes.Google]);
+        }
+
+        var user = await UpsertUserAsync(result.Principal, db, ct);
+        await http.SignOutAsync(AuthSchemes.External);
+        if (user is null) return Results.Redirect($"{AppCallbackScheme}://#error=login_invalido");
+
+        var pair = await tokens.IssueAsync(user, ClientOf(http), ct: ct);
+        var fragment = string.Join("&", new Dictionary<string, string?>
+        {
+            ["access_token"] = pair.AccessToken,
+            ["expires_in"] = pair.ExpiresIn.ToString(),
+            ["refresh_token"] = pair.RefreshToken,
+            ["refresh_expires_in"] = pair.RefreshExpiresIn.ToString(),
+            ["name"] = user.Name,
+            ["email"] = user.Email,
+            ["picture"] = user.PictureUrl ?? ""
+        }.Select(kv => $"{kv.Key}={Uri.EscapeDataString(kv.Value ?? "")}"));
+        return Results.Redirect($"{AppCallbackScheme}://#{fragment}");
+    }
+
+    private static async Task<IResult> SiteLoginAsync(HttpContext http, IAuthenticationSchemeProvider schemes, AppDbContext db,
+        string? voltar, CancellationToken ct)
+    {
+        var back = voltar is { Length: > 0 } v && v.StartsWith('/') && !v.StartsWith("//") ? v : "/";
+        if (await schemes.GetSchemeAsync(AuthSchemes.Google) is null)
+            return Results.Redirect("/entrar?indisponivel=1");
+
+        var result = await http.AuthenticateAsync(AuthSchemes.External);
+        if (!result.Succeeded || result.Principal is null)
+            return Results.Challenge(new AuthenticationProperties { RedirectUri = $"/conta/entrar?voltar={Uri.EscapeDataString(back)}" },
+                [AuthSchemes.Google]);
+
+        var user = await UpsertUserAsync(result.Principal, db, ct);
+        await http.SignOutAsync(AuthSchemes.External);
+        if (user is null) return Results.Redirect("/entrar?erro=1");
+
+        var identity = new ClaimsIdentity(new[]
+        {
+            new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
+            new Claim(ClaimTypes.Name, user.Name),
+            new Claim(ClaimTypes.Email, user.Email),
+            new Claim("picture", user.PictureUrl ?? "")
+        }, AuthSchemes.Site);
+        await http.SignInAsync(AuthSchemes.Site, new ClaimsPrincipal(identity),
+            new AuthenticationProperties { IsPersistent = true, ExpiresUtc = DateTimeOffset.UtcNow.AddDays(30) });
+        return Results.Redirect(back);
+    }
+
+    /// <summary>Cria ou atualiza o usuário a partir das claims do Google (sub, e-mail, nome, foto).</summary>
+    private static async Task<User?> UpsertUserAsync(ClaimsPrincipal google, AppDbContext db, CancellationToken ct)
+    {
+        var sub = google.FindFirstValue(ClaimTypes.NameIdentifier);
+        var email = google.FindFirstValue(ClaimTypes.Email);
+        if (string.IsNullOrEmpty(sub) || string.IsNullOrEmpty(email)) return null;
+        var name = google.FindFirstValue(ClaimTypes.Name) ?? email.Split('@')[0];
+        var picture = google.FindFirstValue("picture");
+
+        var user = await db.Users.FirstOrDefaultAsync(u => u.GoogleSubject == sub, ct);
+        if (user is null)
+        {
+            user = new User { GoogleSubject = sub };
+            db.Users.Add(user);
+        }
+        user.Email = email;
+        user.Name = name;
+        user.PictureUrl = picture;
+        user.LastLoginAt = DateTime.UtcNow;
+        await db.SaveChangesAsync(ct);
+        return user;
+    }
+
+    public static async Task<User?> FindUserAsync(ClaimsPrincipal principal, AppDbContext db, CancellationToken ct)
+    {
+        var id = principal.FindFirstValue(ClaimTypes.NameIdentifier) ?? principal.FindFirstValue("sub");
+        return Guid.TryParse(id, out var guid) ? await db.Users.FindAsync([guid], ct) : null;
+    }
+
+    private static string? ClientOf(HttpContext http)
+    {
+        var ua = http.Request.Headers.UserAgent.ToString();
+        return string.IsNullOrEmpty(ua) ? null : ua;
+    }
+
+    private static IResult NotConfigured(string what) =>
+        Results.Json(new ApiError("login_indisponivel", $"O login ainda não está configurado neste servidor ({what})."),
+            statusCode: StatusCodes.Status503ServiceUnavailable);
+}

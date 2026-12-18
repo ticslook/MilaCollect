@@ -1,0 +1,49 @@
+﻿@inherits LayoutComponentBase
+
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="topo" data-topo>
+    <div class="container topo-linha">
+        <a class="marca" href="/" aria-label="MilaCollect, página inicial">
+            <img src="img/icone.svg" alt="" width="32" height="32" />
+            <span>MilaCollect</span>
+        </a>
+        <nav class="topo-links" aria-label="Seções">
+            <a href="/#offline">Offline</a>
+            <a href="/#editor">Editor</a>
+            <a href="/#midia">Mídia</a>
+            <a href="/#exportar">Exportar</a>
+            <a href="/#em-breve">Em breve</a>
+        </nav>
+        <div class="topo-acoes">
+            <a class="btn btn-fantasma btn-p" href="/entrar">Entrar</a>
+            <a class="btn btn-claro btn-p" href="/baixar"><Icone Nome="android" />Baixar</a>
+        </div>
+    </div>
+</header>
+
+<main id="conteudo" tabindex="-1">
+    @Body
+</main>
+
+<footer class="rodape">
+    <div class="container rodape-grade">
+        <div>
+            <a class="marca" href="/">
+                <img src="img/icone.svg" alt="" width="28" height="28" />
+                <span>MilaCollect</span>
+            </a>
+            <p class="rodape-texto">Coleta de pesquisas de campo, mesmo sem internet. Feito em Rondônia para quem pesquisa o Brasil de perto.</p>
+        </div>
+        <nav aria-label="Institucional" class="rodape-links">
+            <a href="/privacidade">Privacidade</a>
+            <a href="/termos">Termos de uso</a>
+            <a href="/baixar">Baixar o app</a>
+            <a href="/entrar">Entrar</a>
+        </nav>
+    </div>
+    <div class="container rodape-base">
+        <span>© @DateTime.Now.Year MilaCollect</span>
+        <span>Dados sincronizados ficam em servidores nos Estados Unidos. <a href="/privacidade#transferencia">Saiba mais</a></span>
+    </div>
+</footer>

@@ -1,0 +1,11 @@
+@* Moldura de celular com uma captura real do app (emulador Android, 1080x2400 reduzida para 540x1200). *@
+<figure class="celular @Class">
+    <img src="@Src" alt="@Alt" width="540" height="1200" loading="@(Prioridade ? "eager" : "lazy")" fetchpriority="@(Prioridade ? "high" : "auto")" decoding="async" />
+</figure>
+
+@code {
+    [Parameter, EditorRequired] public string Src { get; set; } = "";
+    [Parameter, EditorRequired] public string Alt { get; set; } = "";
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public bool Prioridade { get; set; }
+}

@@ -1,0 +1,29 @@
+@page "/baixar"
+@inject IConfiguration Config
+@inject NavigationManager Nav
+
+<PageTitle>Baixar o app · MilaCollect</PageTitle>
+
+<div class="pagina">
+    <div class="documento">
+        <section class="aviso">
+            <span class="cartao-icone"><Icone Nome="android" /></span>
+            <h1>MilaCollect para Android</h1>
+            <p>O aplicativo está em teste fechado. Peça o arquivo de instalação (APK) à equipe da pesquisa. Em breve ele estará disponível para baixar aqui.</p>
+            <p>Ao instalar um APK, o Android pede para permitir “instalar apps desconhecidos” para o navegador ou o gerenciador de arquivos usado.</p>
+            <div class="acoes">
+                <a class="btn btn-principal" href="/">Voltar ao início</a>
+            </div>
+        </section>
+    </div>
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        // Site__ApkUrl: link público do APK (ex.: arquivo no bucket). Definido, a página só redireciona.
+        var url = Config["Site:ApkUrl"];
+        if (!string.IsNullOrWhiteSpace(url) && Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps)
+            Nav.NavigateTo(uri.ToString());
+    }
+}

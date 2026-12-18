@@ -1,0 +1,26 @@
+﻿@page "/Error"
+@using System.Diagnostics
+
+<PageTitle>Erro · MilaCollect</PageTitle>
+<HeadContent><meta name="robots" content="noindex" /></HeadContent>
+
+<div class="pagina">
+    <div class="documento">
+        <section class="aviso">
+            <span class="cartao-icone"><Icone Nome="offline" /></span>
+            <h1>Algo deu errado</h1>
+            <p>Não foi possível concluir o pedido. Tente de novo em instantes.</p>
+            @if (!string.IsNullOrEmpty(RequestId))
+            {
+                <p><small>Código para suporte: <code>@RequestId</code></small></p>
+            }
+            <div class="acoes"><a class="btn btn-principal" href="/">Voltar ao início</a></div>
+        </section>
+    </div>
+</div>
+
+@code {
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+    private string? RequestId { get; set; }
+    protected override void OnInitialized() => RequestId = Activity.Current?.Id ?? HttpContext?.TraceIdentifier;
+}

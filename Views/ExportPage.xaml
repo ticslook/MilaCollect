@@ -1,0 +1,82 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:icons="clr-namespace:MilaCollect.Resources.Styles"
+             x:Class="MilaCollect.Views.ExportPage"
+             Title="Exportar respostas"
+             BackgroundColor="{StaticResource Surface}">
+
+    <Grid RowDefinitions="*,Auto">
+
+        <ScrollView>
+            <VerticalStackLayout x:Name="Body" Padding="20,24" Spacing="16">
+
+                <Border Style="{StaticResource Card}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                        <Border Style="{StaticResource IconBadge}">
+                            <Path Data="{x:Static icons:Icons.Download}" Style="{StaticResource Icon}" />
+                        </Border>
+                        <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
+                            <Label x:Name="TitleLabel" Style="{StaticResource CardTitle}" />
+                            <Label x:Name="CountLabel" Style="{StaticResource Muted}" />
+                        </VerticalStackLayout>
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="Formato do arquivo" Style="{StaticResource FieldLabel}" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <Button x:Name="XlsxButton" Text="Planilha (XLSX)" Clicked="OnXlsxClicked" />
+                            <Button x:Name="CsvButton" Grid.Column="1" Text="CSV" Clicked="OnCsvClicked" />
+                        </Grid>
+                        <Label x:Name="FormatHint" Style="{StaticResource Muted}" FontSize="12" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="Valores das respostas" Style="{StaticResource FieldLabel}" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <Button x:Name="LabelsButton" Text="Rótulos" Clicked="OnLabelsClicked" />
+                            <Button x:Name="CodesButton" Grid.Column="1" Text="Códigos" Clicked="OnCodesClicked" />
+                        </Grid>
+                        <Label x:Name="ValuesHint" Style="{StaticResource Muted}" FontSize="12" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <VerticalStackLayout Spacing="3" VerticalOptions="Center">
+                            <Label Text="Incluir em andamento" Style="{StaticResource FieldLabel}" />
+                            <Label x:Name="DraftsHint" Style="{StaticResource Muted}" FontSize="12" />
+                        </VerticalStackLayout>
+                        <Switch x:Name="DraftsSwitch" Grid.Column="1" OnColor="{StaticResource Green300}"
+                                ThumbColor="{StaticResource Green700}" Toggled="OnDraftsToggled" />
+                    </Grid>
+                </Border>
+
+                <Border x:Name="MediaCard" Style="{StaticResource Card}" IsVisible="False">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <VerticalStackLayout Spacing="3" VerticalOptions="Center">
+                            <Label Text="Incluir fotos e áudios" Style="{StaticResource FieldLabel}" />
+                            <Label x:Name="MediaHint" Style="{StaticResource Muted}" FontSize="12" />
+                        </VerticalStackLayout>
+                        <Switch x:Name="MediaSwitch" Grid.Column="1" OnColor="{StaticResource Green300}"
+                                ThumbColor="{StaticResource Green700}" Toggled="OnMediaToggled" />
+                    </Grid>
+                </Border>
+
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <Grid Grid.Row="1" Padding="20,8,20,24" ColumnDefinitions="*,*" ColumnSpacing="12">
+            <Button x:Name="SaveButton" Text="Salvar no aparelho" Style="{StaticResource SoftButton}" Clicked="OnSaveClicked" />
+            <Button x:Name="ShareButton" Grid.Column="1" Text="Compartilhar" Style="{StaticResource PrimaryButton}" Clicked="OnShareClicked" />
+        </Grid>
+
+        <ActivityIndicator x:Name="Busy" Grid.RowSpan="2" IsRunning="False" IsVisible="False"
+                           Color="{StaticResource Green700}" HorizontalOptions="Center" VerticalOptions="Center" />
+    </Grid>
+
+</ContentPage>

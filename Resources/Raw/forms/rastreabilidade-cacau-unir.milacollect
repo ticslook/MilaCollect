@@ -1,0 +1,155 @@
+{
+  "formato": "milacollect-form",
+  "versaoEsquema": 1,
+  "id": "f0a9aef2-99ac-49bc-b738-38ebad52e56f",
+  "versao": 3,
+  "autor": "Mileni Cassimiro",
+  "criadoEm": "2026-12-11T00:00:00Z",
+  "formulario": {
+    "id": "f0a9aef2-99ac-49bc-b738-38ebad52e56f",
+    "schemaVersion": 1,
+    "version": 3,
+    "author": "Mileni Cassimiro",
+    "title": "Rastreabilidade do Cacau (UNIR, versão validada)",
+    "description": "Diagnóstico socioprodutivo da cacauicultura familiar: evidências empíricas para adoção da rastreabilidade do cacau em Rondônia. Programa de Pós-Graduação em Gestão de Agronegócios e Sustentabilidade (PPGAgro), Universidade Federal de Rondônia (UNIR). Linha de pesquisa 1: Agroambientes e Agricultura Familiar. Pesquisadora: Mileni Cassimiro. Orientador: Prof. Dr. Charles Carminati de Lima. Co-orientador: Prof. Dr. Éverton Gugliotti Coelho.",
+    "showNumbers": true,
+    "blocks": [
+      {
+        "title": "Bloco 1 - Perfil socioeconômico do(a) produtor(a)",
+        "questions": [
+          { "id": "q1_sexo", "text": "Sexo do produtor(a):", "type": "SingleChoice", "required": true,
+            "options": [ { "value": "feminino", "label": "Feminino" }, { "value": "masculino", "label": "Masculino" } ] },
+          { "id": "q2_idade", "text": "Qual é a idade do(a) senhor(a)? (anos)", "type": "Number", "required": true, "options": [] },
+          { "id": "q3_escolaridade", "text": "Qual é a escolaridade do(a) senhor(a)?", "type": "SingleChoice", "required": true,
+            "options": [
+              { "value": "nao_alfabetizado", "label": "Não alfabetizado(a)" },
+              { "value": "fund_incompleto", "label": "Ensino fundamental incompleto" },
+              { "value": "fund_completo", "label": "Ensino fundamental completo" },
+              { "value": "medio_incompleto", "label": "Ensino médio incompleto" },
+              { "value": "medio_completo", "label": "Ensino médio completo" },
+              { "value": "superior", "label": "Ensino superior completo ou mais" } ] },
+          { "id": "q4_tempo_cultivo", "text": "Há quanto tempo o(a) senhor(a) cultiva cacau? (anos)", "type": "Number", "required": true, "options": [] },
+          { "id": "q5_mao_obra_familiar", "text": "A produção de cacau utiliza principalmente mão de obra familiar?", "type": "SingleChoice", "required": true,
+            "options": [ { "value": "sim", "label": "Sim" }, { "value": "nao", "label": "Não" }, { "value": "parcialmente", "label": "Parcialmente" } ] },
+          { "id": "q6_principal_renda", "text": "O cacau representa uma das principais fontes de renda da família?", "type": "SingleChoice", "required": true,
+            "options": [ { "value": "sim", "label": "Sim" }, { "value": "nao", "label": "Não" }, { "value": "parcialmente", "label": "Parcialmente" } ] }
+        ]
+      },
+      {
+        "title": "Bloco 2 - Condições produtivas e organizacionais das propriedades",
+        "questions": [
+          { "id": "q7_pes_cacau", "text": "Qual é o quantitativo de pés de cacau? (pés)", "type": "Number", "required": true, "options": [] },
+          { "id": "q8_area_cacau", "text": "Qual é a área aproximada cultivada com cacau? (hectares)", "type": "Number", "required": true, "options": [] },
+          { "id": "q9_comercializa", "text": "O(A) senhor(a) realiza comercialização do cacau?", "type": "SingleChoice", "required": true,
+            "options": [ { "value": "sim", "label": "Sim" }, { "value": "nao", "label": "Não" }, { "value": "as_vezes", "label": "Às vezes" } ] },
+          { "id": "q10_fermentacao", "text": "O(A) senhor(a) realiza fermentação das amêndoas?", "type": "SingleChoice", "required": true,
+            "options": [ { "value": "sim", "label": "Sim" }, { "value": "nao", "label": "Não" }, { "value": "as_vezes", "label": "Às vezes" } ] },
+          { "id": "q11_secagem", "text": "O(A) senhor(a) realiza secagem das amêndoas na propriedade?", "type": "SingleChoice", "required": true,
+            "options": [ { "value": "sim", "label": "Sim" }, { "value": "nao", "label": "Não" }, { "value": "as_vezes", "label": "Às vezes" } ] },
+          { "id": "q12_comprador", "text": "Para quem o(a) senhor(a) costuma vender o cacau com maior frequência?", "type": "SingleChoice", "required": true,
+            "options": [
+              { "value": "atravessador", "label": "Atravessador/intermediário" },
+              { "value": "cooperativa", "label": "Cooperativa ou associação" },
+              { "value": "industria", "label": "Indústria/comprador direto" },
+              { "value": "feira", "label": "Feira/mercado local" },
+              { "value": "nao_comercializa", "label": "Não comercializo" } ] },
+          { "id": "q13_nota_fiscal", "text": "A venda do cacau costuma ocorrer com emissão de nota fiscal?", "type": "SingleChoice", "required": true,
+            "options": [
+              { "value": "sempre", "label": "Sempre" },
+              { "value": "as_vezes", "label": "Às vezes" },
+              { "value": "nunca", "label": "Nunca" },
+              { "value": "nao_comercializa", "label": "Não comercializo" } ] },
+          { "id": "q14_cadastro", "text": "O(A) senhor(a) possui algum tipo de cadastro da propriedade ou da lavoura de cacau? (Por exemplo: CAR; IDARON)", "type": "SingleChoice", "required": true,
+            "options": [ { "value": "sim", "label": "Sim" }, { "value": "nao", "label": "Não" }, { "value": "nao_sabe", "label": "Não sabe informar" } ] },
+          { "id": "q15_localizacao", "text": "O(A) senhor(a) sabe informar a localização geográfica da área produtiva do cacau?", "type": "SingleChoice", "required": true,
+            "options": [ { "value": "sim", "label": "Sim" }, { "value": "nao", "label": "Não" }, { "value": "nao_sabe", "label": "Não sabe informar" } ] },
+          { "id": "q16_anota", "text": "O(A) senhor(a) costuma anotar informações sobre a produção de cacau?", "type": "SingleChoice", "required": true,
+            "options": [
+              { "value": "sim_papel", "label": "Sim, em caderno ou papel" },
+              { "value": "sim_digital", "label": "Sim, em celular/aplicativo/planilha" },
+              { "value": "nao_anota", "label": "Não anota" } ] },
+          { "id": "q17_registros", "text": "Quais informações o(a) senhor(a) costuma registrar? (Pode marcar mais de uma opção)", "type": "MultiChoice", "required": true,
+            "dependsOnQuestionId": "q16_anota", "dependsOnNotEquals": "nao_anota",
+            "options": [
+              { "value": "nao_registra", "label": "Não registra informações" },
+              { "value": "quantidade", "label": "Quantidade produzida" },
+              { "value": "data_colheita", "label": "Data da colheita" },
+              { "value": "fermentacao", "label": "Fermentação" },
+              { "value": "secagem", "label": "Secagem" },
+              { "value": "venda", "label": "Venda" },
+              { "value": "preco", "label": "Preço" } ],
+            "allowOther": true, "otherLabel": "Outros", "otherValue": "outros", "otherCode": "q17_registros_outros" },
+          { "id": "q18_separa_lote", "text": "O(A) senhor(a) separa o cacau por lote, data de colheita, qualidade ou origem dentro da propriedade?", "type": "SingleChoice", "required": true,
+            "options": [ { "value": "sim", "label": "Sim" }, { "value": "nao", "label": "Não" }, { "value": "as_vezes", "label": "Às vezes" } ] }
+        ]
+      },
+      {
+        "title": "Bloco 3 - Uso de tecnologia e acesso à informação",
+        "questions": [
+          { "id": "q19_smartphone", "text": "O(A) senhor(a) possui acesso a celular smartphone?", "type": "SingleChoice", "required": true,
+            "options": [ { "value": "sim", "label": "Sim" }, { "value": "nao", "label": "Não" } ] },
+          { "id": "q20_internet", "text": "Há acesso à internet na propriedade?", "type": "SingleChoice", "required": true,
+            "options": [
+              { "value": "sim_boa", "label": "Sim, com boa qualidade" },
+              { "value": "sim_dificuldade", "label": "Sim, mas com dificuldade" },
+              { "value": "nao", "label": "Não" } ] },
+          { "id": "q21_usa_celular", "text": "O(A) senhor(a) utiliza o celular, WhatsApp ou aplicativo para tratar de assuntos da produção ou comercialização?", "type": "SingleChoice", "required": true,
+            "options": [
+              { "value": "frequente", "label": "Sim, com frequência" },
+              { "value": "as_vezes", "label": "Às vezes" },
+              { "value": "nao", "label": "Não" } ] },
+          { "id": "q22_dificuldade_registro", "text": "O(A) senhor(a) teria dificuldade para registrar informações da produção em papel, aplicativo ou outro sistema?", "type": "SingleChoice", "required": true,
+            "options": [
+              { "value": "nenhuma", "label": "Não teria dificuldade" },
+              { "value": "pouca", "label": "Pouca dificuldade" },
+              { "value": "muita", "label": "Muita dificuldade" },
+              { "value": "nao_sabe", "label": "Não sabe informar" } ] }
+        ]
+      },
+      {
+        "title": "Bloco 4 - Conhecimento, percepção e predisposição para a rastreabilidade",
+        "questions": [
+          { "id": "q23_ouviu_falar", "text": "Antes desta pesquisa o(a) senhor(a) já tinha ouvido falar em rastreabilidade do cacau?", "type": "SingleChoice", "required": true,
+            "options": [
+              { "value": "sim", "label": "Sim" },
+              { "value": "nao", "label": "Não" },
+              { "value": "ouviu_nao_sabe", "label": "Já ouviu falar, mas não sabe explicar" } ] },
+          { "id": "q24_valoriza", "text": "A rastreabilidade pode ajudar a valorizar o cacau produzido na propriedade.", "type": "Likert", "required": true, "options": [],
+            "likertPoints": 5, "likertMinLabel": "Discordo totalmente", "likertMaxLabel": "Concordo totalmente",
+            "note": "Ler ao produtor: \"A rastreabilidade do cacau é a possibilidade de acompanhar e registrar informações sobre a produção, propriedade (localização), lote, venda e todo o percurso ao longo da cadeia do cacau.\" Para as próximas afirmações, responda de 1 a 5: 1 = Discordo totalmente; 2 = Discordo; 3 = Nem concordo, nem discordo; 4 = Concordo; 5 = Concordo totalmente." },
+          { "id": "q25_mercados", "text": "A rastreabilidade pode facilitar o acesso a mercados mais exigentes.", "type": "Likert", "required": true, "options": [],
+            "likertPoints": 5, "likertMinLabel": "Discordo totalmente", "likertMaxLabel": "Concordo totalmente" },
+          { "id": "q26_viavel_registrar", "text": "Registrar informações sobre produção, venda, origem do cacau seria possível na sua realidade.", "type": "Likert", "required": true, "options": [],
+            "likertPoints": 5, "likertMinLabel": "Discordo totalmente", "likertMaxLabel": "Concordo totalmente" },
+          { "id": "q27_falta_conhecimento", "text": "A falta de conhecimento sobre rastreabilidade dificulta sua adoção pelos produtores.", "type": "Likert", "required": true, "options": [],
+            "likertPoints": 5, "likertMinLabel": "Discordo totalmente", "likertMaxLabel": "Concordo totalmente" },
+          { "id": "q28_custo_burocracia", "text": "O custo e a burocracia podem dificultar a adoção da rastreabilidade.", "type": "Likert", "required": true, "options": [],
+            "likertPoints": 5, "likertMinLabel": "Discordo totalmente", "likertMaxLabel": "Concordo totalmente" },
+          { "id": "q29_apoio_importante", "text": "O apoio de cooperativas, associações, assistência técnica ou órgãos públicos seria importante para adotar a rastreabilidade.", "type": "Likert", "required": true, "options": [],
+            "likertPoints": 5, "likertMinLabel": "Discordo totalmente", "likertMaxLabel": "Concordo totalmente" },
+          { "id": "q30_interesse", "text": "O(A) senhor(a) teria interesse em participar de uma futura iniciativa de rastreabilidade do cacau.", "type": "Likert", "required": true, "options": [],
+            "likertPoints": 5, "likertMinLabel": "Discordo totalmente", "likertMaxLabel": "Concordo totalmente" },
+          { "id": "q31_dificuldades", "text": "Quais seriam as principais dificuldades para adotar a rastreabilidade do cacau? (Pode marcar mais de uma opção)", "type": "MultiChoice", "required": true,
+            "options": [
+              { "value": "conhecimento", "label": "Falta de conhecimento" },
+              { "value": "internet_tecnologia", "label": "Falta de internet ou tecnologia" },
+              { "value": "tempo", "label": "Falta de tempo para registrar informações" },
+              { "value": "custo", "label": "Custo" },
+              { "value": "burocracia", "label": "Burocracia/documentação" },
+              { "value": "apoio_tecnico", "label": "Falta de apoio técnico" },
+              { "value": "sem_necessidade", "label": "Não vê necessidade" } ],
+            "allowOther": true, "otherCode": "q31_dificuldades_outro" },
+          { "id": "q32_apoio", "text": "Que tipo de apoio seria importante para o produtor participar de uma futura iniciativa de rastreabilidade? (Pode marcar mais de uma opção)", "type": "MultiChoice", "required": true,
+            "options": [
+              { "value": "capacitacao", "label": "Capacitação" },
+              { "value": "assistencia", "label": "Assistência técnica" },
+              { "value": "melhor_preco", "label": "Melhor preço pelo cacau rastreado" },
+              { "value": "cooperativas", "label": "Apoio de cooperativas/associação" },
+              { "value": "tecnologias", "label": "Acesso a tecnologias" },
+              { "value": "documentacao", "label": "Ajuda com documentação" } ],
+            "allowOther": true, "otherCode": "q32_apoio_outro" }
+        ]
+      }
+    ]
+  }
+}

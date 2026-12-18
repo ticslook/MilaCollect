@@ -1,0 +1,53 @@
+using Microsoft.AspNetCore.ResponseCompression;
+using MilaCollect.Api;
+using MilaCollect.Web.Components;
+
+// Um processo só serve o site (Blazor, páginas públicas em SSR estático) e a API em /api.
+var builder = WebApplication.CreateBuilder(args);
+builder.AddMilaCollectApi();
+
+builder.Services.AddRazorComponents();
+builder.Services.AddCascadingAuthenticationState();
+builder.Services.AddResponseCompression(o =>
+{
+    o.EnableForHttps = true;
+    o.Providers.Add<BrotliCompressionProvider>();
+    o.Providers.Add<GzipCompressionProvider>();
+    o.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(["image/svg+xml"]);
+});
+
+var app = builder.Build();
+
+app.UseMilaCollectApi();
+app.UseResponseCompression();
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Error", createScopeForErrors: true);
+    app.UseHsts();
+}
+
+// Cabeçalhos de segurança básicos para todas as respostas.
+app.Use(async (ctx, next) =>
+{
+    var h = ctx.Response.Headers;
+    h.XContentTypeOptions = "nosniff";
+    h["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    // Em desenvolvimento a página pode ser embutida (prints automáticos em server\docs\prints).
+    if (!app.Environment.IsDevelopment()) h.XFrameOptions = "DENY";
+    h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+    await next();
+});
+
+// Páginas de erro do site só fora da API (a API responde JSON).
+app.UseWhen(ctx => !ctx.Request.Path.StartsWithSegments("/api"),
+    branch => branch.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true));
+
+app.UseAntiforgery();
+
+app.MapStaticAssets();
+app.MapMilaCollectApi();
+app.MapRazorComponents<App>();
+
+await app.MigrateDatabaseAsync();
+app.Run();

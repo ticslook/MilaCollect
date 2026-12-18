@@ -1,0 +1,51 @@
+@page "/entrar"
+
+<PageTitle>Entrar · MilaCollect</PageTitle>
+<HeadContent><meta name="robots" content="noindex" /></HeadContent>
+
+<div class="pagina">
+    <div class="documento">
+        <section class="aviso">
+            <AuthorizeView>
+                <Authorized>
+                    <div class="perfil">
+                        @if (!string.IsNullOrEmpty(context.User.FindFirst("picture")?.Value))
+                        {
+                            <img src="@context.User.FindFirst("picture")!.Value" alt="" width="56" height="56" referrerpolicy="no-referrer" />
+                        }
+                        <div>
+                            <h1>Olá, @PrimeiroNome(context.User.Identity?.Name)</h1>
+                            <p>@context.User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value</p>
+                        </div>
+                    </div>
+                    <p>O painel com suas pesquisas, equipe e respostas sincronizadas chega nas próximas versões.</p>
+                    <div class="acoes"><a class="btn btn-suave" href="/conta/sair">Sair</a></div>
+                </Authorized>
+                <NotAuthorized>
+                    <span class="cartao-icone"><Icone Nome="entrar" /></span>
+                    <h1>Entrar no MilaCollect</h1>
+                    @if (Indisponivel)
+                    {
+                        <p><strong>O login ainda não está disponível neste servidor.</strong> Volte em breve.</p>
+                    }
+                    else if (Erro)
+                    {
+                        <p><strong>Não foi possível entrar.</strong> A conta Google precisa ter um e-mail. Tente de novo.</p>
+                    }
+                    <p>Use sua conta Google. O aplicativo continua funcionando sem login; a conta serve para os recursos online, como sincronizar e trabalhar em equipe.</p>
+                    <div class="acoes"><a class="btn btn-principal" href="/conta/entrar">Entrar com Google</a></div>
+                    <p><small>Ao entrar, você concorda com os <a href="/termos">termos de uso</a> e a <a href="/privacidade">política de privacidade</a>.</small></p>
+                </NotAuthorized>
+            </AuthorizeView>
+        </section>
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "indisponivel")] public string? IndisponivelQ { get; set; }
+    [SupplyParameterFromQuery(Name = "erro")] public string? ErroQ { get; set; }
+    private bool Indisponivel => !string.IsNullOrEmpty(IndisponivelQ);
+    private bool Erro => !string.IsNullOrEmpty(ErroQ);
+
+    private static string PrimeiroNome(string? nome) => string.IsNullOrWhiteSpace(nome) ? "" : nome.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0];
+}

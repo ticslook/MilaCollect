@@ -1,0 +1,94 @@
+# MilaCollect: servidor (API + site)
+
+Um único processo ASP.NET Core (.NET 10) serve o **site** (Blazor, páginas públicas em SSR estático) e a **API** em `/api`.
+Esta pasta **não** faz parte do app MAUI (o `MilaCollect.csproj` da raiz exclui `server\**`).
+
+```
+server/
+  MilaCollect.Server.sln
+  Dockerfile, .dockerignore        imagem única para o Render (porta pela variável PORT)
+  dotnet-tools.json                dotnet-ef (dotnet tool restore)
+  src/MilaCollect.Shared/          modelos do questionário (cópia de Models/FormModels.cs e FormJson.cs do app) e contratos da API
+  src/MilaCollect.Api/             API: login Google, tokens, EF Core + PostgreSQL (Neon), armazenamento B2
+    ApiSetup.cs                    AddMilaCollectApi / UseMilaCollectApi / MapMilaCollectApi / MigrateDatabaseAsync
+    Auth/                          /mobileauth/Google, /conta/entrar, /api/auth/refresh, /api/auth/logout, /api/me
+    Data/                          AppDbContext, entidades e Migrations
+    Storage/MediaStorage.cs        Backblaze B2 (S3) com URLs pré-assinadas
+  src/MilaCollect.Web/             site: página inicial, /privacidade, /termos, /entrar, /baixar, /r/{slug}, /r/{slug}/termo
+  tools/gerar-mapa.ps1             gera o mapa do Brasil em pontos (malha do IBGE) e as rotas do topo da página
+  tools/gerar-prints.ps1           prints do site com o Chrome headless (docs/prints)
+  docs/prints/                     capturas 1440 px e 390 px
+```
+O backup diário do banco fica em `.github/workflows/backup.yml` (raiz do repositório).
+
+## Variáveis de ambiente
+
+Nenhum segredo fica no código. Em produção, configure no Render (Environment). Localmente, use
+`dotnet user-secrets` (o projeto Web e o Api compartilham o mesmo UserSecretsId), por exemplo:
+
+```powershell
+cd server
+dotnet user-secrets --project src\MilaCollect.Web set "ConnectionStrings:Default" "<connection string do Neon>"
+```
+
+| Variável | Obrigatória | Para quê |
+|---|---|---|
+| `ConnectionStrings__Default` | para login e dados | Banco Neon. Aceita `postgresql://usuario:senha@host/banco?sslmode=require` ou o formato `Host=...;Username=...`. O SSL é sempre exigido. Sem ela, o site e o `/api/health` funcionam; o login não. |
+| `Jwt__SigningKey` | para o login do app | Chave HS256 dos access tokens, **mínimo 32 caracteres** aleatórios (ex.: `[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))`). Trocar a chave desconecta os apps (eles renovam pelo refresh token). |
+| `Authentication__Google__ClientId` | para o login | OAuth do Google (Console do Google Cloud → Credenciais → ID do cliente OAuth, tipo "Aplicativo da Web"). |
+| `Authentication__Google__ClientSecret` | para o login | Segredo do mesmo cliente OAuth. |
+| `B2__KeyId` | para fotos/áudios | Application Key do Backblaze com acesso só ao bucket `milacollect`. |
+| `B2__ApplicationKey` | para fotos/áudios | Segredo dessa Application Key. |
+| `PORT` | não | Porta HTTP (o Render define sozinho). Padrão do container: 8080. |
+| `Database__MigrateOnStartup` | não | `true` (padrão) aplica as migrations ao iniciar. |
+| `Jwt__AccessTokenMinutes` / `Jwt__RefreshTokenDays` | não | Padrão 60 minutos / 60 dias. |
+| `B2__Bucket`, `B2__ServiceUrl`, `B2__Region` | não | Padrão `milacollect`, `https://s3.us-east-005.backblazeb2.com`, `us-east-005`. |
+| `Site__ApkUrl` | não | Link HTTPS do APK; com ele, `/baixar` redireciona para o arquivo. |
+| `Site__ContatoEmail` | não | E-mail de contato exibido na política de privacidade e nos termos. |
+
+**Google OAuth**: em "URIs de redirecionamento autorizados", cadastre `https://milacollect.ticslook.com/signin-google`
+(e `http://localhost:5215/signin-google` para testar localmente).
+
+**Segredos do GitHub** (backup): `NEON_DATABASE_URL` (de preferência um usuário só de leitura), `B2_KEY_ID` e
+`B2_APPLICATION_KEY` (chave com acesso só ao bucket `milacollect-backups`).
+
+## Login (fluxo do app)
+
+1. O app abre `{BaseUrl}/mobileauth/Google` (WebAuthenticator).
+2. O servidor faz o OAuth com o Google, cria/atualiza o usuário e emite:
+   - **access token** (JWT, 60 min);
+   - **refresh token** (aleatório, 60 dias, **rotativo**; no banco só o hash SHA-256).
+3. Redireciona para `milacollect://#access_token=…&expires_in=…&refresh_token=…&refresh_expires_in=…&name=…&email=…&picture=…`.
+4. O app renova com `POST /api/auth/refresh {"refreshToken":"…"}` → novo par. Reusar um refresh token já trocado
+   encerra a sessão inteira (proteção contra roubo). `POST /api/auth/logout` encerra a sessão.
+
+Sem as variáveis do Google ou do JWT, `/mobileauth/Google` responde 503 com mensagem em português.
+
+## Endpoints desta fase (5.1)
+
+| Método | Rota | Observação |
+|---|---|---|
+| GET | `/api/health` | **Não acessa o banco** (para o UptimeRobot não acordar o Neon). |
+| GET | `/mobileauth/Google` | Login do app. |
+| GET | `/conta/entrar`, `/conta/sair` | Login do site (cookie). |
+| POST | `/api/auth/refresh`, `/api/auth/logout` | Tokens do app. |
+| GET | `/api/me` | Perfil (JWT ou cookie). |
+| DELETE | `/api/me` | Exclui a conta, as pesquisas próprias, as respostas e a mídia no B2 (LGPD). |
+
+Tabelas (migration `Inicial`): `Users`, `RefreshTokens`, `Forms`, `FormVersions` (o .milacollect completo em jsonb),
+`FormMembers` (Dono/Editor/Entrevistador), `Invites`, `Responses` (**`ResponseUid` único**: reenviar não duplica),
+`MediaFiles`, `PublicLinks` e `DataProtectionKeys`.
+
+## Comandos
+
+```powershell
+cd server
+dotnet tool restore
+dotnet build
+dotnet run --project src\MilaCollect.Web            # http://localhost:5215
+dotnet ef migrations add NomeDaMudanca -p src\MilaCollect.Api -s src\MilaCollect.Api -o Data\Migrations
+docker build -t milacollect .                       # a partir de server\
+docker run -p 8080:8080 -e PORT=8080 milacollect
+```
+
+Hospedagem planejada: Render (Docker, Virgínia) + Neon (us-east-1) + Backblaze B2 (US East) + UptimeRobot em `/api/health`.

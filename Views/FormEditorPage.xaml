@@ -1,0 +1,102 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:icons="clr-namespace:MilaCollect.Resources.Styles"
+             x:Class="MilaCollect.Views.FormEditorPage"
+             Title="Editar pesquisa"
+             BackgroundColor="{StaticResource Surface}">
+
+    <Grid RowDefinitions="*,Auto">
+
+        <ScrollView x:Name="Scroller">
+            <VerticalStackLayout x:Name="Body" Padding="16,20,16,32" Spacing="14">
+
+                <!-- Dados gerais -->
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Título da pesquisa" Style="{StaticResource FieldLabel}" />
+                        <Entry x:Name="TitleEntry" Placeholder="Ex.: Diagnóstico da produção" TextColor="{StaticResource TextDark}"
+                               TextChanged="OnTitleChanged" />
+                        <Label Text="Descrição (aparece antes de iniciar)" Style="{StaticResource FieldLabel}" Margin="0,6,0,0" />
+                        <Editor x:Name="DescriptionEditor" Placeholder="Objetivo, público, instruções..." AutoSize="TextChanges"
+                                MinimumHeightRequest="80" TextColor="{StaticResource TextDark}" TextChanged="OnDescriptionChanged" />
+                        <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
+                            <VerticalStackLayout VerticalOptions="Center">
+                                <Label Text="Numerar perguntas" TextColor="{StaticResource TextDark}" FontSize="15" />
+                                <Label Text="Mostra 1., 2., 3.… na aplicação (subitens ficam sem número)" Style="{StaticResource Muted}" FontSize="12" />
+                            </VerticalStackLayout>
+                            <Switch Grid.Column="1" x:Name="NumbersSwitch" OnColor="{StaticResource Green300}"
+                                    ThumbColor="{StaticResource Green700}" Toggled="OnNumbersToggled" VerticalOptions="Center" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
+                            <VerticalStackLayout VerticalOptions="Center">
+                                <Label Text="Registrar localização de cada entrevista" TextColor="{StaticResource TextDark}" FontSize="15" />
+                                <Label Text="Pega o GPS ao abrir o questionário (colunas loc_entrevista_*)" Style="{StaticResource Muted}" FontSize="12" />
+                            </VerticalStackLayout>
+                            <Switch Grid.Column="1" x:Name="LocationSwitch" OnColor="{StaticResource Green300}"
+                                    ThumbColor="{StaticResource Green700}" Toggled="OnLocationToggled" VerticalOptions="Center" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
+                            <VerticalStackLayout VerticalOptions="Center">
+                                <Label Text="Gravar a entrevista inteira" TextColor="{StaticResource TextDark}" FontSize="15" />
+                                <Label x:Name="InterviewAudioHint" Text="Botão Gravar no topo do questionário; continua com a tela apagada" Style="{StaticResource Muted}" FontSize="12" />
+                            </VerticalStackLayout>
+                            <Switch Grid.Column="1" x:Name="InterviewAudioSwitch" OnColor="{StaticResource Green300}"
+                                    ThumbColor="{StaticResource Green700}" Toggled="OnInterviewAudioToggled" VerticalOptions="Center" />
+                        </Grid>
+                        <Border x:Name="InterviewAudioMaxField" Style="{StaticResource SelectField}" IsVisible="False">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnInterviewAudioMaxTapped" />
+                            </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                <Path Data="{x:Static icons:Icons.Mic}" Style="{StaticResource Icon}" WidthRequest="20" HeightRequest="20" />
+                                <Label x:Name="InterviewAudioMaxLabel" Grid.Column="1" Style="{StaticResource CardTitle}" FontSize="14" VerticalOptions="Center" />
+                                <Path Grid.Column="2" Data="{x:Static icons:Icons.ChevronRight}" Style="{StaticResource Chevron}" Rotation="90" />
+                            </Grid>
+                        </Border>
+                        <Label x:Name="InfoLabel" Style="{StaticResource Muted}" FontSize="12" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Blocos e perguntas (montados no código) -->
+                <VerticalStackLayout x:Name="BlocksContainer" Spacing="10" />
+
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- Barra flutuante: adicionar pergunta / bloco, pré-visualizar e salvar -->
+        <Border Grid.Row="1" Margin="14,6,14,16" Padding="8,6,6,6" BackgroundColor="{StaticResource White}"
+                Stroke="{StaticResource CardStroke}" StrokeThickness="1" StrokeShape="RoundRectangle 30">
+            <Border.Shadow>
+                <Shadow Brush="{StaticResource Green900}" Opacity="0.12" Radius="18" Offset="0,4" />
+            </Border.Shadow>
+            <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="2">
+                <VerticalStackLayout Spacing="2" Padding="0,6">
+                    <VerticalStackLayout.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnAddQuestionBarTapped" />
+                    </VerticalStackLayout.GestureRecognizers>
+                    <Path Data="{x:Static icons:Icons.Add}" Style="{StaticResource Icon}" />
+                    <Label Text="Pergunta" Style="{StaticResource TileLabel}" HorizontalOptions="Center" />
+                </VerticalStackLayout>
+                <VerticalStackLayout Grid.Column="1" Spacing="2" Padding="0,6">
+                    <VerticalStackLayout.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnAddBlockBarTapped" />
+                    </VerticalStackLayout.GestureRecognizers>
+                    <Path Data="{x:Static icons:Icons.Blocks}" Style="{StaticResource Icon}" />
+                    <Label Text="Bloco" Style="{StaticResource TileLabel}" HorizontalOptions="Center" />
+                </VerticalStackLayout>
+                <VerticalStackLayout Grid.Column="2" Spacing="2" Padding="0,6">
+                    <VerticalStackLayout.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnPreviewBarTapped" />
+                    </VerticalStackLayout.GestureRecognizers>
+                    <Path Data="{x:Static icons:Icons.Visibility}" Style="{StaticResource Icon}" />
+                    <Label Text="Testar" Style="{StaticResource TileLabel}" HorizontalOptions="Center" />
+                </VerticalStackLayout>
+                <Button Grid.Column="3" x:Name="SaveButton" Text="Salvar" Style="{StaticResource PrimaryButton}"
+                        Padding="26,0" HeightRequest="50" Clicked="OnSaveClicked" />
+            </Grid>
+        </Border>
+
+    </Grid>
+
+</ContentPage>

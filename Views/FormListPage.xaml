@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:models="clr-namespace:MilaCollect.Models"
+             x:Class="MilaCollect.Views.FormListPage"
+             Title="Formulários"
+             BackgroundColor="{StaticResource Cream}">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="24,20" Spacing="16">
+
+            <Label x:Name="SaudacaoLabel"
+                   FontSize="22"
+                   FontAttributes="Bold"
+                   TextColor="{StaticResource TextDark}" />
+
+            <Label Text="Selecione uma pesquisa para iniciar:"
+                   FontSize="15"
+                   TextColor="{StaticResource TextMuted}" />
+
+            <CollectionView x:Name="FormsCollectionView" SelectionMode="None">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:LocalForm">
+                        <Border BackgroundColor="{StaticResource White}"
+                                Stroke="{StaticResource Secondary}"
+                                StrokeThickness="1"
+                                Padding="16"
+                                Margin="0,0,0,12">
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="14" />
+                            </Border.StrokeShape>
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnFormTapped"
+                                                       CommandParameter="{Binding Id}" />
+                            </Border.GestureRecognizers>
+                            <VerticalStackLayout Spacing="6">
+                                <Label Text="{Binding Title}"
+                                       FontSize="17"
+                                       FontAttributes="Bold"
+                                       TextColor="{StaticResource TextDark}" />
+                                <Label Text="{Binding Description}"
+                                       FontSize="13"
+                                       TextColor="{StaticResource TextMuted}"
+                                       MaxLines="2"
+                                       LineBreakMode="TailTruncation" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

@@ -1,0 +1,237 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:icons="clr-namespace:MilaCollect.Resources.Styles"
+             x:Class="MilaCollect.Views.QuestionEditorPage"
+             Title="Pergunta"
+             BackgroundColor="{StaticResource Surface}">
+
+    <Grid RowDefinitions="*,Auto">
+
+        <ScrollView>
+            <VerticalStackLayout x:Name="Body" Padding="16,18,16,32" Spacing="14">
+
+                <!-- Cartão da pergunta (estilo Google Forms) -->
+                <Border Style="{StaticResource Card}" Padding="0">
+                    <Grid ColumnDefinitions="6,*">
+                        <Border BackgroundColor="{StaticResource Green700}" StrokeThickness="0" />
+                        <VerticalStackLayout Grid.Column="1" Padding="16,16,10,8" Spacing="12">
+
+                            <Editor x:Name="TextEditor" Placeholder="Pergunta" AutoSize="TextChanges"
+                                    FontSize="18" FontFamily="OpenSansSemibold" MinimumHeightRequest="56"
+                                    TextColor="{StaticResource TextDark}" PlaceholderColor="{StaticResource TextMuted}"
+                                    TextChanged="OnTextChanged" Margin="0,0,6,0" />
+
+                            <Border Style="{StaticResource SelectField}" Margin="0,0,6,0">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnTypeFieldTapped" />
+                                </Border.GestureRecognizers>
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                    <Path x:Name="TypeIcon" Style="{StaticResource Icon}" WidthRequest="20" HeightRequest="20" />
+                                    <Label x:Name="TypeLabel" Grid.Column="1" Style="{StaticResource CardTitle}" VerticalOptions="Center" />
+                                    <Path Grid.Column="2" Data="{x:Static icons:Icons.ChevronRight}" Style="{StaticResource Chevron}" Rotation="90" />
+                                </Grid>
+                            </Border>
+
+                            <!-- Descrição (observação ao entrevistador) -->
+                            <VerticalStackLayout x:Name="DescriptionPanel" Spacing="2" IsVisible="False" Margin="0,0,6,0">
+                                <Label Text="Descrição" Style="{StaticResource Muted}" FontSize="12" />
+                                <Editor x:Name="NoteEditor" Placeholder="Ex.: Ler as opções em voz alta." AutoSize="TextChanges"
+                                        MinimumHeightRequest="44" FontSize="14" TextColor="{StaticResource TextDark}" />
+                            </VerticalStackLayout>
+
+                            <!-- Linhas (grades) -->
+                            <VerticalStackLayout x:Name="RowsPanel" Spacing="2" IsVisible="False">
+                                <Label Text="Linhas" Style="{StaticResource FieldLabel}" />
+                                <VerticalStackLayout x:Name="RowsContainer" Spacing="0" />
+                                <Label Text="Adicionar linha" TextColor="{StaticResource Green700}" FontFamily="OpenSansSemibold"
+                                       FontSize="15" Padding="0,10" HorizontalOptions="Start">
+                                    <Label.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnAddRowTapped" />
+                                    </Label.GestureRecognizers>
+                                </Label>
+                            </VerticalStackLayout>
+
+                            <!-- Opções (escolha) ou colunas (grades) -->
+                            <VerticalStackLayout x:Name="OptionsPanel" Spacing="2">
+                                <Label x:Name="OptionsHeader" Text="Colunas" Style="{StaticResource FieldLabel}" IsVisible="False" />
+                                <VerticalStackLayout x:Name="OptionsContainer" Spacing="0" />
+                                <HorizontalStackLayout Spacing="6" Margin="0,4,0,0">
+                                    <Label Text="Adicionar opção" TextColor="{StaticResource Green700}" FontFamily="OpenSansSemibold"
+                                           FontSize="15" Padding="0,10">
+                                        <Label.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnAddOptionTapped" />
+                                        </Label.GestureRecognizers>
+                                    </Label>
+                                    <Label x:Name="AddOtherSeparator" Text="ou" Style="{StaticResource Muted}" FontSize="15"
+                                           VerticalOptions="Center" />
+                                    <Label x:Name="AddOtherLabel" Text="adicionar &quot;Outro&quot;" TextColor="{StaticResource Green700}"
+                                           FontFamily="OpenSansSemibold" FontSize="15" Padding="0,10">
+                                        <Label.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnAddOtherTapped" />
+                                        </Label.GestureRecognizers>
+                                    </Label>
+                                </HorizontalStackLayout>
+                                <!-- Lista suspensa: busca, lista encadeada, colar/importar e listas prontas -->
+                                <VerticalStackLayout x:Name="ListToolsPanel" Spacing="8" Margin="0,4,0,0" IsVisible="False" />
+                            </VerticalStackLayout>
+
+                            <!-- Escala linear -->
+                            <VerticalStackLayout x:Name="LikertPanel" Spacing="8" Margin="0,0,6,0">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                    <Label x:Name="PointsLabel" Style="{StaticResource CardTitle}" VerticalOptions="Center" />
+                                    <Stepper x:Name="PointsStepper" Grid.Column="1" Minimum="2" Maximum="10" Increment="1"
+                                             ValueChanged="OnPointsChanged" />
+                                </Grid>
+                                <Border Style="{StaticResource SelectField}">
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnLikertStartTapped" />
+                                    </Border.GestureRecognizers>
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                        <Label x:Name="LikertStartLabel" Style="{StaticResource CardTitle}" FontSize="14" VerticalOptions="Center" />
+                                        <Path Grid.Column="1" Data="{x:Static icons:Icons.ChevronRight}" Style="{StaticResource Chevron}" Rotation="90" />
+                                    </Grid>
+                                </Border>
+                                <Label x:Name="MinLabelCaption" Text="Rótulo do menor valor" Style="{StaticResource Muted}" FontSize="12" />
+                                <Entry x:Name="MinLabelEntry" TextColor="{StaticResource TextDark}" />
+                                <Label x:Name="MaxLabelCaption" Text="Rótulo do maior valor" Style="{StaticResource Muted}" FontSize="12" />
+                                <Entry x:Name="MaxLabelEntry" TextColor="{StaticResource TextDark}" />
+                            </VerticalStackLayout>
+
+                            <!-- Classificação -->
+                            <VerticalStackLayout x:Name="RatingPanel" Spacing="8" Margin="0,0,6,0" IsVisible="False">
+                                <Border Style="{StaticResource SelectField}">
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnRatingIconTapped" />
+                                    </Border.GestureRecognizers>
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                        <Path x:Name="RatingIconPath" Style="{StaticResource Icon}" WidthRequest="20" HeightRequest="20" />
+                                        <Label x:Name="RatingIconLabel" Grid.Column="1" Style="{StaticResource CardTitle}" FontSize="14" VerticalOptions="Center" />
+                                        <Path Grid.Column="2" Data="{x:Static icons:Icons.ChevronRight}" Style="{StaticResource Chevron}" Rotation="90" />
+                                    </Grid>
+                                </Border>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                    <Label x:Name="RatingMaxLabel" Style="{StaticResource CardTitle}" VerticalOptions="Center" />
+                                    <Stepper x:Name="RatingStepper" Grid.Column="1" Minimum="3" Maximum="10" Increment="1"
+                                             ValueChanged="OnRatingMaxChanged" />
+                                </Grid>
+                            </VerticalStackLayout>
+
+                            <!-- Foto, localização e áudio -->
+                            <VerticalStackLayout x:Name="MediaPanel" Spacing="10" Margin="0,0,6,0" IsVisible="False" />
+                    <VerticalStackLayout x:Name="ConsentPanel" Spacing="10" Margin="0,0,6,0" IsVisible="False" />
+
+                            <!-- Como fica a resposta (tipos sem opções) -->
+                            <Label x:Name="AnswerPreview" Style="{StaticResource Muted}" FontSize="14" Margin="0,2,6,4" />
+
+                            <Border HeightRequest="1" BackgroundColor="{StaticResource CardStroke}" StrokeThickness="0" Margin="0,4,6,0" />
+
+                            <!-- Rodapé: selos, Obrigatória e mais opções -->
+                            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6">
+                                <FlexLayout x:Name="ChipsPanel" Wrap="Wrap" AlignItems="Center" VerticalOptions="Center" />
+                                <Label Grid.Column="1" Text="Obrigatória" TextColor="{StaticResource TextDark}" FontSize="14"
+                                       VerticalOptions="Center" />
+                                <Switch Grid.Column="2" x:Name="RequiredSwitch" OnColor="{StaticResource Green300}"
+                                        ThumbColor="{StaticResource Green700}" VerticalOptions="Center" />
+                                <Border Grid.Column="3" Style="{StaticResource IconButton}">
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnMoreTapped" />
+                                    </Border.GestureRecognizers>
+                                    <Path Data="{x:Static icons:Icons.MoreVert}" Style="{StaticResource Icon}"
+                                          Fill="{StaticResource TextMutedBrush}" />
+                                </Border>
+                            </Grid>
+                        </VerticalStackLayout>
+                    </Grid>
+                </Border>
+
+                <!-- Validação de resposta -->
+                <Border x:Name="ValidationCard" Style="{StaticResource Card}" IsVisible="False">
+                    <VerticalStackLayout Spacing="10">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                            <Border Style="{StaticResource IconBadge}" WidthRequest="38" HeightRequest="38">
+                                <Path Data="{x:Static icons:Icons.Rule}" Style="{StaticResource Icon}" WidthRequest="18" HeightRequest="18" />
+                            </Border>
+                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                                <Label x:Name="ValidationTitle" Text="Validação de resposta" Style="{StaticResource FieldLabel}" />
+                                <Label Text="O botão Próximo só libera quando a resposta segue estas regras." Style="{StaticResource Muted}" FontSize="12" />
+                            </VerticalStackLayout>
+                            <Border Grid.Column="2" Style="{StaticResource IconButton}">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnRemoveValidationTapped" />
+                                </Border.GestureRecognizers>
+                                <Path Data="{x:Static icons:Icons.Close}" Style="{StaticResource Icon}" WidthRequest="18" HeightRequest="18"
+                                      Fill="{StaticResource TextMutedBrush}" />
+                            </Border>
+                        </Grid>
+                        <VerticalStackLayout x:Name="ValidationFields" Spacing="8" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Mostrar apenas se... -->
+                <Border x:Name="ConditionCard" Style="{StaticResource Card}" IsVisible="False">
+                    <VerticalStackLayout Spacing="8">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                            <Border Style="{StaticResource IconBadge}" WidthRequest="38" HeightRequest="38">
+                                <Path Data="{x:Static icons:Icons.Filter}" Style="{StaticResource Icon}" WidthRequest="18" HeightRequest="18" />
+                            </Border>
+                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                                <Label Text="Mostrar apenas se…" Style="{StaticResource FieldLabel}" />
+                                <Label Text="Depende da resposta de uma pergunta anterior." Style="{StaticResource Muted}" FontSize="12" />
+                            </VerticalStackLayout>
+                            <Border Grid.Column="2" Style="{StaticResource IconButton}">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnRemoveConditionTapped" />
+                                </Border.GestureRecognizers>
+                                <Path Data="{x:Static icons:Icons.Close}" Style="{StaticResource Icon}" WidthRequest="18" HeightRequest="18"
+                                      Fill="{StaticResource TextMutedBrush}" />
+                            </Border>
+                        </Grid>
+                        <Border Style="{StaticResource SelectField}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnConditionQuestionTapped" />
+                            </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <Label x:Name="ConditionQuestionLabel" Style="{StaticResource CardTitle}" FontSize="14"
+                                       VerticalOptions="Center" MaxLines="3" LineBreakMode="TailTruncation" />
+                                <Path Grid.Column="1" Data="{x:Static icons:Icons.ChevronRight}" Style="{StaticResource Chevron}" Rotation="90" />
+                            </Grid>
+                        </Border>
+                        <Border x:Name="ConditionOperatorField" Style="{StaticResource SelectField}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnConditionOperatorTapped" />
+                            </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <Label x:Name="ConditionOperatorLabel" Style="{StaticResource CardTitle}" FontSize="14" VerticalOptions="Center" />
+                                <Path Grid.Column="1" Data="{x:Static icons:Icons.ChevronRight}" Style="{StaticResource Chevron}" Rotation="90" />
+                            </Grid>
+                        </Border>
+                        <Border x:Name="ConditionValueField" Style="{StaticResource SelectField}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnConditionValueTapped" />
+                            </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <Label x:Name="ConditionValueLabel" Style="{StaticResource CardTitle}" FontSize="14"
+                                       VerticalOptions="Center" MaxLines="2" LineBreakMode="TailTruncation" />
+                                <Path Grid.Column="1" Data="{x:Static icons:Icons.ChevronRight}" Style="{StaticResource Chevron}" Rotation="90" />
+                            </Grid>
+                        </Border>
+                        <Entry x:Name="ConditionValueEntry" Placeholder="Valor" TextColor="{StaticResource TextDark}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Label x:Name="HintLabel" Style="{StaticResource Muted}" FontSize="12" Margin="6,0"
+                       Text="No botão de três pontos: descrição, validação, condição, código da variável e subitem." />
+
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <Grid Grid.Row="1" Padding="16,10,16,20" ColumnDefinitions="*,*" ColumnSpacing="12"
+              BackgroundColor="{StaticResource Surface}">
+            <Button Text="Cancelar" Style="{StaticResource SoftButton}" Clicked="OnCancelClicked" />
+            <Button Grid.Column="1" Text="Concluir" Style="{StaticResource PrimaryButton}" Clicked="OnDoneClicked" />
+        </Grid>
+
+    </Grid>
+
+</ContentPage>

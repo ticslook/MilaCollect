@@ -1,0 +1,104 @@
+@page "/privacidade"
+@inject IConfiguration Config
+
+<PageTitle>Política de privacidade · MilaCollect</PageTitle>
+<HeadContent><meta name="description" content="Como o MilaCollect trata dados pessoais, de acordo com a LGPD, incluindo a transferência internacional para servidores nos Estados Unidos." /></HeadContent>
+
+<div class="pagina">
+    <article class="documento">
+        <h1>Política de privacidade</h1>
+        <p class="atualizado">Última atualização: 17 de dezembro de 2026</p>
+
+        <div class="resumo">
+            <strong>Em poucas palavras</strong>
+            <ul>
+                <li>O app funciona sem conta e sem internet: o que você coleta fica no seu aparelho.</li>
+                <li>Só enviamos dados ao servidor se você entrar com o Google e usar recursos online.</li>
+                <li>Os servidores ficam nos <strong>Estados Unidos</strong> (Render, Neon e Backblaze).</li>
+                <li>Não vendemos dados, não usamos anúncios e não usamos cookies de rastreamento.</li>
+                <li>Você pode baixar ou apagar seus dados a qualquer momento.</li>
+            </ul>
+        </div>
+
+        <h2 id="quem">1. Quem somos e papéis na LGPD</h2>
+        <p>O MilaCollect é um aplicativo e um site para criar questionários e coletar respostas em pesquisas de campo. Esta política segue a Lei Geral de Proteção de Dados (Lei 13.709/2018, “LGPD”).</p>
+        <p><strong>Sua conta:</strong> para os dados da sua própria conta (nome, e-mail, foto), o MilaCollect é o controlador.</p>
+        <p><strong>Dados das pesquisas:</strong> quem cria a pesquisa (pesquisador ou instituição) é o <strong>controlador</strong> dos dados dos participantes e decide o que perguntar e para quê. O MilaCollect atua como <strong>operador</strong>: guarda e processa esses dados apenas para prestar o serviço, conforme as instruções de quem criou a pesquisa.</p>
+
+        <h2 id="dados">2. Quais dados tratamos</h2>
+        <table>
+            <thead><tr><th>Dado</th><th>Quando</th><th>Para quê</th></tr></thead>
+            <tbody>
+                <tr><td>Nome, e-mail e foto da conta Google</td><td>Ao entrar com o Google</td><td>Identificar você e mostrar seu perfil</td></tr>
+                <tr><td>Questionários (perguntas, opções, versões)</td><td>Ao publicar ou sincronizar uma pesquisa</td><td>Guardar, compartilhar com a equipe e baixar em outros aparelhos</td></tr>
+                <tr><td>Respostas, fotos, áudios e localização coletados</td><td>Ao sincronizar ou ao responder por link</td><td>Guardar e entregar ao responsável pela pesquisa</td></tr>
+                <tr><td>Nome e identificador do aparelho</td><td>Junto com as respostas</td><td>Saber de qual aparelho veio cada resposta e evitar duplicidade</td></tr>
+                <tr><td>Registros técnicos (data, hora, endereço IP, erros)</td><td>Ao acessar o site ou a API</td><td>Segurança, prevenção de abuso e correção de falhas</td></tr>
+            </tbody>
+        </table>
+        <p>Enquanto você usa o app sem conta, nada disso sai do aparelho. A exportação (XLSX, CSV) e a transferência entre aparelhos (.milabackup) são feitas por você, pelos canais que você escolher.</p>
+
+        <h2 id="bases">3. Bases legais</h2>
+        <ul>
+            <li><strong>Execução de contrato</strong> (art. 7º, V): criar e manter sua conta e prestar o serviço que você pediu.</li>
+            <li><strong>Legítimo interesse</strong> (art. 7º, IX): segurança, prevenção de fraudes e melhoria do serviço, sempre com o mínimo de dados.</li>
+            <li><strong>Cumprimento de obrigação legal</strong> (art. 7º, II): guarda de registros de acesso exigida pelo Marco Civil da Internet.</li>
+            <li>Para os dados dos participantes, a base legal é definida pelo responsável pela pesquisa (por exemplo, consentimento pelo termo exibido no app, ou pesquisa por órgão de pesquisa, art. 7º, IV, e art. 11, II, “c”).</li>
+        </ul>
+
+        <h2 id="transferencia">4. Transferência internacional de dados</h2>
+        <p>Para funcionar online, o MilaCollect usa provedores com servidores nos <strong>Estados Unidos</strong>. Ao usar os recursos online, os dados são transferidos e armazenados nesse país:</p>
+        <table>
+            <thead><tr><th>Provedor</th><th>Uso</th><th>Local</th></tr></thead>
+            <tbody>
+                <tr><td>Render</td><td>Hospedagem do site e da API</td><td>Estados Unidos (Virgínia)</td></tr>
+                <tr><td>Neon</td><td>Banco de dados (PostgreSQL)</td><td>Estados Unidos (leste)</td></tr>
+                <tr><td>Backblaze B2</td><td>Fotos, áudios e cópias de segurança</td><td>Estados Unidos (leste)</td></tr>
+                <tr><td>Google</td><td>Login com conta Google</td><td>Infraestrutura global do Google</td></tr>
+                <tr><td>GitHub</td><td>Execução automática das cópias de segurança</td><td>Estados Unidos</td></tr>
+            </tbody>
+        </table>
+        <p>Essa transferência se apoia no art. 33 da LGPD e é necessária para executar o serviço que você contrata ao usar os recursos online. Escolhemos provedores que oferecem criptografia em trânsito e em repouso e compromissos contratuais de proteção de dados. Se você não quiser essa transferência, use o app apenas no modo offline: ele continua completo.</p>
+
+        <h2 id="compartilhamento">5. Com quem compartilhamos</h2>
+        <p>Somente com os provedores acima, na medida necessária para operar o serviço, e com as pessoas que o responsável pela pesquisa convidar para a equipe dela. Não vendemos nem alugamos dados e não os usamos para publicidade. Podemos fornecer dados a autoridades quando a lei exigir.</p>
+
+        <h2 id="retencao">6. Por quanto tempo guardamos</h2>
+        <ul>
+            <li><strong>Conta:</strong> enquanto estiver ativa. Ao excluir a conta, apagamos seus dados e suas pesquisas com as respostas, fotos e áudios.</li>
+            <li><strong>Respostas de uma pesquisa:</strong> até o responsável apagá-las ou excluir a pesquisa.</li>
+            <li><strong>Sessões de login no app:</strong> até 60 dias sem uso.</li>
+            <li><strong>Cópias de segurança do banco:</strong> 30 dias; depois são apagadas automaticamente.</li>
+            <li><strong>Registros de acesso:</strong> pelo prazo exigido em lei.</li>
+        </ul>
+
+        <h2 id="seguranca">7. Segurança</h2>
+        <p>Conexões sempre por HTTPS; banco de dados com conexão criptografada; senhas não existem (o login é pelo Google) e as chaves de sessão são guardadas apenas como resumo criptográfico (hash); fotos e áudios são acessados por links temporários. Nenhuma medida é infalível: se houver um incidente que possa trazer risco relevante, avisaremos os afetados e a ANPD, como manda a LGPD.</p>
+
+        <h2 id="direitos">8. Seus direitos</h2>
+        <p>Pela LGPD (art. 18), você pode pedir: confirmação de que tratamos seus dados, acesso, correção, anonimização ou eliminação de dados desnecessários, portabilidade, informação sobre compartilhamentos, e revogar o consentimento quando ele for a base. Você mesmo pode exportar suas respostas pelo app e excluir a conta. Participantes de uma pesquisa devem procurar primeiro o responsável por ela, que é o controlador desses dados; nós ajudaremos no que couber.</p>
+
+        <h2 id="cookies">9. Cookies</h2>
+        <p>Usamos apenas cookies essenciais: um para manter você conectado no site e um temporário durante o login com o Google. Não usamos cookies de análise, de publicidade ou de terceiros.</p>
+
+        <h2 id="criancas">10. Crianças e adolescentes</h2>
+        <p>O serviço é voltado a pesquisadores e equipes de campo maiores de 18 anos. Pesquisas com crianças e adolescentes são de responsabilidade do pesquisador, que deve obter o consentimento de pais ou responsáveis e a aprovação ética cabível.</p>
+
+        <h2 id="contato">11. Contato e encarregado</h2>
+        @if (!string.IsNullOrWhiteSpace(Contato))
+        {
+            <p>Para exercer seus direitos ou tirar dúvidas, escreva para <a href="mailto:@Contato">@Contato</a>.</p>
+        }
+        else
+        {
+            <p>O canal de contato do encarregado de dados será publicado aqui antes da abertura do serviço online.</p>
+        }
+
+        <h2 id="mudancas">12. Mudanças nesta política</h2>
+        <p>Podemos atualizar esta política. Mudanças relevantes serão avisadas no app ou no site antes de valerem.</p>
+    </article>
+</div>
+
+@code {
+    private string? Contato => Config["Site:ContatoEmail"];
+}

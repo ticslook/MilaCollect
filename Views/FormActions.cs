@@ -1,0 +1,179 @@
+﻿using MilaCollect.Resources.Styles;
+using MilaCollect.Models;
+using MilaCollect.Services;
+
+namespace MilaCollect.Views;
+
+/// <summary>Ações do menu de uma pesquisa (cartão da lista) e importação de arquivo.</summary>
+public static class FormActions
+{
+    /// <summary>Mostra o menu da pesquisa. Devolve true se a lista precisa ser recarregada.</summary>
+    public static async Task<bool> ShowMenuAsync(Page page, string formId)
+    {
+        await FormRepository.Instance.EnsureLoadedAsync();
+        var local = FormRepository.Instance.Get(formId);
+        var form = FormRepository.Instance.GetDefinition(formId);
+        if (local is null || form is null) return false;
+
+        const string aplicar = "aplicar";
+        const string editar = "editar";
+        const string duplicar = "duplicar";
+        const string duplicarEditar = "duplicar_editar";
+        const string compartilhar = "compartilhar";
+        const string exportar = "exportar";
+        const string transferir = "transferir";
+        const string excluir = "excluir";
+
+        var options = new List<SheetOption>
+        {
+            new(aplicar, "Aplicar", Icons.Play, "Começar uma nova entrevista"),
+            local.IsEditable
+                ? new(editar, "Editar", Icons.Edit, "Perguntas, blocos e condições")
+                : new(duplicarEditar, "Duplicar para editar", Icons.Copy, "Esta pesquisa não é editável; crie uma cópia sua"),
+        };
+        if (local.IsEditable) options.Add(new(duplicar, "Duplicar", Icons.Copy, "Criar uma cópia desta pesquisa"));
+        options.Add(new(compartilhar, "Compartilhar questionário", Icons.Share, "Enviar o arquivo .milacollect"));
+        options.Add(new(exportar, "Exportar respostas", Icons.Table, "Planilha XLSX ou CSV"));
+        options.Add(new(transferir, "Transferir para outro aparelho", Icons.SwapDevice, "Respostas, fotos e áudios num arquivo .milabackup"));
+        options.Add(new(excluir, "Excluir", Icons.Delete, local.Origin == FormOrigin.Embedded ? "Ocultar do aparelho" : "Apaga a pesquisa e as respostas") { Destructive = true });
+
+        var choice = await Sheets.ChooseAsync(local.Title, options, $"Versão {local.Version}  ·  {local.OriginLabel}");
+        switch (choice)
+        {
+            case aplicar:
+                await Shell.Current.GoToAsync($"{nameof(FormIntroPage)}?formId={formId}");
+                return false;
+
+            case editar:
+                await Shell.Current.GoToAsync($"{nameof(FormEditorPage)}?formId={formId}");
+                return false;
+
+            case duplicar:
+            case duplicarEditar:
+                var copy = await FormRepository.Instance.DuplicateAsync(formId);
+                if (copy != null)
+                    await Shell.Current.GoToAsync($"{nameof(FormEditorPage)}?formId={copy.Id}");
+                return true;
+
+            case compartilhar:
+                try
+                {
+                    await FormFileService.ShareAsync(form);
+                }
+                catch (Exception ex)
+                {
+                    await Sheets.AlertAsync("Não foi possível compartilhar", ex.Message);
+                }
+                return false;
+
+            case exportar:
+                await Shell.Current.GoToAsync($"{nameof(ExportPage)}?formId={formId}");
+                return false;
+
+            case transferir:
+                await TransferAsync(form);
+                return false;
+
+            case excluir:
+                return await DeleteAsync(page, local);
+        }
+        return false;
+    }
+
+    private static async Task<bool> DeleteAsync(Page page, LocalForm local)
+    {
+        var count = await DatabaseService.Instance.CountResponsesAsync(local.Id);
+        var message = count == 0
+            ? $"Excluir a pesquisa \"{local.Title}\" deste aparelho?"
+            : $"A pesquisa \"{local.Title}\" tem {count} resposta(s) salva(s) neste aparelho (incluindo em andamento).\n\n" +
+              "Excluir a pesquisa apaga também essas respostas. Se precisar delas, use \"Exportar respostas\" ou \"Transferir para outro aparelho\" antes.";
+
+        var ok = await Sheets.ConfirmAsync("Excluir pesquisa", message,
+            count == 0 ? "Excluir" : "Excluir tudo", destructive: true, icon: Icons.Delete);
+        if (!ok) return false;
+
+        await FormRepository.Instance.DeleteAsync(local.Id);
+        return true;
+    }
+
+    /// <summary>Gera o .milabackup da pesquisa e oferece compartilhar ou salvar no aparelho.</summary>
+    private static async Task TransferAsync(FormDefinition form)
+    {
+        var count = await DatabaseService.Instance.CountResponsesAsync(form.Id);
+        if (count == 0)
+        {
+            await Sheets.AlertAsync("Nenhuma resposta", "Esta pesquisa ainda não tem respostas neste aparelho para transferir.", icon: Icons.Info);
+            return;
+        }
+
+        const string compartilhar = "compartilhar";
+        const string salvar = "salvar";
+        var choice = await Sheets.ChooseAsync("Transferir para outro aparelho", new[]
+        {
+            new SheetOption(compartilhar, "Compartilhar", Icons.Share, "WhatsApp, e-mail, Drive, Bluetooth…"),
+            new SheetOption(salvar, "Salvar no aparelho", Icons.Save, "Escolha a pasta (ex.: Downloads ou um cartão)"),
+        }, $"{count} resposta(s) (finalizadas, em andamento e recusas), com fotos e áudios. No outro aparelho: Pesquisas → Nova → Importar de arquivo.");
+        if (choice is null) return;
+
+        try
+        {
+            var (path, fileName, manifest) = await BackupService.CreateAsync(form);
+            if (choice == compartilhar)
+            {
+                await Share.Default.RequestAsync(new ShareFileRequest
+                {
+                    Title = $"Respostas: {form.Title}",
+                    File = new ShareFile(path, "application/zip")
+                });
+            }
+            else
+            {
+                await using var stream = File.OpenRead(path);
+                var saved = await CommunityToolkit.Maui.Storage.FileSaver.Default.SaveAsync(fileName, stream, CancellationToken.None);
+                if (saved.IsSuccessful)
+                    await Sheets.AlertAsync("Arquivo salvo",
+                        $"{manifest.Respostas} resposta(s), {manifest.Fotos} foto(s) e {manifest.Audios} áudio(s) em:\n{saved.FilePath}", icon: Icons.Check);
+                else if (saved.Exception is not null and not OperationCanceledException)
+                    await Sheets.AlertAsync("Não foi possível salvar", saved.Exception.Message);
+            }
+        }
+        catch (Exception ex)
+        {
+            await Sheets.AlertAsync("Não foi possível gerar o arquivo", ex.Message);
+        }
+    }
+
+    /// <summary>Abre a prévia certa para um arquivo recebido: transferência de respostas (.zip) ou questionário.</summary>
+    public static Task OpenImportFileAsync(string path) =>
+        Shell.Current.GoToAsync(BackupService.LooksLikeBackup(path)
+            ? $"{nameof(BackupImportPage)}?path={Uri.EscapeDataString(path)}"
+            : $"{nameof(ImportPreviewPage)}?path={Uri.EscapeDataString(path)}");
+
+    /// <summary>Escolhe um arquivo .milacollect (questionário) ou .milabackup (respostas) e abre a prévia.</summary>
+    public static async Task PickAndImportAsync(Page page)
+    {
+        try
+        {
+            var result = await FilePicker.Default.PickAsync(new PickOptions
+            {
+                PickerTitle = "Escolha o arquivo (.milacollect ou .milabackup)"
+            });
+            if (result is null) return;
+
+            // Copia para o cache: o acesso ao arquivo original pode expirar.
+            var dir = Path.Combine(FileSystem.CacheDirectory, "importar");
+            Directory.CreateDirectory(dir);
+            var ext = Path.GetExtension(result.FileName).ToLowerInvariant() == BackupManifest.Extension ? BackupManifest.Extension : FormFile.Extension;
+            var path = Path.Combine(dir, $"import_{DateTime.Now:yyyyMMddHHmmss}{ext}");
+            await using (var source = await result.OpenReadAsync())
+            await using (var target = File.Create(path))
+                await source.CopyToAsync(target);
+
+            await OpenImportFileAsync(path);
+        }
+        catch (Exception ex)
+        {
+            await Sheets.AlertAsync("Não foi possível abrir o arquivo", ex.Message);
+        }
+    }
+}

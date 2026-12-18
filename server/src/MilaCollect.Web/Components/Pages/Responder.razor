@@ -1,0 +1,35 @@
+@page "/r/{Slug}"
+@page "/r/{Slug}/termo"
+@inject NavigationManager Nav
+
+@* Reservado para "responder por link" (fase 5.4). Por enquanto só um aviso, sem consultar o banco. *@
+<PageTitle>@(EhTermo ? "Termo de consentimento" : "Responder pesquisa") · MilaCollect</PageTitle>
+<HeadContent><meta name="robots" content="noindex" /></HeadContent>
+
+<div class="pagina">
+    <div class="documento">
+        <section class="aviso">
+            <span class="cartao-icone"><Icone Nome="@(EhTermo ? "termo" : "link")" /></span>
+            <h1>@(EhTermo ? "Termo de consentimento" : "Responder pelo navegador")</h1>
+            <p>
+                @if (EhTermo)
+                {
+                    <text>Aqui ficará o termo completo da pesquisa <code>@Slug</code>, para ler com calma ou guardar.</text>
+                }
+                else
+                {
+                    <text>Em breve você poderá responder à pesquisa <code>@Slug</code> direto por este link, sem instalar nada.</text>
+                }
+            </p>
+            <p>Enquanto isso, peça ao responsável pela pesquisa para aplicar o questionário pelo aplicativo.</p>
+            <div class="acoes">
+                <a class="btn btn-principal" href="/">Conhecer o MilaCollect</a>
+            </div>
+        </section>
+    </div>
+</div>
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+    private bool EhTermo => Nav.ToBaseRelativePath(Nav.Uri).TrimEnd('/').EndsWith("/termo", StringComparison.OrdinalIgnoreCase);
+}

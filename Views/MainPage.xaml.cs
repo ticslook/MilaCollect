@@ -1,0 +1,366 @@
+﻿using Microsoft.Maui.Controls.Shapes;
+using MilaCollect.Models;
+using MilaCollect.Resources.Styles;
+using MilaCollect.Services;
+
+namespace MilaCollect.Views;
+
+public partial class MainPage : ContentPage
+{
+    private const int TabHome = 0, TabForms = 1, TabResponses = 2, TabMenu = 3;
+
+    private readonly View[] _panels;
+    private readonly (Microsoft.Maui.Controls.Shapes.Path Icon, Label Label)[] _tabs;
+    private int _currentTab = TabHome;
+
+    public MainPage()
+    {
+        InitializeComponent();
+
+        _panels = new View[] { HomePanel, FormsPanel, ResponsesPanel, MenuPanel };
+        _tabs = new[]
+        {
+            (TabHomeIcon, TabHomeLabel),
+            (TabFormsIcon, TabFormsLabel),
+            (TabResponsesIcon, TabResponsesLabel),
+            (TabMenuIcon, TabMenuLabel),
+        };
+
+        VersionLabel.Text = $"MilaCollect · versão {AppInfo.Current.VersionString}";
+
+        AuthService.Instance.SessionChanged += (_, _) => MainThread.BeginInvokeOnMainThread(UpdateSession);
+        IncomingFiles.Arrived += (_, _) => MainThread.BeginInvokeOnMainThread(async () => await OpenIncomingFileAsync());
+        ApplyTabColors();
+    }
+
+    protected override async void OnAppearing()
+    {
+        base.OnAppearing();
+        UpdateSession();
+        await FormRepository.Instance.EnsureLoadedAsync();
+        await LoadResponsesAsync();
+        await OpenIncomingFileAsync();
+    }
+
+    /// <summary>Arquivo .milacollect aberto pelo "Abrir com" do Android: vai para a prévia de importação.</summary>
+    private async Task OpenIncomingFileAsync()
+    {
+        // Usa o Shell da própria janela (Shell.Current falha se houver mais de uma janela).
+        if (Window?.Page is not Shell shell) return;
+        var path = IncomingFiles.Take();
+        if (path is null) return;
+        try
+        {
+            await FormActions.OpenImportFileAsync(path);
+        }
+        catch (Exception ex)
+        {
+            await Sheets.AlertAsync("Não foi possível abrir o arquivo", ex.Message);
+        }
+    }
+
+    // Botão "voltar" do Android: de outra aba volta para o Início em vez de fechar o app.
+    protected override bool OnBackButtonPressed()
+    {
+        if (_currentTab != TabHome)
+        {
+            _ = SelectTabAsync(TabHome);
+            return true;
+        }
+        return base.OnBackButtonPressed();
+    }
+
+    private static Color R(string key) => (Color)Application.Current!.Resources[key];
+
+    // ===================== Sessão / cabeçalho =====================
+
+    private void UpdateSession()
+    {
+        var auth = AuthService.Instance;
+
+        if (auth.IsSignedIn)
+        {
+            var firstName = (auth.DisplayName ?? "")
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                .FirstOrDefault() ?? "";
+
+            GreetingLabel.Text = string.IsNullOrEmpty(firstName) ? "Olá!" : $"Olá, {firstName}";
+            SubtitleLabel.Text = auth.Email ?? "";
+
+            AvatarBorder.IsVisible = true;
+            AvatarInitialsLabel.Text = firstName.Length > 0 ? firstName[..1].ToUpperInvariant() : "?";
+            if (Uri.TryCreate(auth.PhotoUrl, UriKind.Absolute, out var photo))
+            {
+                AvatarImage.Source = ImageSource.FromUri(photo);
+                AvatarImage.IsVisible = true;
+            }
+            else
+            {
+                AvatarImage.Source = null;
+                AvatarImage.IsVisible = false;
+            }
+
+            LoginCard.IsVisible = false;
+            AccountTileIcon.Data = Icons.Account;
+            AccountTileLabel.Text = "Conta";
+            AccountMenuIcon.Data = Icons.Logout;
+            AccountMenuLabel.Text = "Sair da conta";
+        }
+        else
+        {
+            GreetingLabel.Text = "Bem-vindo(a)!";
+            SubtitleLabel.Text = "Colete dados de pesquisa, mesmo sem internet.";
+
+            AvatarBorder.IsVisible = false;
+            AvatarImage.Source = null;
+
+            LoginCard.IsVisible = true;
+            AccountTileIcon.Data = Icons.Login;
+            AccountTileLabel.Text = "Entrar";
+            AccountMenuIcon.Data = Icons.Login;
+            AccountMenuLabel.Text = "Entrar com Google";
+        }
+    }
+
+    // ===================== Respostas =====================
+
+    private async Task LoadResponsesAsync()
+    {
+        var saved = await DatabaseService.Instance.GetAllResponsesAsync();
+
+        // Pesquisas (com o total de respostas de cada uma).
+        var counts = saved.GroupBy(r => r.FormId).ToDictionary(g => g.Key, g => g.Count());
+        var forms = FormRepository.Instance.GetAll()
+            .Select(f => FormListItem.From(f, counts.GetValueOrDefault(f.Id)))
+            .ToList();
+        BindableLayout.SetItemsSource(HomeFormsList, forms);
+        BindableLayout.SetItemsSource(FormsList, forms);
+
+        // Rascunhos primeiro (mais recentes no topo), depois as finalizadas.
+        var drafts = saved.Where(r => r.IsDraft)
+                          .OrderByDescending(r => r.UpdatedAt ?? r.CreatedAt)
+                          .Select(ResponseListItem.From)
+                          .ToList();
+        var completed = saved.Where(r => !r.IsDraft && !r.Refused).ToList();
+
+        BindableLayout.SetItemsSource(DraftsList, drafts);
+        DraftsSection.IsVisible = drafts.Count > 0;
+
+        // Aba Respostas: um grupo (recolhível) por pesquisa.
+        var groups = ResponseGroup.Build(saved, id => FormRepository.Instance.Get(id));
+        if (_expandedGroups != null)
+            foreach (var g in groups) g.IsExpanded = _expandedGroups.Contains(g.FormId);
+        if (groups.Count == 1) groups[0].IsExpanded = true;
+        _expandedGroups = groups.Where(g => g.IsExpanded).Select(g => g.FormId).ToHashSet();
+        BindableLayout.SetItemsSource(ResponsesList, groups);
+        EmptyResponsesCard.IsVisible = groups.Count == 0;
+
+        var synced = completed.Count(r => r.SyncedAt.HasValue);
+        TotalCountLabel.Text = completed.Count.ToString();
+        SyncedCountLabel.Text = synced.ToString();
+        PendingCountLabel.Text = (completed.Count - synced).ToString();
+    }
+
+    // ===================== Abas e barra inferior =====================
+
+    private void OnTabHomeTapped(object? sender, TappedEventArgs e) => _ = SelectTabAsync(TabHome);
+    private void OnTabFormsTapped(object? sender, TappedEventArgs e) => _ = SelectTabAsync(TabForms);
+    private void OnTabResponsesTapped(object? sender, TappedEventArgs e) => _ = SelectTabAsync(TabResponses);
+    private void OnTabMenuTapped(object? sender, TappedEventArgs e) => _ = SelectTabAsync(TabMenu);
+
+    private async Task SelectTabAsync(int index)
+    {
+        if (index == _currentTab) return;
+
+        var previous = _currentTab;
+        var oldPanel = _panels[previous];
+        var newPanel = _panels[index];
+        _currentTab = index;
+
+        ApplyTabColors();
+        var pillTask = MovePillAsync(animate: true);
+
+        // A nova aba entra deslizando do lado da aba tocada.
+        oldPanel.IsVisible = false;
+        newPanel.Opacity = 0;
+        newPanel.TranslationX = index > previous ? 40 : -40;
+        newPanel.IsVisible = true;
+
+        if (index is TabResponses or TabForms) _ = LoadResponsesAsync();
+
+        await Task.WhenAll(
+            pillTask,
+            newPanel.FadeToAsync(1, 220, Easing.CubicOut),
+            newPanel.TranslateToAsync(0, 0, 260, Easing.CubicOut));
+    }
+
+    private void ApplyTabColors()
+    {
+        for (int i = 0; i < _tabs.Length; i++)
+        {
+            bool active = i == _currentTab;
+            var color = active ? R("Green800") : R("NavInactive");
+            _tabs[i].Icon.Fill = new SolidColorBrush(color);
+            _tabs[i].Label.TextColor = color;
+            _tabs[i].Label.FontFamily = active ? "OpenSansSemibold" : "OpenSansRegular";
+        }
+    }
+
+    private void OnNavGridSizeChanged(object? sender, EventArgs e) => _ = MovePillAsync(animate: false);
+
+    private Task MovePillAsync(bool animate)
+    {
+        if (NavGrid.Width <= 0) return Task.CompletedTask;
+
+        var x = _currentTab * NavGrid.Width / _tabs.Length;
+        if (!animate)
+        {
+            NavPill.TranslationX = x;
+            return Task.CompletedTask;
+        }
+        return NavPill.TranslateToAsync(x, 0, 280, Easing.CubicOut);
+    }
+
+    // ===================== Ações =====================
+
+    private async void OnFormTapped(object? sender, TappedEventArgs e)
+    {
+        if (e.Parameter is not string formId) return;
+        await Shell.Current.GoToAsync($"{nameof(FormIntroPage)}?formId={formId}");
+    }
+
+    // Grupos expandidos na aba Respostas (mantidos entre recargas; null = ainda não carregou).
+    private HashSet<string>? _expandedGroups;
+
+    private async void OnResponseGroupTapped(object? sender, TappedEventArgs e)
+    {
+        if (e.Parameter is not ResponseGroup group) return;
+        group.IsExpanded = !group.IsExpanded;
+        if (group.IsExpanded) _expandedGroups?.Add(group.FormId);
+        else _expandedGroups?.Remove(group.FormId);
+
+        if (sender is Grid header && header.Children.OfType<Microsoft.Maui.Controls.Shapes.Path>().LastOrDefault() is { } chevron)
+            await chevron.RotateToAsync(group.IsExpanded ? 90 : 0, 180, Easing.CubicOut);
+    }
+
+    private async void OnResponseGroupSeeAllClicked(object? sender, EventArgs e)
+    {
+        if ((sender as Button)?.CommandParameter is ResponseGroup group)
+            await Shell.Current.GoToAsync($"{nameof(ResponsesListPage)}?formId={group.FormId}");
+    }
+
+    private async void OnResponseGroupExportClicked(object? sender, EventArgs e)
+    {
+        if ((sender as Button)?.CommandParameter is ResponseGroup group)
+            await Shell.Current.GoToAsync($"{nameof(ExportPage)}?formId={group.FormId}");
+    }
+
+    private async void OnResponseTapped(object? sender, TappedEventArgs e)
+    {
+        if (e.Parameter is not ResponseListItem item) return;
+        await Shell.Current.GoToAsync($"{nameof(FormRunnerPage)}?formId={item.FormId}&responseId={item.Id}");
+    }
+
+    private async void OnFormMenuTapped(object? sender, TappedEventArgs e)
+    {
+        if (e.Parameter is not string formId) return;
+        if (await FormActions.ShowMenuAsync(this, formId))
+            await LoadResponsesAsync();
+    }
+
+    private async void OnAddFormTapped(object? sender, TappedEventArgs e)
+    {
+        const string criar = "criar";
+        const string importar = "importar";
+        const string baixar = "baixar";
+
+        var escolha = await Sheets.ChooseAsync("Nova pesquisa", new[]
+        {
+            new SheetOption(criar, "Criar no aparelho", Icons.Edit, "Monte o questionário aqui, bloco a bloco"),
+            new SheetOption(importar, "Importar de arquivo", Icons.Folder, "Questionário (.milacollect) ou respostas (.milabackup)"),
+            new SheetOption(baixar, "Baixar do servidor", Icons.CloudDownload, "Pesquisas públicas ou da sua conta") { Badge = "Em breve" },
+        });
+        switch (escolha)
+        {
+            case criar:
+                var created = await FormRepository.Instance.CreateAsync();
+                await Shell.Current.GoToAsync($"{nameof(FormEditorPage)}?formId={created.Id}&isNew=1");
+                break;
+            case importar:
+                await FormActions.PickAndImportAsync(this);
+                break;
+            case baixar:
+                await Sheets.AlertAsync("Em breve",
+                    "Em breve: requer login e servidor. Por enquanto, receba o arquivo .milacollect e use \"Importar de arquivo\".", icon: Icons.CloudDownload);
+                break;
+        }
+    }
+
+    private async void OnSyncTapped(object? sender, TappedEventArgs e)
+    {
+        await Sheets.AlertAsync("Em breve",
+            "A sincronização das respostas com o servidor estará disponível em uma próxima versão.");
+    }
+
+    private async void OnSettingsTapped(object? sender, TappedEventArgs e)
+    {
+        var choice = await Sheets.ChooseAsync("Configurações", new[]
+        {
+            new SheetOption("aparelho", "Nome deste aparelho", Icons.SwapDevice,
+                $"{DeviceIdentity.Name}  ·  coluna \"aparelho\" da planilha e transferências"),
+        });
+        if (choice != "aparelho") return;
+        var name = await Sheets.PromptAsync("Nome deste aparelho",
+            "Aparece na coluna \"aparelho\" das respostas coletadas a partir de agora e nos arquivos de transferência. Ex.: Tablet 1, Celular da Maria.",
+            "Salvar", DeviceIdentity.Name, DeviceIdentity.DefaultName, 40);
+        if (name is null) return;
+        DeviceIdentity.Name = string.IsNullOrWhiteSpace(name) ? "" : name;
+    }
+
+    private async void OnAboutTapped(object? sender, TappedEventArgs e)
+    {
+        var (bytes, photos, audios) = await Task.Run(MediaService.Usage);
+        var media = photos + audios == 0
+            ? "Nenhuma foto ou áudio guardado."
+            : $"Fotos e áudios: {MediaService.FormatBytes(bytes)} ({photos} foto(s), {audios} áudio(s)).";
+        await Sheets.AlertAsync("MilaCollect",
+            "Aplicativo para coleta de dados de pesquisa em campo, mesmo sem internet.\n\n" +
+            $"Versão {AppInfo.Current.VersionString}\n\n{media}");
+    }
+
+    private async void OnLoginButtonClicked(object? sender, EventArgs e) => await EntrarComGoogleAsync();
+
+    private async void OnAccountTapped(object? sender, TappedEventArgs e)
+    {
+        if (!AuthService.Instance.IsSignedIn)
+        {
+            await EntrarComGoogleAsync();
+            return;
+        }
+
+        var confirmar = await Sheets.ConfirmAsync("Sair da conta",
+            $"Conectado como {AuthService.Instance.Email}.\n\nAo sair, você continua usando o app como visitante. As respostas salvas neste aparelho não serão apagadas.",
+            "Sair", icon: Icons.Logout);
+        if (confirmar) AuthService.Instance.SignOut();
+    }
+
+    private async Task EntrarComGoogleAsync()
+    {
+        if (!ApiConfig.IsConfigured)
+        {
+            await Sheets.AlertAsync("Em breve",
+                "O login com Google estará disponível quando o servidor do MilaCollect for publicado. Enquanto isso, use o app como visitante.");
+            return;
+        }
+
+        try
+        {
+            if (await AuthService.Instance.SignInWithGoogleAsync())
+                await Sheets.AlertAsync("Bem-vindo(a)!", $"Conectado como {AuthService.Instance.CurrentUserLabel}.");
+        }
+        catch (Exception ex)
+        {
+            await Sheets.AlertAsync("Não foi possível entrar", ex.Message);
+        }
+    }
+}

@@ -1,0 +1,47 @@
+@page "/termos"
+@inject IConfiguration Config
+
+<PageTitle>Termos de uso · MilaCollect</PageTitle>
+<HeadContent><meta name="description" content="Termos de uso do aplicativo e do site MilaCollect." /></HeadContent>
+
+<div class="pagina">
+    <article class="documento">
+        <h1>Termos de uso</h1>
+        <p class="atualizado">Última atualização: 17 de dezembro de 2026</p>
+
+        <h2>1. O serviço</h2>
+        <p>O MilaCollect é um aplicativo Android e um site para criar questionários, coletar respostas em campo (inclusive sem internet) e exportar os dados. Ao usar o app ou o site, você concorda com estes termos e com a <a href="/privacidade">política de privacidade</a>.</p>
+
+        <h2>2. Fase de testes</h2>
+        <p>O MilaCollect está em fase de testes e é oferecido gratuitamente, “no estado em que se encontra”. Recursos podem mudar, e os recursos online podem ficar indisponíveis por períodos. Mantenha suas próprias cópias: exporte as respostas com frequência.</p>
+
+        <h2>3. Sua conta</h2>
+        <p>O login é feito com uma conta Google. Você é responsável pelo uso da sua conta e dos aparelhos em que entrar. Avise-nos se suspeitar de uso indevido.</p>
+
+        <h2>4. Suas pesquisas e seus dados</h2>
+        <ul>
+            <li>Os questionários e as respostas são seus (ou da sua instituição). Não reivindicamos propriedade sobre eles.</li>
+            <li>Você nos autoriza a guardar e processar esse conteúdo apenas para prestar o serviço.</li>
+            <li>Ao coletar dados de pessoas, <strong>você é o responsável (controlador)</strong> por eles: deve ter base legal, informar os participantes, obter o consentimento quando necessário (o app tem um termo de consentimento para isso) e, quando aplicável, a aprovação do comitê de ética.</li>
+            <li>Pesquisas públicas e links de resposta podem ser vistos por qualquer pessoa com o endereço.</li>
+        </ul>
+
+        <h2>5. Uso aceitável</h2>
+        <p>Não use o MilaCollect para: coletar dados sem informar os participantes; enganar pessoas ou se passar por outra organização; coletar senhas, dados bancários ou de cartão; enviar conteúdo ilegal, discriminatório ou que viole direitos de terceiros; ou tentar invadir, sobrecarregar ou contornar a segurança do serviço. Podemos suspender contas e retirar conteúdo que viole estas regras.</p>
+
+        <h2>6. Responsabilidade</h2>
+        <p>Trabalhamos para que o serviço seja seguro e confiável, mas não garantimos que ele funcione sem interrupções ou erros. Na medida permitida pela lei, não respondemos por perdas indiretas, nem por dados que fiquem apenas em um aparelho perdido, danificado ou desinstalado sem cópia.</p>
+
+        <h2>7. Encerramento</h2>
+        <p>Você pode parar de usar o serviço e excluir sua conta quando quiser. Se o serviço online for encerrado, avisaremos com antecedência razoável para que você exporte seus dados. O app continua funcionando no modo offline.</p>
+
+        <h2>8. Alterações e lei aplicável</h2>
+        <p>Podemos alterar estes termos; mudanças relevantes serão avisadas antes de valer. Estes termos seguem a legislação brasileira, incluindo o Código de Defesa do Consumidor quando aplicável.</p>
+
+        @if (!string.IsNullOrWhiteSpace(Config["Site:ContatoEmail"]))
+        {
+            <h2>9. Contato</h2>
+            <p>Dúvidas: <a href="mailto:@Config["Site:ContatoEmail"]">@Config["Site:ContatoEmail"]</a>.</p>
+        }
+    </article>
+</div>

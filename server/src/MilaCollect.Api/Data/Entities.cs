@@ -1,0 +1,143 @@
+using MilaCollect.Shared;
+
+namespace MilaCollect.Api.Data;
+
+public class User
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    /// <summary>"sub" do Google (estável, mesmo se o e-mail mudar).</summary>
+    public string GoogleSubject { get; set; } = "";
+    public string Email { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string? PictureUrl { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime LastLoginAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>Refresh token: só o hash SHA-256 é guardado. Rotativo: cada uso gera outro e revoga o anterior.</summary>
+public class RefreshToken
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid UserId { get; set; }
+    public User? User { get; set; }
+    public string TokenHash { get; set; } = "";
+    /// <summary>Todos os tokens de uma mesma sessão (login). Reuso de token revogado revoga a família inteira.</summary>
+    public Guid FamilyId { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime ExpiresAt { get; set; }
+    public DateTime? RevokedAt { get; set; }
+    public Guid? ReplacedById { get; set; }
+    public string? Client { get; set; }
+}
+
+/// <summary>Pesquisa no servidor. Cada envio do questionário vira uma FormVersion.</summary>
+public class Form
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    /// <summary>Id do .milacollect (o mesmo do app), para o app reconhecer a pesquisa.</summary>
+    public string ClientFormId { get; set; } = "";
+    public Guid OwnerId { get; set; }
+    public User? Owner { get; set; }
+    public string Title { get; set; } = "";
+    public string? Description { get; set; }
+    public FormVisibility Visibility { get; set; } = FormVisibility.Private;
+    /// <summary>Código curto para baixar no app (ex.: K7Q2-MX).</summary>
+    public string Code { get; set; } = "";
+    public int CurrentVersion { get; set; } = 1;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
+    public List<FormVersion> Versions { get; set; } = new();
+    public List<FormMember> Members { get; set; } = new();
+}
+
+public class FormVersion
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid FormId { get; set; }
+    public Form? Form { get; set; }
+    public int Version { get; set; }
+    public int SchemaVersion { get; set; }
+    /// <summary>O .milacollect completo (jsonb).</summary>
+    public string DefinitionJson { get; set; } = "{}";
+    public Guid? CreatedById { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+public class FormMember
+{
+    public Guid FormId { get; set; }
+    public Form? Form { get; set; }
+    public Guid UserId { get; set; }
+    public User? User { get; set; }
+    public FormRole Role { get; set; }
+    public DateTime JoinedAt { get; set; } = DateTime.UtcNow;
+}
+
+public class Invite
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid FormId { get; set; }
+    public Form? Form { get; set; }
+    public string Code { get; set; } = "";
+    public string? Email { get; set; }
+    public FormRole Role { get; set; } = FormRole.Interviewer;
+    public Guid CreatedById { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime ExpiresAt { get; set; }
+    public Guid? AcceptedById { get; set; }
+    public DateTime? AcceptedAt { get; set; }
+}
+
+/// <summary>Resposta. ResponseUid (o mesmo do app) é único: reenviar não duplica (sincronização idempotente).</summary>
+public class Response
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid ResponseUid { get; set; }
+    public Guid FormId { get; set; }
+    public Form? Form { get; set; }
+    public int FormVersion { get; set; }
+    public Guid? SubmittedById { get; set; }
+    public string RespondentName { get; set; } = "";
+    public string? DeviceId { get; set; }
+    public string? DeviceName { get; set; }
+    public ResponseSource Source { get; set; } = ResponseSource.App;
+    public bool Refused { get; set; }
+    /// <summary>Respostas no mesmo formato do app (jsonb).</summary>
+    public string AnswersJson { get; set; } = "{}";
+    public DateTime CreatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
+    public DateTime ReceivedAt { get; set; } = DateTime.UtcNow;
+
+    public List<MediaFile> Media { get; set; } = new();
+}
+
+/// <summary>Foto ou áudio de uma resposta, guardado no Backblaze B2.</summary>
+public class MediaFile
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid ResponseId { get; set; }
+    public Response? Response { get; set; }
+    public string FileName { get; set; } = "";
+    /// <summary>Chave no bucket: forms/{formId}/responses/{responseUid}/{arquivo}.</summary>
+    public string ObjectKey { get; set; } = "";
+    public string ContentType { get; set; } = "application/octet-stream";
+    public long SizeBytes { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? UploadedAt { get; set; }
+}
+
+/// <summary>Link público para responder pelo navegador (/r/{slug}).</summary>
+public class PublicLink
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid FormId { get; set; }
+    public Form? Form { get; set; }
+    public string Slug { get; set; } = "";
+    public bool IsOpen { get; set; } = true;
+    public DateTime? ClosesAt { get; set; }
+    public int? MaxResponses { get; set; }
+    public bool RequireLogin { get; set; }
+    public string? FinalMessage { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
