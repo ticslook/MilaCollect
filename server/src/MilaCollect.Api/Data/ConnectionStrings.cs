@@ -36,6 +36,9 @@ public static class ConnectionStrings
 
         if (csb.SslMode is SslMode.Disable or SslMode.Allow or SslMode.Prefer)
             csb.SslMode = SslMode.Require;
+        // Sem Kerberos: a imagem chiseled não tem libgssapi_krb5 e o Neon usa senha + TLS
+        // (evita "Cannot load library libgssapi_krb5.so.2" no log a cada conexão nova).
+        csb.GssEncryptionMode = GssEncryptionMode.Disable;
         // Neon dorme quando fica parado: dá um pouco mais de tempo para acordar.
         if (csb.Timeout < 30) csb.Timeout = 30;
         return csb.ConnectionString;
