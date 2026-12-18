@@ -132,8 +132,10 @@ Services/
                      AudioFiles (duração; Concatenate junta trechos com MediaExtractor/MediaMuxer, sem recodificar)
   LocationCapture.cs GPS (Geolocation Best, 30 s, sem internet); precisão pior que a desejada → "Tentar de novo"/"Usar assim"
   DevicePermissions  Câmera, localização, microfone, notificações: pede no 1º uso; negado → "Abrir configurações"
-  AuthService.cs     Sessão Google em SecureStorage (token, expiração, nome, e-mail, foto) + evento SessionChanged
-  ApiConfig.cs       BaseUrl (VAZIO até a API existir → login mostra "Em breve"), CallbackScheme = "milacollect"
+  AuthService.cs     Sessão Google em SecureStorage (access + refresh token, expirações, nome, e-mail, foto) + SessionChanged.
+                     GetAccessTokenAsync renova por POST /api/auth/refresh; SendAsync repete uma vez após 401;
+                     SignOutAsync chama /api/auth/logout. Sem internet a sessão continua (vale o refresh token)
+  ApiConfig.cs       BaseUrl = https://milacollect.ticslook.com (Render; servidor em server\), CallbackScheme = "milacollect"
 Views/
   MainPage           Cabeçalho + 4 abas (Início, Pesquisas, Respostas, Menu) com barra inferior flutuante.
                      Respostas agrupadas por pesquisa (grupos recolhíveis, "Ver todas" e "Exportar").
