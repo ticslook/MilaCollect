@@ -399,6 +399,17 @@
 
                         <Border Style="{StaticResource MenuItem}">
                             <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnInviteTapped" />
+                            </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+                                <Path Data="{x:Static icons:Icons.Link}" Style="{StaticResource Icon}" />
+                                <Label Grid.Column="1" Text="Aceitar convite de equipe" Style="{StaticResource CardTitle}" VerticalOptions="Center" />
+                                <Path Grid.Column="2" Data="{x:Static icons:Icons.ChevronRight}" Style="{StaticResource Chevron}" />
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource MenuItem}">
+                            <Border.GestureRecognizers>
                                 <TapGestureRecognizer Tapped="OnSettingsTapped" />
                             </Border.GestureRecognizers>
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">

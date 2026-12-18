@@ -13,7 +13,10 @@ Toda a interface e as mensagens são em **português (pt-BR)**. A Mileni é quem
     **Nunca dentro desta pasta**: o projeto MAUI compila todo `.cs` abaixo dela.
 - **Site para criar pesquisas**, possivelmente em Blazor. As pesquisas podem ser **públicas** (busca sem login) ou **privadas**.
 - **Pesquisas são criadas no app e no site.** No app: editor completo (aba Pesquisas → "Nova" → "Criar no aparelho").
-  "Nova" também tem "Importar de arquivo" (.milacollect ou .milabackup) e "Baixar do servidor" ("Em breve: requer login e servidor").
+  "Nova" também tem "Importar de arquivo" (.milacollect ou .milabackup) e "Baixar do servidor" (minhas e das equipes,
+  por código, convite ou públicas; `ServerFormsService` + `Views/MainPage.Server.cs`). Menu → "Aceitar convite de equipe".
+  Menu da pesquisa → "Publicar no servidor" (grava ServerId/PublishedVersion; a mesma versão substitui o texto).
+  Baixada: Origin = Downloaded, editável só para dono/editor; versão maior no servidor = atualiza no lugar.
 - **Pesquisa importada ou baixada não é editável**: só aplicar ou "Duplicar para editar" (cópia com novo id GUID).
   A embutida também não é editável; pode duplicar.
 - **Regra de versão**: com respostas na versão atual, mudanças de texto são livres; mudanças de estrutura
@@ -136,10 +139,11 @@ Services/
                      GetAccessTokenAsync renova por POST /api/auth/refresh; SendAsync repete uma vez após 401;
                      SignOutAsync chama /api/auth/logout. Sem internet a sessão continua (vale o refresh token)
   SyncService.cs     Sincronização: respostas finalizadas e recusas com SyncedAt nulo, por pesquisa, lotes de 20 em POST /api/sync
-                     (1º lote leva o .milacollect). Mídia por PUT nas URLs pré-assinadas do B2 + /api/sync/media/confirm;
+                     (1º lote leva o .milacollect; manda ServerFormId quando a pesquisa veio/foi para o servidor). Mídia por PUT nas URLs pré-assinadas do B2 + /api/sync/media/confirm;
                      só marca "Sincronizada" com toda a mídia confirmada e se a resposta não foi editada no meio
                      (MarkSyncedAsync com UpdatedAt). Acorda o servidor antes (/api/health, aviso após 4 s). Automática ao
                      abrir com Wi-Fi e login (Configurações → "Sincronizar sozinho no Wi-Fi", padrão ligado)
+  ServerFormsService Publicar/listar/baixar pesquisas e aceitar convite (/api/forms, /api/invites; enums como texto)
   ApiConfig.cs       BaseUrl = https://milacollect.ticslook.com (Render; servidor em server\), CallbackScheme = "milacollect"
 Views/
   MainPage           Cabeçalho + 4 abas (Início, Pesquisas, Respostas, Menu) com barra inferior flutuante.
@@ -243,17 +247,10 @@ O app usa `WebAuthenticator`:
    Sugestões da Mileni (12/12/2026) feitas: blocos expansíveis, termo de consentimento, lista com busca/encadeada/IBGE,
    transferência .milabackup. Testar em aparelho real: "Abrir com" de um .milabackup recebido pelo WhatsApp/Drive e
    importação de opções de um CSV/XLSX de verdade. Fora por ora: importar respostas de planilha XLSX e responder por link.
-2. Etapa 5 — API ASP.NET Core:
-   - login Google (`/mobileauth/Google`);
-   - CRUD de formulários em JSON no formato `FormDefinition`/.milacollect, com visibilidade pública ou privada;
-   - `GET` de pesquisas públicas sem login;
-   - recebimento das respostas (sincronização): feito (`/api/sync`; ver server/README.md).
-3. App:
-   - "Baixar do servidor" (Origin = Downloaded, IsEditable = false, cache em LocalForm);
-   - publicar pesquisa criada no app (ServerId, PublishedVersion, Visibility);
-   - sincronização feita (botão Sincronizar + automática no Wi-Fi); falta testar fotos/áudios no B2 de verdade;
-   - adicionar pesquisa por código/link.
-4. Site para criar e editar pesquisas.
+2. Servidor (server\README.md): login, sincronização, pesquisas/equipe/convites, painel no site (respostas, filtros,
+   exportação, compartilhar com QR code) e responder pelo link `/r/{slug}` feitos. Falta testar fotos/áudios no B2 de verdade.
+3. App: publicar, baixar (lista, código, públicas), convite e sincronizar na pesquisa da equipe (`ServerFormId`) feitos.
+4. Site: criar e editar pesquisas pelo navegador (hoje só pelo app).
 5. Ajustes menores:
    - RadioButtons do questionário ainda na cor padrão (cinza);
    - `ApplicationId` ainda é `com.companyname.milacollect`;

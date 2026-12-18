@@ -279,7 +279,7 @@ public partial class MainPage : ContentPage
         {
             new SheetOption(criar, "Criar no aparelho", Icons.Edit, "Monte o questionário aqui, bloco a bloco"),
             new SheetOption(importar, "Importar de arquivo", Icons.Folder, "Questionário (.milacollect) ou respostas (.milabackup)"),
-            new SheetOption(baixar, "Baixar do servidor", Icons.CloudDownload, "Pesquisas públicas ou da sua conta") { Badge = "Em breve" },
+            new SheetOption(baixar, "Baixar do servidor", Icons.CloudDownload, "Da sua conta, da equipe, por código ou públicas"),
         });
         switch (escolha)
         {
@@ -291,8 +291,7 @@ public partial class MainPage : ContentPage
                 await FormActions.PickAndImportAsync(this);
                 break;
             case baixar:
-                await Sheets.AlertAsync("Em breve",
-                    "Em breve: requer login e servidor. Por enquanto, receba o arquivo .milacollect e use \"Importar de arquivo\".", icon: Icons.CloudDownload);
+                await DownloadFromServerAsync();
                 break;
         }
     }

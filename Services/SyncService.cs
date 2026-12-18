@@ -111,11 +111,12 @@ public static class SyncService
                 }
 
                 var definition = FormFileService.Serialize(def);
+                var serverId = Guid.TryParse(FormRepository.Instance.Get(group.Key)?.ServerId, out var sid) ? sid : (Guid?)null;
                 bool first = true;
                 foreach (var batch in items.Chunk(BatchSize))
                 {
                     progress?.Report($"Enviando respostas: {done + 1} a {done + batch.Length} de {pending.Count}…");
-                    summary.Synced += await SendBatchAsync(def, first ? definition : null, batch, summary, progress, ct);
+                    summary.Synced += await SendBatchAsync(def, serverId, first ? definition : null, batch, summary, progress, ct);
                     done += batch.Length;
                     first = false;
                 }
@@ -130,7 +131,7 @@ public static class SyncService
     }
 
     /// <summary>O servidor gratuito dorme sem uso: a primeira chamada pode levar até ~1 minuto.</summary>
-    private static async Task WakeServerAsync(IProgress<string>? progress, CancellationToken ct)
+    internal static async Task WakeServerAsync(IProgress<string>? progress, CancellationToken ct)
     {
         progress?.Report("Conectando ao servidor…");
         for (int attempt = 1; ; attempt++)
@@ -155,7 +156,7 @@ public static class SyncService
     }
 
     /// <summary>Envia um lote; devolve quantas respostas ficaram sincronizadas.</summary>
-    private static async Task<int> SendBatchAsync(FormDefinition def, string? definition, SavedResponse[] batch,
+    private static async Task<int> SendBatchAsync(FormDefinition def, Guid? serverId, string? definition, SavedResponse[] batch,
         SyncSummary summary, IProgress<string>? progress, CancellationToken ct)
     {
         var local = new Dictionary<Guid, (SavedResponse Response, Dictionary<string, string> Files)>();
@@ -181,7 +182,7 @@ public static class SyncService
                 files.Select(f => new SyncMediaItem(f.Key, ContentTypeFor(f.Key), new FileInfo(f.Value).Length)).ToList()));
         }
 
-        var request = new SyncRequest(def.Id, Math.Max(1, def.Version), def.SchemaVersion, def.Title, definition, items);
+        var request = new SyncRequest(def.Id, serverId, Math.Max(1, def.Version), def.SchemaVersion, def.Title, definition, items);
         using var response = await AuthService.Instance.SendAsync(() => new HttpRequestMessage(HttpMethod.Post, AuthService.Url("/api/sync"))
         {
             Content = JsonContent.Create(request, options: Json)
@@ -198,6 +199,9 @@ public static class SyncService
 
         var result = await response.Content.ReadFromJsonAsync<SyncResult>(Json, ct)
                      ?? throw new HttpRequestException("Resposta vazia do servidor.");
+        // Lembra em qual pesquisa do servidor as respostas entraram (a da equipe ou a da conta).
+        if (serverId != result.ServerFormId)
+            await FormRepository.Instance.SetServerInfoAsync(def.Id, result.ServerFormId.ToString(), null, null);
         int synced = 0;
         int totalUploads = result.Responses.Sum(r => r.Uploads?.Count ?? 0), sent = 0;
         foreach (var item in result.Responses)
@@ -255,7 +259,7 @@ public static class SyncService
         return result?.Complete == true;
     }
 
-    private static async Task<string> ErrorMessageAsync(HttpResponseMessage response, CancellationToken ct)
+    internal static async Task<string> ErrorMessageAsync(HttpResponseMessage response, CancellationToken ct)
     {
         try
         {
@@ -286,7 +290,7 @@ public static class SyncService
     private static string Plural(int n, string one, string many) => $"{n} {(n == 1 ? one : many)}";
 
     // Contratos da API (iguais aos de server/src/MilaCollect.Shared/ApiContracts.cs; JSON camelCase).
-    private sealed record SyncRequest(string FormId, int FormVersion, int SchemaVersion, string? Title, string? Definition,
+    private sealed record SyncRequest(string FormId, Guid? ServerFormId, int FormVersion, int SchemaVersion, string? Title, string? Definition,
         List<SyncResponseItem> Responses);
     private sealed record SyncResponseItem(Guid ResponseUid, int FormVersion, string? RespondentName, string? DeviceId,
         string? DeviceName, bool Refused, string AnswersJson, DateTime CreatedAt, DateTime UpdatedAt, List<SyncMediaItem>? Media);

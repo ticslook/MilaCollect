@@ -23,6 +23,7 @@ public static class FormActions
         const string exportar = "exportar";
         const string transferir = "transferir";
         const string excluir = "excluir";
+        const string publicar = "publicar";
 
         var options = new List<SheetOption>
         {
@@ -33,6 +34,12 @@ public static class FormActions
         };
         if (local.IsEditable) options.Add(new(duplicar, "Duplicar", Icons.Copy, "Criar uma cópia desta pesquisa"));
         options.Add(new(compartilhar, "Compartilhar questionário", Icons.Share, "Enviar o arquivo .milacollect"));
+        // Publicar: a pesquisa que a pessoa pode editar (ou a embutida/importada, que vira dela no servidor).
+        if (local.IsEditable || local.Origin != FormOrigin.Downloaded)
+            options.Add(new(publicar, "Publicar no servidor", Icons.Upload,
+                local.ServerId is null ? "Equipe, painel no site e link para responder"
+                : local.PublishedVersion == local.Version ? $"Publicada (versão {local.Version}); envia de novo"
+                : $"Enviar a versão {local.Version} (no servidor: {local.PublishedVersion?.ToString() ?? "outra"})"));
         options.Add(new(exportar, "Exportar respostas", Icons.Table, "Planilha XLSX ou CSV"));
         options.Add(new(transferir, "Transferir para outro aparelho", Icons.SwapDevice, "Respostas, fotos e áudios num arquivo .milabackup"));
         options.Add(new(excluir, "Excluir", Icons.Delete, local.Origin == FormOrigin.Embedded ? "Ocultar do aparelho" : "Apaga a pesquisa e as respostas") { Destructive = true });
@@ -74,10 +81,42 @@ public static class FormActions
                 await TransferAsync(form);
                 return false;
 
+            case publicar:
+                await PublishAsync(page, local, form);
+                return true;
+
             case excluir:
                 return await DeleteAsync(page, local);
         }
         return false;
+    }
+
+    private static async Task PublishAsync(Page page, LocalForm local, FormDefinition form)
+    {
+        if (!AuthService.Instance.IsSignedIn)
+        {
+            await Sheets.AlertAsync("Entre com sua conta", "Para publicar, entre com a sua conta Google (Menu → Entrar).", icon: Icons.Login);
+            return;
+        }
+        var problems = FormValidator.Validate(form);
+        if (problems.Count > 0)
+        {
+            await Sheets.AlertAsync("Pesquisa incompleta", "Corrija antes de publicar:\n\n• " + string.Join("\n• ", problems.Take(5)), icon: Icons.Warning);
+            return;
+        }
+        try
+        {
+            Task<ServerFormsService.PublishResult> Work() => ServerFormsService.PublishAsync(local, form);
+            var result = page is MainPage main ? await main.RunBusyAsync("Publicando…", Work) : await Work();
+            await Sheets.AlertAsync(result.Created ? "Pesquisa publicada" : "Versão publicada",
+                $"\"{local.Title}\" (versão {result.Version}) está no servidor. Código: {result.Code}.\n\n" +
+                "No site (milacollect.ticslook.com → Minhas pesquisas) você vê as respostas, convida a equipe e cria o link para responder pelo navegador.",
+                icon: Icons.Check);
+        }
+        catch (ServerFormsException ex)
+        {
+            await Sheets.AlertAsync("Não foi possível publicar", ex.Message, icon: Icons.Warning);
+        }
     }
 
     private static async Task<bool> DeleteAsync(Page page, LocalForm local)

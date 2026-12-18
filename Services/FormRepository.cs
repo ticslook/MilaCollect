@@ -287,4 +287,59 @@ public class FormRepository
         await DatabaseService.Instance.SaveFormAsync(local);
         Changed?.Invoke(this, EventArgs.Empty);
     }
+
+    // ===================== Servidor =====================
+
+    /// <summary>Guarda o vínculo com a pesquisa do servidor (id, versão publicada e visibilidade). null = mantém.</summary>
+    public async Task SetServerInfoAsync(string id, string? serverId, int? publishedVersion, string? visibility)
+    {
+        await EnsureLoadedAsync();
+        if (!_forms.TryGetValue(id, out var local)) return;
+        if (serverId is not null) local.ServerId = serverId;
+        if (publishedVersion is not null) local.PublishedVersion = publishedVersion;
+        if (visibility is not null) local.Visibility = visibility;
+        await DatabaseService.Instance.SaveFormAsync(local);
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// Grava uma pesquisa baixada do servidor. Já existe no aparelho: atualiza no lugar se a do servidor for mais nova
+    /// (mesmo id; respostas mantidas, cada uma com a sua versão). Nova: Origin = Downloaded; editável só para dono/editor.
+    /// </summary>
+    public async Task<(LocalForm Form, bool Created, bool Updated)> SaveDownloadedAsync(FormDefinition def, string serverId, bool canEdit)
+    {
+        await EnsureLoadedAsync();
+        def.Version = Math.Max(1, def.Version);
+        if (_forms.TryGetValue(def.Id, out var existing))
+        {
+            existing.ServerId = serverId;
+            existing.IsArchived = false;
+            bool updated = def.Version > existing.Version;
+            if (updated)
+            {
+                if (existing.Origin == FormOrigin.Downloaded) existing.IsEditable = canEdit;
+                existing.PublishedVersion = def.Version;
+                await SaveAsync(existing, def);
+            }
+            else
+            {
+                await DatabaseService.Instance.SaveFormAsync(existing);
+                Changed?.Invoke(this, EventArgs.Empty);
+            }
+            return (existing, false, updated);
+        }
+
+        var local = new LocalForm
+        {
+            Id = def.Id,
+            Origin = FormOrigin.Downloaded,
+            IsEditable = canEdit,
+            AuthorName = def.Author,
+            ServerId = serverId,
+            PublishedVersion = def.Version,
+            CreatedAt = DateTime.Now
+        };
+        await SaveAsync(local, def);
+        return (local, true, false);
+    }
 }

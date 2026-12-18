@@ -8,16 +8,23 @@ server/
   MilaCollect.Server.sln
   Dockerfile, .dockerignore        imagem única para o Render (porta pela variável PORT)
   dotnet-tools.json                dotnet-ef (dotnet tool restore)
-  src/MilaCollect.Shared/          modelos do questionário (cópia de Models/FormModels.cs e FormJson.cs do app) e contratos da API
+  src/MilaCollect.Shared/          Forms/ = modelos do questionário e regras da planilha (ExportCore), compilados também pelo app; contratos da API
   src/MilaCollect.Api/             API: login Google, tokens, EF Core + PostgreSQL (Neon), armazenamento B2
     ApiSetup.cs                    AddMilaCollectApi / UseMilaCollectApi / MapMilaCollectApi / MigrateDatabaseAsync
     Auth/                          /mobileauth/Google, /conta/entrar, /api/auth/refresh, /api/auth/logout, /api/me
     Sync/                          /api/sync (respostas do app em lotes), /api/sync/media/confirm, /api/sync/responses
+    Forms/                         FormService (pesquisas, papéis, convites), ResponseService (filtros, exportação XLSX/CSV),
+                                   PublicLinkService (link /r/{slug}: configuração, envio anônimo, fotos), FormEndpoints
     Data/                          AppDbContext, entidades e Migrations
     Storage/MediaStorage.cs        Backblaze B2 (S3) com URLs pré-assinadas
-  src/MilaCollect.Web/             site: página inicial, /privacidade, /termos, /entrar, /baixar, /r/{slug}, /r/{slug}/termo
+  src/MilaCollect.Web/             site: página inicial, /privacidade, /termos, /entrar, /baixar
+    Components/Pages/Pesquisa*.razor   painel (login Google): /pesquisas, /pesquisas/{id} (respostas, filtros, exportar),
+                                   /pesquisas/{id}/respostas/{uid} (fotos, áudios, mapa), /pesquisas/{id}/compartilhar
+                                   (link, QR code, código, visibilidade, equipe, convites); /convite/{codigo}
+    Components/Pages/Responder*.razor  /r/{slug} e /r/{slug}/termo (layout leve PublicoLayout)
+    wwwroot/js/responder.js        desenha o questionário no navegador com as mesmas regras do app (sem bibliotecas)
   tools/gerar-mapa.ps1             gera o mapa do Brasil em pontos (malha do IBGE) e as rotas do topo da página
-  tools/gerar-prints.ps1           prints do site com o Chrome headless (docs/prints)
+  tools/gerar-prints.ps1           prints do site com o Chrome headless (docs/prints; os do painel usaram um servidor local com banco em memória)
   docs/prints/                     capturas 1440 px e 390 px
 ```
 O backup diário do banco fica em `.github/workflows/backup.yml` (raiz do repositório).
@@ -78,6 +85,31 @@ Sem as variáveis do Google ou do JWT, `/mobileauth/Google` responde 503 com men
 | POST | `/api/sync` | Lote (até 50) de respostas de uma pesquisa, idempotente por `ResponseUid`; a mais recente (`updatedAt`) vence. Na 1ª vez leva o `.milacollect` em `definition` (vira a pesquisa da conta; se a mesma pesquisa é de outra conta, cria uma cópia separada). Devolve, por resposta, o status (`criada`/`atualizada`/`igual`/`outra_conta`/`erro`) e URLs pré-assinadas (PUT, 15 min) para a mídia que falta (até 100 MB por arquivo). |
 | POST | `/api/sync/media/confirm` | `{responseUid, fileNames}`: confere no B2 e diz se a mídia da resposta está completa. |
 | GET | `/api/sync/responses?formId=` | Últimas 500 respostas enviadas pela pessoa (conferência). |
+
+## Pesquisas, equipe e link (5.2)
+
+Papéis: **Dono** (tudo, inclusive equipe e link), **Editor** (publica versões, vê/exporta respostas, configura o link),
+**Entrevistador** (baixa a pesquisa e sincroniza nela; vê só as próprias respostas). Quem não é da equipe e sincroniza a
+pesquisa de outra pessoa ganha uma cópia na própria conta (regra da cópia). O `/api/sync` aceita `serverFormId`: a resposta
+entra na pesquisa da equipe indicada.
+
+| Método | Rota | Observação |
+|---|---|---|
+| GET | `/api/forms` | Pesquisas da conta e das equipes (papel, versão, nº de respostas). |
+| GET | `/api/forms/public?busca=` | Públicas, sem login. |
+| POST | `/api/forms/publish` | `{formId, serverFormId?, version, schemaVersion, title, definition}`. Dono/editor; versão menor que a do servidor = 409 `versao_antiga`; a mesma versão substitui o texto. |
+| GET | `/api/forms/{id}`, `/api/forms/code/{codigo}` | Baixar (membro, ou pública pelo código). |
+| GET/POST | `/api/forms/{id}/members`, `/api/forms/{id}/invites` | Equipe; convite com e-mail opcional, vale 7 dias. |
+| DELETE | `/api/forms/{id}/members/{userId}` | Dono remove; qualquer um sai. O último dono não sai. |
+| GET/POST | `/api/invites/{codigo}`, `/api/invites/{codigo}/accept` | Ver e aceitar convite. |
+| POST | `/api/public/{slug}/responses` | Resposta do link, sem login. Limite de 30 envios por 10 min por IP, isca `website`, mínimo de 3 s na página. |
+| POST | `/api/public/{slug}/responses/{uid}/media?name=` | Foto da resposta do link (JPEG/PNG até 15 MB, até 2 h depois). |
+| GET | `/pesquisas/{id}/exportar?formato=xlsx\|csv&valores=codigos&de=&ate=&entrevistador=&origem=` | Planilha no formato do app (+ origem); mídia como link. |
+| GET | `/midia/{uid}/{arquivo}` | Redireciona para o B2 (URL de leitura de 10 min) para quem pode ver a resposta. |
+
+Link: ativar/desativar, encerrar no fim de um dia (horário de Rondônia), limite de respostas e mensagem final.
+No navegador: todos os tipos menos áudio (aviso no lugar), foto por arquivo/câmera (reduzida para 1600 px), GPS opcional,
+termo com "Li e concordo" (leitura completa em `/r/{slug}/termo` quando exigida), rascunho no próprio navegador.
 
 Tabelas (migration `Inicial`): `Users`, `RefreshTokens`, `Forms`, `FormVersions` (o .milacollect completo em jsonb),
 `FormMembers` (Dono/Editor/Entrevistador), `Invites`, `Responses` (**`ResponseUid` único**: reenviar não duplica),
