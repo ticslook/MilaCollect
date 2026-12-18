@@ -15,12 +15,17 @@ server/
     Sync/                          /api/sync (respostas do app em lotes), /api/sync/media/confirm, /api/sync/responses
     Forms/                         FormService (pesquisas, papéis, convites), ResponseService (filtros, exportação XLSX/CSV),
                                    PublicLinkService (link /r/{slug}: configuração, envio anônimo, fotos), FormEndpoints
+    Dashboard/                     painel em tempo real: DashboardBuilder (contas por tipo de pergunta, em memória),
+                                   DashboardService (só dono e editor), DashboardNotifier (avisa o painel aberto quando
+                                   /api/sync ou o link público recebem respostas; vale para uma instância só)
     Data/                          AppDbContext, entidades e Migrations
     Storage/MediaStorage.cs        Backblaze B2 (S3) com URLs pré-assinadas
   src/MilaCollect.Web/             site: página inicial, /privacidade, /termos, /entrar, /baixar
     Components/Pages/Pesquisa*.razor   painel (login Google): /pesquisas, /pesquisas/{id} (respostas, filtros, exportar),
                                    /pesquisas/{id}/respostas/{uid} (fotos, áudios, mapa), /pesquisas/{id}/compartilhar
                                    (link, QR code, código, visibilidade, equipe, convites); /convite/{codigo}
+    Components/Painel/PesquisaPainel   /pesquisas/{id}/painel: gráficos em SVG/CSS que se atualizam sozinhos (Blazor
+                                   interativo, como o editor; recarrega 2 s depois do aviso, sem consultar o banco em intervalos)
     Components/Pages/Responder*.razor  /r/{slug} e /r/{slug}/termo (layout leve PublicoLayout)
     wwwroot/js/responder.js        desenha o questionário no navegador com as mesmas regras do app (sem bibliotecas)
   tools/gerar-mapa.ps1             gera o mapa do Brasil em pontos (malha do IBGE) e as rotas do topo da página

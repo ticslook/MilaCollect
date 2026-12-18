@@ -1,0 +1,44 @@
+@* Pontos do GPS sobre o mapa do Brasil em pontos (o mesmo da página inicial), aproximado na área dos pontos. *@
+@using System.Globalization
+@using MilaCollect.Api.Dashboard
+<div class="mapa-pontos">
+    <svg viewBox="@ViewBox" preserveAspectRatio="xMidYMid meet" role="img" aria-label="@($"Mapa com {Pontos.Count} pontos de GPS")">
+        <rect x="-2000" y="-2000" width="5000" height="5000" fill="#0B2B26" />
+        <image href="img/mapa-brasil.svg" x="0" y="0" width="@W" height="@H" />
+        @foreach (var p in Pontos)
+        {
+            <circle cx="@F(X(p.Longitude))" cy="@F(Y(p.Latitude))" r="@F(Raio * 2.4)" class="mp-halo" />
+            <circle cx="@F(X(p.Longitude))" cy="@F(Y(p.Latitude))" r="@F(Raio)" class="mp-ponto" />
+        }
+    </svg>
+    @if (Pontos.Count == 0) { <p class="mapa-vazio">Nenhuma coordenada ainda.</p> }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<DashboardPoint> Pontos { get; set; } = [];
+
+    // Mesma projeção do img/mapa-brasil.svg (server\tools\gerar-mapa.ps1).
+    private const double Lon0 = -74.2, Lat0 = 5.5, K = 20.0, W = 770, H = 792;
+    private static readonly double Cx = Math.Cos(15 * Math.PI / 180);
+    private static double X(double lon) => (lon - Lon0) * K * Cx;
+    private static double Y(double lat) => (Lat0 - lat) * K;
+    private static string F(double v) => v.ToString("0.#", CultureInfo.InvariantCulture);
+
+    private double tamanho = W;
+    private string ViewBox = $"0 0 {W} {H}";
+
+    /// <summary>Área dos pontos com margem (no mínimo ~12° de lado), ou o Brasil inteiro.</summary>
+    protected override void OnParametersSet()
+    {
+        if (Pontos.Count == 0) { tamanho = W; ViewBox = $"0 0 {F(W)} {F(H)}"; return; }
+        double x0 = Pontos.Min(p => X(p.Longitude)), x1 = Pontos.Max(p => X(p.Longitude));
+        double y0 = Pontos.Min(p => Y(p.Latitude)), y1 = Pontos.Max(p => Y(p.Latitude));
+        // No mínimo ~12° de lado: mais perto que isso os pontos do mapa ficam grandes demais e ele deixa de parecer um mapa.
+        double lado = Math.Max(Math.Max(x1 - x0, y1 - y0) * 1.4, 240);
+        double cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+        tamanho = lado;
+        ViewBox = $"{F(cx - lado / 2)} {F(cy - lado * 0.3125)} {F(lado)} {F(lado * 0.625)}";
+    }
+
+    private double Raio => Math.Max(1.2, tamanho / 150);
+}

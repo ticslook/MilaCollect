@@ -18,7 +18,7 @@
     <script src="@Assets["js/site.js"]" defer></script>
     @if (Interativo)
     {
-        @* Só o editor é interativo: o blazor.web.js não carrega nas outras páginas (continuam leves). *@
+        @* Só o editor e o painel são interativos: o blazor.web.js não carrega nas outras páginas (continuam leves). *@
         <script src="@Assets["js/editor.js"]"></script>
         <script src="_framework/blazor.web.js"></script>
     }
@@ -29,6 +29,8 @@
 @code {
     [CascadingParameter] private HttpContext? Http { get; set; }
 
+    /// <summary>Páginas interativas (Blazor Server): o editor e o painel em tempo real.</summary>
     private bool Interativo => Http?.Request.Path.Value is { } p
-        && p.StartsWith("/pesquisas/", StringComparison.OrdinalIgnoreCase) && p.EndsWith("/editar", StringComparison.OrdinalIgnoreCase);
+        && p.StartsWith("/pesquisas/", StringComparison.OrdinalIgnoreCase)
+        && (p.EndsWith("/editar", StringComparison.OrdinalIgnoreCase) || p.EndsWith("/painel", StringComparison.OrdinalIgnoreCase));
 }

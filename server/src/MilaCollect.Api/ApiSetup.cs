@@ -68,6 +68,8 @@ public static class ApiSetup
         services.AddScoped<FormEditorService>();
         services.AddScoped<ResponseService>();
         services.AddScoped<PublicLinkService>();
+        services.AddSingleton<Dashboard.DashboardNotifier>();
+        services.AddScoped<Dashboard.DashboardService>();
 
         // Enums como texto no JSON ("Owner", "Public"): mais legível para o app e para quem depura.
         services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));

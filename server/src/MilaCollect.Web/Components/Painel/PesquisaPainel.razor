@@ -1,0 +1,202 @@
+@page "/pesquisas/{Id:guid}/painel"
+@attribute [Authorize]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@using MilaCollect.Api.Dashboard
+
+<PageTitle>@(view is null ? "Painel" : $"Painel: {view.Form.Title}") · MilaCollect</PageTitle>
+<HeadContent><meta name="robots" content="noindex" /></HeadContent>
+
+<div class="pagina painel painel-ao-vivo">
+    <div class="container">
+        @if (problema is not null)
+        {
+            <section class="aviso"><h1>Painel indisponível</h1><p>@problema</p>
+                <div class="acoes"><a class="btn btn-principal" href="@(Id == Guid.Empty ? "/pesquisas" : $"/pesquisas/{Id}")">Voltar</a></div></section>
+        }
+        else if (view is null)
+        {
+            <section class="aviso aviso-p"><p>Carregando o painel…</p></section>
+        }
+        else
+        {
+            var d = view.Data;
+            <Cabecalho Id="Id" Titulo="@view.Form.Title" Papel="view.Role" Versao="view.Form.CurrentVersion" Codigo="@view.Form.Code" Aba="painel" />
+
+            <div class="pv-barra">
+                <span class="pv-vivo @(atualizando ? "atualizando" : null)" role="status" aria-live="polite">
+                    <span class="pv-pulso" aria-hidden="true"></span>
+                    @(atualizando ? "Atualizando…" : $"Ao vivo · atualizado às {Hora(view.LoadedAtUtc)}")
+                </span>
+                <span class="suave pv-dica">Novas respostas do app e do link aparecem sozinhas.</span>
+            </div>
+
+            <div class="filtros pv-filtros" aria-label="Filtros">
+                <label class="campo"><span>De</span><input type="date" @bind="de" @bind:after="FiltrarAsync" /></label>
+                <label class="campo"><span>Até</span><input type="date" @bind="ate" @bind:after="FiltrarAsync" /></label>
+                <label class="campo"><span>Aparelho</span>
+                    <select @bind="aparelho" @bind:after="FiltrarAsync">
+                        <option value="">Todos</option>
+                        @foreach (var a in d.Devices) { <option value="@a">@a</option> }
+                    </select>
+                </label>
+                <label class="campo"><span>Versão</span>
+                    <select @bind="versao" @bind:after="FiltrarAsync">
+                        <option value="">Todas</option>
+                        @foreach (var v in d.Versions) { <option value="@v">Versão @v</option> }
+                    </select>
+                </label>
+                @if (Filtrando) { <div class="filtros-botoes"><button type="button" class="btn btn-suave btn-p" @onclick="LimparAsync">Limpar</button></div> }
+            </div>
+
+            <section class="pv-kpis" aria-label="Resumo">
+                <div class="pv-kpi"><span>Respostas</span><strong>@Fmt.Inteiro(d.Total)</strong></div>
+                <div class="pv-kpi"><span>Hoje</span><strong>@Fmt.Inteiro(d.Today)</strong></div>
+                <div class="pv-kpi"><span>Aparelhos</span><strong>@Fmt.Inteiro(d.ByDevice.Count)</strong></div>
+                <div class="pv-kpi"><span>Recusas do termo</span><strong>@Fmt.Inteiro(d.Refused)</strong></div>
+            </section>
+
+            @if (d.Total == 0)
+            {
+                <section class="aviso aviso-p">
+                    <span class="cartao-icone"><Icone Nome="sync" /></span>
+                    <p>@(Filtrando ? "Nenhuma resposta com esses filtros." : "Nenhuma resposta ainda. Assim que o app sincronizar ou alguém responder pelo link, os gráficos aparecem aqui.")</p>
+                </section>
+            }
+            else
+            {
+                <section class="pv-grade pv-topo">
+                    <article class="pv-cartao pv-largo">
+                        <header><h2>Respostas por @(d.PerDayIsMonthly ? "mês" : "dia")</h2></header>
+                        <GraficoColunas Barras="d.PerDay" Descricao="Respostas por dia" />
+                    </article>
+                    <article class="pv-cartao">
+                        <header><h2>Por aparelho</h2></header>
+                        <GraficoBarras Barras="d.ByDevice" />
+                    </article>
+                    <article class="pv-cartao">
+                        <header><h2>Por entrevistador</h2></header>
+                        <GraficoBarras Barras="d.ByInterviewer" />
+                    </article>
+                    @if (d.InterviewLocations is { } loc)
+                    {
+                        <article class="pv-cartao pv-largo">
+                            <header><h2>Local das entrevistas</h2><p class="suave">@Fmt.Respondidas(loc.Answered, loc.Shown) com localização</p></header>
+                            <MapaPontos Pontos="loc.Points" />
+                        </article>
+                    }
+                </section>
+
+                @foreach (var bloco in d.Blocks)
+                {
+                    <h2 class="pv-bloco">@(string.IsNullOrWhiteSpace(bloco.Title) ? "Perguntas" : bloco.Title)</h2>
+                    <section class="pv-grade">
+                        @foreach (var c in bloco.Cards)
+                        {
+                            <article class="pv-cartao @(Largo(c) ? "pv-largo" : null)">
+                                <header>
+                                    <h3>@c.Title</h3>
+                                    <p class="suave">
+                                        <span class="chip chip-claro">@Question.TypeLabel(c.Question.Type)</span>
+                                        @Fmt.Respondidas(c.Answered, c.Shown)
+                                        @if (c.Kind == DashboardCardKind.Multi) { <span>(% sobre quem respondeu; pode marcar várias)</span> }
+                                    </p>
+                                </header>
+                                @if (c.Answered == 0)
+                                {
+                                    <p class="pv-vazio">Sem respostas@(Filtrando ? " com esses filtros" : "").</p>
+                                }
+                                else
+                                {
+                                    @switch (c.Kind)
+                                    {
+                                        case DashboardCardKind.Choice:
+                                        case DashboardCardKind.Multi:
+                                            <GraficoBarras Barras="c.Bars" Resto="c.Remaining" />
+                                            @if (c.OtherCount > 0)
+                                            {
+                                                <div class="pv-outros">
+                                                    <p><strong>@c.Question.EffectiveOtherLabel:</strong> @Fmt.Inteiro(c.OtherCount) @(c.OtherCount == 1 ? "texto" : "textos")@(c.OtherCount > c.OtherTexts.Count ? $" (os {c.OtherTexts.Count} mais recentes)" : "")</p>
+                                                    <ul>@foreach (var t in c.OtherTexts) { <li>@t.Text</li> }</ul>
+                                                </div>
+                                            }
+                                            break;
+                                        case DashboardCardKind.Numeric:
+                                            <dl class="pv-estat">
+                                                <div><dt>Média</dt><dd>@Fmt.Num(c.Mean)</dd></div>
+                                                <div><dt>Mediana</dt><dd>@Fmt.Num(c.Median)</dd></div>
+                                                <div><dt>Mínimo</dt><dd>@Fmt.Num(c.Min)</dd></div>
+                                                <div><dt>Máximo</dt><dd>@Fmt.Num(c.Max)</dd></div>
+                                            </dl>
+                                            @if (c.Unit is not null) { <p class="suave pv-unidade">Em @c.Unit</p> }
+                                            <GraficoColunas Barras="c.Bars" Descricao="@($"Distribuição de {c.Question.Text}")" />
+                                            @if (c.Question.Type == QuestionType.Likert)
+                                            {
+                                                <p class="pv-legenda suave"><span>@c.Bars.FirstOrDefault()?.Label = @c.Question.EffectiveLikertMinLabel</span><span>@c.Bars.LastOrDefault()?.Label = @c.Question.EffectiveLikertMaxLabel</span></p>
+                                            }
+                                            break;
+                                        case DashboardCardKind.Timeline:
+                                            <GraficoColunas Barras="c.Bars" Descricao="@($"Respostas de {c.Question.Text} ao longo do tempo")" />
+                                            break;
+                                        case DashboardCardKind.Text:
+                                            <ul class="pv-textos">
+                                                @foreach (var t in c.Latest) { <li><span>@t.Text</span><time class="suave">@t.At.ToString("dd/MM HH:mm")</time></li> }
+                                            </ul>
+                                            @if (c.Answered > c.Latest.Count) { <p class="suave pv-mais">Mostrando as @c.Latest.Count mais recentes. Todas estão na aba Respostas e na exportação.</p> }
+                                            break;
+                                        case DashboardCardKind.Grid:
+                                            <div class="tabela-rolagem pv-grade-tabela">
+                                                <table class="tabela">
+                                                    <thead><tr><th></th>@foreach (var col in c.Columns) { <th>@col</th> }</tr></thead>
+                                                    <tbody>
+                                                        @foreach (var linha in c.GridRows)
+                                                        {
+                                                            <tr><th scope="row">@linha.Label <span class="suave">(@linha.Answered)</span></th>
+                                                                @foreach (var cel in linha.Cells)
+                                                                {
+                                                                    <td class="pv-calor @(cel.Percent >= 55 ? "escuro" : null)" style="--p:@Fmt.Css(cel.Percent / 100)" title="@($"{cel.Count} · {Fmt.Pct(cel.Percent)}")"><strong>@cel.Count</strong> <span>@Fmt.Pct(cel.Percent)</span></td>
+                                                                }
+                                                            </tr>
+                                                        }
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                            break;
+                                        case DashboardCardKind.Location:
+                                            <MapaPontos Pontos="c.Points" />
+                                            break;
+                                        case DashboardCardKind.Photo:
+                                            <p class="pv-midia-total"><strong>@Fmt.Inteiro(c.MediaTotal)</strong> @(c.MediaTotal == 1 ? "foto" : "fotos")</p>
+                                            @if (c.Media.Count > 0)
+                                            {
+                                                <div class="pv-fotos">
+                                                    @foreach (var m in c.Media)
+                                                    {
+                                                        <a href="/pesquisas/@Id/respostas/@m.Uid" title="@($"Ver a resposta de {m.At:dd/MM HH:mm}")">
+                                                            <img src="@MidiaUrl(m)" alt="@($"Foto de {m.At:dd/MM HH:mm}")" loading="lazy" />
+                                                        </a>
+                                                    }
+                                                </div>
+                                            }
+                                            else { <p class="suave">As fotos aparecem aqui quando terminarem de ser enviadas.</p> }
+                                            break;
+                                        case DashboardCardKind.Audio:
+                                            <p class="pv-midia-total"><strong>@Fmt.Duracao(c.MediaTotal)</strong> de áudio ao todo</p>
+                                            @foreach (var m in c.Media)
+                                            {
+                                                <div class="pv-audio">
+                                                    <audio controls preload="none" src="@MidiaUrl(m)"></audio>
+                                                    <span class="suave">@m.At.ToString("dd/MM HH:mm") · @Fmt.Duracao(m.Seconds)</span>
+                                                </div>
+                                            }
+                                            @if (c.Media.Count == 0) { <p class="suave">Os áudios aparecem aqui quando terminarem de ser enviados.</p> }
+                                            break;
+                                    }
+                                }
+                            </article>
+                        }
+                    </section>
+                }
+            }
+        }
+    </div>
+</div>

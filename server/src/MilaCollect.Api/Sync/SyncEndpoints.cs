@@ -34,7 +34,8 @@ public static class SyncEndpoints
     // ===================== POST /api/sync =====================
 
     private static async Task<IResult> SyncAsync(SyncRequest body, ClaimsPrincipal principal, FormService forms,
-        IMediaStorage storage, ILoggerFactory logs, IOptions<LimitsOptions> limitOptions, CancellationToken ct)
+        IMediaStorage storage, ILoggerFactory logs, IOptions<LimitsOptions> limitOptions, Dashboard.DashboardNotifier notifier,
+        CancellationToken ct)
     {
         var limits = limitOptions.Value;
         var db = forms.Db;
@@ -200,6 +201,7 @@ public static class SyncEndpoints
         }
 
         await db.SaveChangesAsync(ct);
+        notifier.Notify(form.Id); // painéis abertos recalculam
 
         // URLs de envio para o que ainda não subiu.
         var needsStorage = pendingUploads.Any(p => p.Entity.Media.Any(m => m.UploadedAt is null));
@@ -229,7 +231,7 @@ public static class SyncEndpoints
     // ===================== POST /api/sync/media/confirm =====================
 
     private static async Task<IResult> ConfirmMediaAsync(MediaConfirmRequest body, ClaimsPrincipal principal, AppDbContext db,
-        IMediaStorage storage, CancellationToken ct)
+        IMediaStorage storage, Dashboard.DashboardNotifier notifier, CancellationToken ct)
     {
         var me = await AuthEndpoints.FindUserAsync(principal, db, ct);
         if (me is null) return Results.Unauthorized();
@@ -261,6 +263,7 @@ public static class SyncEndpoints
             m.UploadedAt = DateTime.UtcNow;
         }
         await db.SaveChangesAsync(ct);
+        if (toCheck.Any(m => m.UploadedAt is not null)) notifier.Notify(response.FormId); // miniaturas novas no painel
         if (rejected.Count > 0)
         {
             try { await storage.DeleteAsync(rejected, ct); } catch { /* fica como pendente; o app tenta enviar de novo */ }

@@ -20,7 +20,7 @@ public sealed record LinkSettings(bool IsOpen, DateOnly? ClosesOn, int? MaxRespo
 /// Responder por link (/r/{slug}): configuração pelo dono/editor e recebimento das respostas anônimas, com as
 /// mesmas regras de visibilidade e validação do app (FormDefinition do projeto Shared).
 /// </summary>
-public sealed class PublicLinkService(FormService forms, IMediaStorage storage)
+public sealed class PublicLinkService(FormService forms, IMediaStorage storage, Dashboard.DashboardNotifier? notifier = null)
 {
     public const long MaxPhotoBytes = 15L * 1024 * 1024;
     /// <summary>Corpo máximo do envio das respostas (JSON). Uma entrevista normal tem poucos KB.</summary>
@@ -148,6 +148,7 @@ public sealed class PublicLinkService(FormService forms, IMediaStorage storage)
             pending.Add(name);
         }
         await Db.SaveChangesAsync(ct);
+        notifier?.Notify(view.Form.Id); // painéis abertos recalculam
         return new PublicSubmitResult(response.ResponseUid, pending, view.Link.FinalMessage);
     }
 
@@ -184,6 +185,7 @@ public sealed class PublicLinkService(FormService forms, IMediaStorage storage)
         media.SizeBytes = content.Length;
         media.ContentType = contentType;
         await Db.SaveChangesAsync(ct);
+        if (media.Response is not null) notifier?.Notify(media.Response.FormId);
     }
 
     /// <summary>Assinatura do arquivo (primeiros bytes) confere com o tipo declarado?</summary>

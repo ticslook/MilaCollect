@@ -65,6 +65,7 @@
                         </p>
                         <div class="acoes-p">
                             @if (item.Published) { <a class="btn btn-principal btn-p" href="/pesquisas/@f.Id">Respostas</a> }
+                            @if (item.Published && FormService.CanSeeAll(f.Role)) { <a class="btn btn-suave btn-p" href="/pesquisas/@f.Id/painel">Painel</a> }
                             @if (pode) { <a class="btn @(item.Published ? "btn-suave" : "btn-principal") btn-p" href="/pesquisas/@f.Id/editar">Editar</a> }
                             @if (pode && item.Published) { <a class="btn btn-suave btn-p" href="/pesquisas/@f.Id/compartilhar">Compartilhar</a> }
                             @if (pode)

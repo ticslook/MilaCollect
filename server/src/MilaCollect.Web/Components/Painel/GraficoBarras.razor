@@ -1,0 +1,29 @@
+@* Barras horizontais (rótulo, barra, contagem e %). Sem JS: larguras em CSS. *@
+@using MilaCollect.Api.Dashboard
+<ul class="gb" role="list">
+    @foreach (var b in Barras)
+    {
+        var largura = Max <= 0 ? 0 : 100.0 * b.Count / Max;
+        <li class="gb-linha @(b.Count == 0 ? "zero" : null)">
+            <span class="gb-rotulo" title="@b.Label">@b.Label</span>
+            <span class="gb-trilho" aria-hidden="true"><span class="gb-barra" style="width:@Fmt.Css(largura)%"></span></span>
+            <span class="gb-num"><strong>@b.Count</strong>@if (MostrarPct) { <span class="suave"> · @Fmt.Pct(b.Percent)</span> }</span>
+        </li>
+    }
+    @if (Resto is not null)
+    {
+        <li class="gb-linha gb-resto">
+            <span class="gb-rotulo">@Resto.Label</span>
+            <span class="gb-trilho" aria-hidden="true"><span class="gb-barra" style="width:@Fmt.Css(Max <= 0 ? 0 : Math.Min(100, 100.0 * Resto.Count / Max))%"></span></span>
+            <span class="gb-num"><strong>@Resto.Count</strong>@if (MostrarPct) { <span class="suave"> · @Fmt.Pct(Resto.Percent)</span> }</span>
+        </li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<DashboardBar> Barras { get; set; } = [];
+    [Parameter] public DashboardBar? Resto { get; set; }
+    [Parameter] public bool MostrarPct { get; set; } = true;
+
+    private int Max => Barras.Count == 0 ? 0 : Barras.Max(b => b.Count);
+}

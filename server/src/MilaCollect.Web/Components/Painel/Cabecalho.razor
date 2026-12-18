@@ -9,6 +9,10 @@
     </div>
     <nav class="abas" aria-label="Seções da pesquisa">
         <a class="@(Aba == "respostas" ? "ativa" : null)" href="/pesquisas/@Id">Respostas</a>
+        @if (FormService.CanSeeAll(Papel))
+        {
+            <a class="@(Aba == "painel" ? "ativa" : null)" href="/pesquisas/@Id/painel">Painel</a>
+        }
         @if (FormService.CanEdit(Papel))
         {
             <a href="/pesquisas/@Id/editar">Editar questionário</a>
