@@ -18,6 +18,12 @@ builder.Services.AddResponseCompression(o =>
 
 var app = builder.Build();
 
+// Páginas de erro do site só fora da API (a API responde JSON). Precisa vir ANTES do UseRouting:
+// a reexecução em /not-found refaz o roteamento; depois dele o 404 saía com corpo vazio.
+app.UseWhen(ctx => !ctx.Request.Path.StartsWithSegments("/api"),
+    branch => branch.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true));
+app.UseRouting();
+
 app.UseMilaCollectApi();
 app.UseResponseCompression();
 
@@ -41,10 +47,6 @@ app.Use(async (ctx, next) =>
         : "camera=(), microphone=(), geolocation=()";
     await next();
 });
-
-// Páginas de erro do site só fora da API (a API responde JSON).
-app.UseWhen(ctx => !ctx.Request.Path.StartsWithSegments("/api"),
-    branch => branch.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true));
 
 app.UseAntiforgery();
 
