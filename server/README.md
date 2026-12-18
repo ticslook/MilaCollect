@@ -12,6 +12,7 @@ server/
   src/MilaCollect.Api/             API: login Google, tokens, EF Core + PostgreSQL (Neon), armazenamento B2
     ApiSetup.cs                    AddMilaCollectApi / UseMilaCollectApi / MapMilaCollectApi / MigrateDatabaseAsync
     Auth/                          /mobileauth/Google, /conta/entrar, /api/auth/refresh, /api/auth/logout, /api/me
+    Sync/                          /api/sync (respostas do app em lotes), /api/sync/media/confirm, /api/sync/responses
     Data/                          AppDbContext, entidades e Migrations
     Storage/MediaStorage.cs        Backblaze B2 (S3) com URLs pré-assinadas
   src/MilaCollect.Web/             site: página inicial, /privacidade, /termos, /entrar, /baixar, /r/{slug}, /r/{slug}/termo
@@ -74,6 +75,9 @@ Sem as variáveis do Google ou do JWT, `/mobileauth/Google` responde 503 com men
 | POST | `/api/auth/refresh`, `/api/auth/logout` | Tokens do app. |
 | GET | `/api/me` | Perfil (JWT ou cookie). |
 | DELETE | `/api/me` | Exclui a conta, as pesquisas próprias, as respostas e a mídia no B2 (LGPD). |
+| POST | `/api/sync` | Lote (até 50) de respostas de uma pesquisa, idempotente por `ResponseUid`; a mais recente (`updatedAt`) vence. Na 1ª vez leva o `.milacollect` em `definition` (vira a pesquisa da conta; se a mesma pesquisa é de outra conta, cria uma cópia separada). Devolve, por resposta, o status (`criada`/`atualizada`/`igual`/`outra_conta`/`erro`) e URLs pré-assinadas (PUT, 15 min) para a mídia que falta (até 100 MB por arquivo). |
+| POST | `/api/sync/media/confirm` | `{responseUid, fileNames}`: confere no B2 e diz se a mídia da resposta está completa. |
+| GET | `/api/sync/responses?formId=` | Últimas 500 respostas enviadas pela pessoa (conferência). |
 
 Tabelas (migration `Inicial`): `Users`, `RefreshTokens`, `Forms`, `FormVersions` (o .milacollect completo em jsonb),
 `FormMembers` (Dono/Editor/Entrevistador), `Invites`, `Responses` (**`ResponseUid` único**: reenviar não duplica),

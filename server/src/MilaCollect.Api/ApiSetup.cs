@@ -11,6 +11,7 @@ using Microsoft.IdentityModel.Tokens;
 using MilaCollect.Api.Auth;
 using MilaCollect.Api.Data;
 using MilaCollect.Api.Storage;
+using MilaCollect.Api.Sync;
 using MilaCollect.Shared;
 
 namespace MilaCollect.Api;
@@ -137,6 +138,7 @@ public static class ApiSetup
         app.MapGet("/api/health", () => Results.Ok(new HealthResponse("ok", "MilaCollect", Version, DateTime.UtcNow)));
 
         app.MapAuthEndpoints();
+        app.MapSyncEndpoints();
 
         // Qualquer outra rota /api inexistente responde 404 em JSON (e não a página do site).
         app.Map("/api/{**resto}", () => Results.Json(new ApiError("nao_encontrado", "Rota da API não encontrada."),

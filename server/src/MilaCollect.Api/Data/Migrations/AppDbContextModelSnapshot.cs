@@ -89,7 +89,8 @@ namespace MilaCollect.Api.Data.Migrations
 
                     b.HasIndex("Visibility");
 
-                    b.HasIndex("OwnerId", "ClientFormId");
+                    b.HasIndex("OwnerId", "ClientFormId")
+                        .IsUnique();
 
                     b.ToTable("Forms");
                 });
