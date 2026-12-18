@@ -34,7 +34,7 @@ dotnet user-secrets --project src\MilaCollect.Web set "ConnectionStrings:Default
 | Variável | Obrigatória | Para quê |
 |---|---|---|
 | `ConnectionStrings__Default` | para login e dados | Banco Neon. Aceita `postgresql://usuario:senha@host/banco?sslmode=require` ou o formato `Host=...;Username=...`. O SSL é sempre exigido. Sem ela, o site e o `/api/health` funcionam; o login não. |
-| `Jwt__SigningKey` | para o login do app | Chave HS256 dos access tokens, **mínimo 32 caracteres** aleatórios (ex.: `[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))`). Trocar a chave desconecta os apps (eles renovam pelo refresh token). |
+| `Jwt__SigningKey` | para o login do app | Chave HS256 dos access tokens, **mínimo 32 caracteres** aleatórios (no Render, botão "Generate"; no Windows PowerShell 5.1: `$b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)`). Trocar a chave desconecta os apps (eles renovam pelo refresh token). |
 | `Authentication__Google__ClientId` | para o login | OAuth do Google (Console do Google Cloud → Credenciais → ID do cliente OAuth, tipo "Aplicativo da Web"). |
 | `Authentication__Google__ClientSecret` | para o login | Segredo do mesmo cliente OAuth. |
 | `B2__KeyId` | para fotos/áudios | Application Key do Backblaze com acesso só ao bucket `milacollect`. |
