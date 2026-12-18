@@ -58,9 +58,10 @@ public sealed class FormService(AppDbContext db)
 
     // ===================== Listas =====================
 
-    public async Task<List<FormSummary>> ListForUserAsync(Guid userId, CancellationToken ct = default)
+    /// <param name="publishedOnly">Só as que já têm versão (o app não baixa rascunho do editor do site).</param>
+    public async Task<List<FormSummary>> ListForUserAsync(Guid userId, CancellationToken ct = default, bool publishedOnly = false)
     {
-        var rows = await db.FormMembers.Where(m => m.UserId == userId)
+        var rows = await db.FormMembers.Where(m => m.UserId == userId && (!publishedOnly || db.FormVersions.Any(v => v.FormId == m.FormId)))
             .Select(m => new
             {
                 m.Form!.Id, m.Form.ClientFormId, m.Form.Title, m.Form.Description, m.Role, m.Form.CurrentVersion, m.Form.Code,

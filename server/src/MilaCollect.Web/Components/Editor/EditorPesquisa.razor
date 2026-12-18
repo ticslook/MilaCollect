@@ -1,0 +1,465 @@
+@page "/pesquisas/{Id:guid}/editar"
+@attribute [Authorize]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+<PageTitle>@(def is null ? "Editor" : $"Editar: {Short(def.Title, 50)}") · MilaCollect</PageTitle>
+<HeadContent><meta name="robots" content="noindex" /></HeadContent>
+
+<div class="pagina painel editor">
+    <div class="container estreito">
+        @if (loadError is not null)
+        {
+            <section class="aviso"><h1>Não dá para editar</h1><p>@loadError</p><div class="acoes"><a class="btn btn-principal" href="/pesquisas">Minhas pesquisas</a></div></section>
+        }
+        else if (def is null || meta is null)
+        {
+            <section class="aviso aviso-p"><p>Carregando o editor…</p></section>
+        }
+        else
+        {
+            var numbers = def.QuestionNumbers();
+
+            <div class="painel-cabeca">
+                <a class="voltar" href="/pesquisas/@Id">← @(meta.Published ? "Respostas da pesquisa" : "Minhas pesquisas")</a>
+                <div class="chips-linha">
+                    <span class="chip">@FormService.RoleLabel(meta.Role)</span>
+                    @if (meta.Published) { <span class="chip chip-claro">Publicada: versão @PublishedVersion</span> }
+                    else { <span class="chip chip-alerta">Ainda não publicada</span> }
+                    <span class="chip chip-claro">Código @meta.Code</span>
+                </div>
+            </div>
+
+            @* ---------- Barra fixa: estado e ações ---------- *@
+            <div class="ed-barra" role="toolbar" aria-label="Ações do editor">
+                <span class="ed-estado @(saveError is not null ? "erro" : dirty ? "pendente" : "")" role="status">@SavedLabel</span>
+                <div class="acoes-p">
+                    <button type="button" class="btn btn-suave btn-p" @onclick="ToggleAllBlocks">@(collapsed.Count == def.Blocks.Count ? "Expandir todos" : "Recolher todos")</button>
+                    <button type="button" class="btn btn-suave btn-p" @onclick="DownloadAsync" title="Baixar o arquivo .milacollect (importa no app)">Baixar .milacollect</button>
+                    @if (meta.Published && meta.HasDraft)
+                    {
+                        <button type="button" class="btn btn-suave btn-p" @onclick="DiscardDraftAsync">Descartar rascunho</button>
+                    }
+                    <button type="button" class="btn btn-suave btn-p" disabled="@(!dirty || saving)" @onclick="SaveNowAsync">Salvar rascunho</button>
+                    <button type="button" class="btn btn-principal btn-p" disabled="@(meta.Published && !meta.HasDraft && !dirty)" title="@(meta.Published && !meta.HasDraft && !dirty ? "Nada mudou desde a versão publicada" : null)" @onclick="OpenPublishAsync">@(meta.Published ? $"Publicar versão {NextVersion}" : "Publicar")</button>
+                </div>
+            </div>
+
+            @* ---------- Pesquisa ---------- *@
+            <section class="cartao-p ed-capa">
+                <label class="campo"><span>Título da pesquisa</span>
+                    <input class="ed-titulo" maxlength="300" @bind="def.Title" @bind:event="oninput" @bind:after="Changed" placeholder="Ex.: Rastreabilidade do Cacau" /></label>
+                <label class="campo"><span>Descrição (aparece antes de começar)</span>
+                    <textarea rows="3" maxlength="2000" @bind="def.Description" @bind:event="oninput" @bind:after="Changed"
+                              placeholder="Objetivo, quem aplica, tempo estimado… Aceita **negrito** e *itálico*."></textarea></label>
+                <details class="ed-opcoes">
+                    <summary>Configurações da pesquisa</summary>
+                    <div class="form-coluna">
+                        <label class="check"><input type="checkbox" @bind="def.ShowNumbers" @bind:after="Changed" /> Numerar as perguntas automaticamente (1., 2., …; subitens não contam)</label>
+                        <label class="check"><input type="checkbox" @bind="def.RecordLocation" @bind:after="Changed" /> Registrar a localização (GPS) da entrevista no app</label>
+                        <label class="check"><input type="checkbox" @bind="def.RecordInterviewAudio" @bind:after="Changed" /> Gravar o áudio da entrevista inteira no app</label>
+                        @if (def.RecordInterviewAudio)
+                        {
+                            <label class="campo ed-curto"><span>Duração máxima da gravação (minutos)</span>
+                                <input type="number" min="5" max="600" @bind="def.InterviewAudioMaxMinutes" @bind:after="Changed" placeholder="60" /></label>
+                            <p class="ed-dica">Informe no termo de consentimento que a entrevista será gravada. A gravação só começa depois do aceite.</p>
+                        }
+                    </div>
+                </details>
+            </section>
+
+            @* ---------- Blocos ---------- *@
+            @for (int bi = 0; bi < def.Blocks.Count; bi++)
+            {
+                var block = def.Blocks[bi];
+                var isCollapsed = collapsed.Contains(block);
+                <section class="ed-bloco" @key="block">
+                    <header class="ed-bloco-cabeca">
+                        <button type="button" class="ed-seta @(isCollapsed ? "" : "aberta")" @onclick="() => ToggleBlock(block)"
+                                aria-expanded="@(!isCollapsed)" aria-label="@(isCollapsed ? "Expandir" : "Recolher") o bloco">›</button>
+                        <span class="ed-bloco-num">Bloco @(bi + 1) de @def.Blocks.Count</span>
+                        <input class="ed-bloco-titulo" maxlength="200" @bind="block.Title" @bind:event="oninput" @bind:after="Changed" placeholder="Título do bloco" aria-label="Título do bloco" />
+                        <span class="ed-bloco-qtd">@block.Questions.Count @(block.Questions.Count == 1 ? "pergunta" : "perguntas")</span>
+                        <span class="ed-icones">
+                            <button type="button" title="Subir o bloco" disabled="@(bi == 0)" @onclick="() => MoveBlock(block, -1)">↑</button>
+                            <button type="button" title="Descer o bloco" disabled="@(bi == def.Blocks.Count - 1)" @onclick="() => MoveBlock(block, 1)">↓</button>
+                            <button type="button" title="Excluir o bloco" class="perigo" @onclick="() => DeleteBlockAsync(block)">✕</button>
+                        </span>
+                    </header>
+
+                    @if (!isCollapsed)
+                    {
+                        <div class="ed-perguntas">
+                            @foreach (var q in block.Questions)
+                            {
+                                var aberto = active == q;
+                                <article class="ed-q @(aberto ? "ativa" : "") @(q.IsFollowUp ? "subitem" : "")" @key="q">
+                                    <div class="ed-q-resumo" @onclick="() => Activate(q)" role="button" tabindex="0" aria-expanded="@aberto">
+                                        <span class="ed-q-num">@Numbering(q, numbers)</span>
+                                        <span class="ed-q-texto">@(string.IsNullOrWhiteSpace(q.Text) ? "(pergunta sem texto)" : Short(q.Text, 140))@(q.Required ? " *" : "")</span>
+                                        <span class="ed-q-meta">
+                                            <span class="chip chip-claro">@Question.TypeLabel(q.Type)</span>
+                                            <code>@q.Id</code>
+                                            @if (!string.IsNullOrEmpty(q.DependsOnQuestionId)) { <span class="chip chip-claro" title="Só aparece se a condição for verdadeira">condição</span> }
+                                            @if (q.IsCapture) { <span class="chip chip-alerta" title="Coletado só no app; no link pelo navegador fica de fora">só no app</span> }
+                                        </span>
+                                    </div>
+
+                                    @if (aberto)
+                                    {
+                                        <div class="ed-q-corpo">
+                                            @EditorDaPergunta(block, q)
+                                        </div>
+                                    }
+                                </article>
+                            }
+                        </div>
+                        <div class="ed-bloco-rodape">
+                            <button type="button" class="btn btn-suave btn-p" @onclick="() => AddQuestion(block, block.Questions.LastOrDefault())">+ Pergunta</button>
+                        </div>
+                    }
+                </section>
+            }
+
+            <div class="ed-final">
+                <button type="button" class="btn btn-suave" @onclick="AddBlock">+ Novo bloco</button>
+            </div>
+
+            @* ---------- Publicar ---------- *@
+            @if (publishOpen)
+            {
+                <div class="ed-veu" @onclick="ClosePublish"></div>
+                <div class="ed-dialogo" role="dialog" aria-modal="true" aria-labelledby="pub-titulo">
+                    @if (publishMessage is not null)
+                    {
+                        <h2 id="pub-titulo"><Icone Nome="check" /> Publicada</h2>
+                        <p>@publishMessage</p>
+                        <p class="ed-dica">No app: <strong>Pesquisas → Nova → Baixar do servidor</strong>. Quem é da equipe vê a pesquisa na lista.</p>
+                        <div class="acoes-p">
+                            <a class="btn btn-principal btn-p" href="/pesquisas/@Id/compartilhar">Compartilhar e equipe</a>
+                            <button type="button" class="btn btn-suave btn-p" @onclick="ClosePublish">Continuar editando</button>
+                        </div>
+                    }
+                    else if (problems.Count > 0)
+                    {
+                        <h2 id="pub-titulo">Falta pouco</h2>
+                        <p>Corrija antes de publicar:</p>
+                        <ul class="ed-lista">
+                            @foreach (var p in problems.Take(30))
+                            {
+                                var alvo = def.AllQuestions().FirstOrDefault(x => !string.IsNullOrEmpty(x.Id) && p.StartsWith(x.Id + ":"));
+                                <li>@p @if (alvo is not null) { <button type="button" class="ed-link" @onclick="() => GoTo(alvo)">ir</button> }</li>
+                            }
+                        </ul>
+                        <div class="acoes-p"><button type="button" class="btn btn-principal btn-p" @onclick="ClosePublish">Voltar ao editor</button></div>
+                    }
+                    else
+                    {
+                        <h2 id="pub-titulo">@(meta.Published ? $"Publicar a versão {NextVersion}?" : "Publicar a pesquisa?")</h2>
+                        <p>@(meta.Published
+                            ? "As pessoas da equipe passam a baixar a versão nova. As respostas já coletadas continuam ligadas à versão em que foram feitas."
+                            : "Ela vira a versão 1: a equipe baixa no app pelo código ou pela lista, e você pode criar o link para responder pelo navegador.")</p>
+                        @if (changes.Count > 0)
+                        {
+                            <div class="msg msg-alerta">
+                                <strong>Mudanças na estrutura dos dados</strong> (colunas da planilha mudam entre as versões):
+                                <ul class="ed-lista">@foreach (var c in changes) { <li>@c</li> }</ul>
+                            </div>
+                        }
+                        @if (publishError is not null) { <p class="msg msg-erro">@publishError</p> }
+                        <div class="acoes-p">
+                            <button type="button" class="btn btn-principal btn-p" disabled="@publishing" @onclick="PublishAsync">@(publishing ? "Publicando…" : "Publicar")</button>
+                            <button type="button" class="btn btn-suave btn-p" @onclick="ClosePublish">Cancelar</button>
+                        </div>
+                    }
+                </div>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    private RenderFragment EditorDaPergunta(FormBlock block, Question q) => __builder =>
+    {
+        var earlier = EarlierQuestions(q);
+        <div class="form-coluna">
+            <div class="linha-form">
+                <label class="campo ed-largo"><span>Pergunta</span>
+                    <textarea rows="2" maxlength="4000" @bind="q.Text" @bind:event="oninput" @bind:after="() => TextChanged(q)" placeholder="Texto da pergunta"></textarea></label>
+                <label class="campo ed-tipo"><span>Tipo de resposta</span>
+                    <select value="@q.Type.ToString()" @onchange="e => ChangeTypeAsync(q, e.Value?.ToString())">
+                        @foreach (var g in Types.GroupBy(t => t.Group))
+                        {
+                            <optgroup label="@g.Key">
+                                @foreach (var t in g) { <option value="@t.Type.ToString()" title="@t.Description">@Question.TypeLabel(t.Type)</option> }
+                            </optgroup>
+                        }
+                    </select></label>
+            </div>
+
+            @if (q.IsCapture)
+            {
+                <p class="ed-dica">@Question.TypeLabel(q.Type) é coletado só no app (câmera, microfone ou GPS do celular). No link para responder pelo navegador esta pergunta fica de fora.</p>
+            }
+
+            @* ----- Por tipo ----- *@
+            @switch (q.Type)
+            {
+                case QuestionType.SingleChoice:
+                case QuestionType.MultiChoice:
+                case QuestionType.Dropdown:
+                    @ListaDeOpcoes(block, q, q.Options, "Opções")
+                    break;
+                case QuestionType.ChoiceGrid:
+                case QuestionType.CheckboxGrid:
+                    q.Rows ??= new();
+                    <div class="grade-2 ed-grade">
+                        <div>@ListaDeOpcoes(block, q, q.Rows, "Linhas")</div>
+                        <div>@ListaDeOpcoes(block, q, q.Options, "Colunas")</div>
+                    </div>
+                    break;
+                case QuestionType.Likert:
+                    <div class="linha-form">
+                        <label class="campo ed-curto"><span>Começa em</span>
+                            <select value="@(q.EffectiveLikertStart)" @onchange="e => SetLikertStart(q, e.Value)">
+                                <option value="0">0</option><option value="1">1</option>
+                            </select></label>
+                        <label class="campo ed-curto"><span>Pontos (2 a 10)</span>
+                            <input type="number" min="2" max="10" @bind="q.LikertPoints" @bind:after="Changed" placeholder="5" /></label>
+                        <label class="campo"><span>Rótulo do menor</span><input maxlength="100" @bind="q.LikertMinLabel" @bind:event="oninput" @bind:after="Changed" placeholder="@Question.DefaultLikertMinLabel" /></label>
+                        <label class="campo"><span>Rótulo do maior</span><input maxlength="100" @bind="q.LikertMaxLabel" @bind:event="oninput" @bind:after="Changed" placeholder="@Question.DefaultLikertMaxLabel" /></label>
+                    </div>
+                    break;
+                case QuestionType.Rating:
+                    <div class="linha-form">
+                        <label class="campo ed-curto"><span>Máximo (3 a 10)</span>
+                            <input type="number" min="3" max="10" @bind="q.RatingMax" @bind:after="Changed" placeholder="5" /></label>
+                        <label class="campo ed-curto"><span>Ícone</span>
+                            <select value="@q.EffectiveRatingIcon" @onchange="e => { q.RatingIcon = e.Value?.ToString(); Changed(); }">
+                                <option value="@Question.RatingStar">Estrela</option>
+                                <option value="@Question.RatingHeart">Coração</option>
+                                <option value="@Question.RatingThumb">Joinha</option>
+                            </select></label>
+                    </div>
+                    break;
+                case QuestionType.Number:
+                    <div class="linha-form">
+                        <label class="campo ed-curto"><span>Unidade</span><input maxlength="30" @bind="q.Unit" @bind:event="oninput" @bind:after="Changed" placeholder="kg, ha, R$…" /></label>
+                        <label class="campo ed-curto"><span>Mínimo</span><input type="number" step="any" @bind="V(q).Min" @bind:after="Changed" /></label>
+                        <label class="campo ed-curto"><span>Máximo</span><input type="number" step="any" @bind="V(q).Max" @bind:after="Changed" /></label>
+                        <label class="campo ed-curto"><span>Casas decimais</span><input type="number" min="0" max="6" @bind="V(q).Decimals" @bind:after="Changed" /></label>
+                    </div>
+                    break;
+                case QuestionType.Text:
+                    <div class="linha-form">
+                        <label class="campo ed-curto"><span>Formato</span>
+                            <select value="@(q.Validation?.TextFormat ?? "")" @onchange="e => { V(q).TextFormat = string.IsNullOrEmpty(e.Value?.ToString()) ? null : e.Value!.ToString(); Changed(); }">
+                                <option value="">Livre</option>
+                                <option value="@QuestionValidation.FormatEmail">E-mail</option>
+                                <option value="@QuestionValidation.FormatPhone">Telefone</option>
+                            </select></label>
+                        <label class="campo ed-curto"><span>Máximo de caracteres</span><input type="number" min="1" @bind="V(q).MaxLength" @bind:after="Changed" /></label>
+                    </div>
+                    break;
+                case QuestionType.Paragraph:
+                    <label class="campo ed-curto"><span>Máximo de caracteres</span><input type="number" min="1" @bind="V(q).MaxLength" @bind:after="Changed" /></label>
+                    break;
+                case QuestionType.Date:
+                    <div class="linha-form">
+                        <label class="campo ed-curto"><span>Data mínima</span><input type="date" value="@q.Validation?.MinDate" @onchange="e => SetDate(q, true, e.Value)" /></label>
+                        <label class="campo ed-curto"><span>Data máxima</span><input type="date" value="@q.Validation?.MaxDate" @onchange="e => SetDate(q, false, e.Value)" /></label>
+                    </div>
+                    break;
+                case QuestionType.Photo:
+                    <div class="linha-form">
+                        <label class="campo ed-curto"><span>Quantas fotos (1 a 10)</span><input type="number" min="1" max="10" @bind="q.MaxPhotos" @bind:after="Changed" placeholder="1" /></label>
+                        <label class="check"><input type="checkbox" @bind="q.AllowGallery" @bind:after="Changed" /> Permitir escolher da galeria</label>
+                    </div>
+                    break;
+                case QuestionType.Location:
+                    <label class="campo ed-curto"><span>Precisão desejada (metros)</span><input type="number" min="1" max="1000" @bind="q.DesiredAccuracyMeters" @bind:after="Changed" placeholder="20" /></label>
+                    break;
+                case QuestionType.Audio:
+                    <label class="campo ed-curto"><span>Duração máxima (minutos)</span><input type="number" min="1" max="180" @bind="q.MaxAudioMinutes" @bind:after="Changed" placeholder="5" /></label>
+                    break;
+                case QuestionType.Consent:
+                    <label class="campo"><span>Texto do termo</span>
+                        <textarea rows="10" maxlength="60000" @bind="q.ConsentText" @bind:event="oninput" @bind:after="Changed"
+                                  placeholder="# Título&#10;Texto do termo. **negrito**, *itálico*, listas com - ou 1."></textarea></label>
+                    <p class="ed-dica">Formatação simples: <code># título</code>, <code>**negrito**</code>, <code>*itálico*</code>, listas com <code>-</code> ou <code>1.</code></p>
+                    <label class="check"><input type="checkbox" @bind="q.RequireFullRead" @bind:after="Changed" /> Só libera "Li e concordo" depois de rolar o termo até o fim</label>
+                    <label class="campo ed-medio"><span>Se a pessoa não concordar</span>
+                        <select value="@(q.ContinueOnRefusal ? Question.RefusalContinue : "")" @onchange="e => { q.ConsentRefusal = string.IsNullOrEmpty(e.Value?.ToString()) ? null : e.Value!.ToString(); Changed(); }">
+                            <option value="">Encerrar e salvar como recusa</option>
+                            <option value="@Question.RefusalContinue">Continuar o questionário</option>
+                        </select></label>
+                    break;
+            }
+
+            @if (q.Type is QuestionType.MultiChoice or QuestionType.CheckboxGrid)
+            {
+                <div class="linha-form">
+                    <label class="campo ed-curto"><span>Mínimo de marcadas</span><input type="number" min="1" @bind="V(q).MinSelected" @bind:after="Changed" /></label>
+                    <label class="campo ed-curto"><span>Máximo de marcadas</span><input type="number" min="1" @bind="V(q).MaxSelected" @bind:after="Changed" /></label>
+                </div>
+            }
+
+            @* ----- Comuns ----- *@
+            <details class="ed-opcoes" open="@(!string.IsNullOrEmpty(q.DependsOnQuestionId) || !string.IsNullOrEmpty(q.Note))">
+                <summary>Mais opções: código, observação, condição</summary>
+                <div class="form-coluna">
+                    <div class="linha-form">
+                        <label class="campo ed-medio"><span>Código da variável (coluna da planilha)</span>
+                            <input maxlength="60" @bind="q.Id" @bind:after="() => IdChanged(q)" spellcheck="false" /></label>
+                        <label class="campo"><span>Observação (ajuda para quem aplica)</span>
+                            <input maxlength="1000" @bind="q.Note" @bind:event="oninput" @bind:after="Changed" placeholder="Ex.: ler as opções em voz alta" /></label>
+                    </div>
+                    <label class="check"><input type="checkbox" @bind="q.IsFollowUp" @bind:after="() => FollowUpChanged(q)" /> Subitem da pergunta anterior (ex.: "Outros, especificar"; sem número próprio)</label>
+                    @if (q.SupportsAnswerAudio)
+                    {
+                        <label class="check"><input type="checkbox" @bind="q.RecordAudio" @bind:after="Changed" /> Gravar áudio da resposta no app</label>
+                    }
+
+                    @* Condição *@
+                    @{ var sources = earlier.Where(x => x.CanBeConditionSource && !string.IsNullOrEmpty(x.Id)).ToList(); }
+                    <div class="linha-form">
+                        <label class="campo"><span>Mostrar apenas se</span>
+                            <select value="@(q.DependsOnQuestionId ?? "")" @onchange="e => SetCondition(q, e.Value?.ToString())" disabled="@(sources.Count == 0)">
+                                <option value="">@(sources.Count == 0 ? "(nenhuma pergunta anterior)" : "Sempre mostrar")</option>
+                                @foreach (var s in sources) { <option value="@s.Id">@s.Id · @Short(s.Text, 50)</option> }
+                            </select></label>
+                        @if (Find(q.DependsOnQuestionId) is { } src)
+                        {
+                            <label class="campo ed-curto"><span>Condição</span>
+                                <select value="@ConditionOperator(q)" @onchange="e => SetConditionOperator(q, e.Value?.ToString())">
+                                    <option value="igual">@(src.Type == QuestionType.MultiChoice ? "marcou" : "é igual a")</option>
+                                    <option value="diferente">@(src.Type == QuestionType.MultiChoice ? "não marcou" : "é diferente de")</option>
+                                </select></label>
+                            var values = src.ValueOptions();
+                            @if (values.Count > 0)
+                            {
+                                <label class="campo"><span>Valor</span>
+                                    <select value="@ConditionValue(q)" @onchange="e => SetConditionValue(q, e.Value?.ToString())">
+                                        @foreach (var v in values.Take(500)) { <option value="@v.Value">@v.Label</option> }
+                                    </select></label>
+                            }
+                            else
+                            {
+                                <label class="campo"><span>Valor</span>
+                                    <input value="@ConditionValue(q)" @onchange="e => SetConditionValue(q, e.Value?.ToString())" /></label>
+                            }
+                        }
+                    </div>
+                </div>
+            </details>
+
+            <div class="ed-q-acoes">
+                <label class="check"><input type="checkbox" @bind="q.Required" @bind:after="Changed" /> Obrigatória</label>
+                <span class="ed-icones">
+                    <button type="button" title="Subir" @onclick="() => MoveQuestion(block, q, -1)">↑</button>
+                    <button type="button" title="Descer" @onclick="() => MoveQuestion(block, q, 1)">↓</button>
+                    <button type="button" title="Duplicar" @onclick="() => Duplicate(block, q)">⧉</button>
+                    <button type="button" title="Nova pergunta abaixo" @onclick="() => AddQuestion(block, q)">＋</button>
+                    <button type="button" title="Excluir" class="perigo" @onclick="() => DeleteQuestionAsync(block, q)">✕</button>
+                </span>
+            </div>
+        </div>
+    };
+
+    private RenderFragment ListaDeOpcoes(FormBlock block, Question q, List<QuestionOption> list, string titulo) => __builder =>
+    {
+        var isRows = list == q.Rows;
+        var chained = !isRows && q.IsChainedList;
+        var parent = chained ? ListParent(q) : null;
+        var big = list.Count > BigList;
+        <div class="ed-opcoes-lista">
+            <div class="ed-sub">
+                <strong>@titulo</strong> <span class="suave">(@list.Count)</span>
+                @if (!isRows && q.Type == QuestionType.Dropdown)
+                {
+                    var parents = EarlierQuestions(q).Where(x => x.Type == QuestionType.Dropdown && !string.IsNullOrEmpty(x.Id)).ToList();
+                    <label class="ed-inline">Depende da lista
+                        <select value="@(q.ListParentId ?? "")" @onchange="e => SetListParent(q, e.Value?.ToString())">
+                            <option value="">(nenhuma)</option>
+                            @foreach (var p in parents) { <option value="@p.Id">@p.Id · @Short(p.Text, 40)</option> }
+                        </select></label>
+                }
+            </div>
+
+            @if (big)
+            {
+                var term = listSearch.GetValueOrDefault(q) ?? "";
+                var fold = Slug.Fold(term);
+                var shown = (fold.Length == 0 ? list : list.Where(o => Slug.Fold(o.Label).Contains(fold) || o.Value.Contains(fold))).Take(30).ToList();
+                <p class="ed-dica">Lista grande: @list.Count itens. Busque para ver e editar; use colar ou arquivo para trocar a lista inteira.</p>
+                <input class="ed-busca" placeholder="Buscar na lista…" value="@term" @oninput="e => listSearch[q] = e.Value?.ToString() ?? string.Empty" />
+                @OpcaoLinhas(q, list, shown, parent)
+            }
+            else
+            {
+                @OpcaoLinhas(q, list, list, parent)
+            }
+
+            <div class="acoes-p">
+                <button type="button" class="btn btn-suave btn-p" @onclick="() => AddOption(q, list)">+ @(isRows ? "Linha" : q.IsGrid ? "Coluna" : "Opção")</button>
+                @if (!isRows && !q.IsGrid)
+                {
+                    <button type="button" class="btn btn-suave btn-p" @onclick="() => TogglePaste(q)">Colar opções</button>
+                    <label class="btn btn-suave btn-p ed-arquivo">Importar CSV<InputFile accept=".csv,.txt,text/csv,text/plain" OnChange="e => ImportFileAsync(q, e)" /></label>
+                    @if (q.Type == QuestionType.Dropdown && !chained)
+                    {
+                        <button type="button" class="btn btn-suave btn-p" @onclick="() => UseIbgeAsync(block, q)">Estados e municípios (IBGE)</button>
+                    }
+                }
+            </div>
+
+            @if (pasteOpen.Contains(q) && !isRows)
+            {
+                <div class="ed-colar">
+                    <textarea rows="6" placeholder="@(chained ? "Uma por linha: item da lista mãe;opção  (ex.: RO;Porto Velho)" : "Uma opção por linha")"
+                              value="@(pasteText.GetValueOrDefault(q) ?? string.Empty)" @oninput="e => pasteText[q] = e.Value?.ToString() ?? string.Empty"></textarea>
+                    <div class="acoes-p">
+                        <button type="button" class="btn btn-principal btn-p" @onclick="() => ApplyPasteAsync(q, replace: true)">Substituir a lista</button>
+                        <button type="button" class="btn btn-suave btn-p" @onclick="() => ApplyPasteAsync(q, replace: false)">Acrescentar</button>
+                    </div>
+                </div>
+            }
+
+            @if (!isRows && q.SupportsOther)
+            {
+                <label class="check"><input type="checkbox" @bind="q.AllowOther" @bind:after="Changed" /> Incluir "Outro" com campo para escrever</label>
+                @if (q.AllowOther)
+                {
+                    <div class="linha-form">
+                        <label class="campo ed-medio"><span>Texto do "Outro"</span><input maxlength="100" @bind="q.OtherLabel" @bind:event="oninput" @bind:after="Changed" placeholder="@Question.DefaultOtherLabel" /></label>
+                        <label class="campo ed-curto"><span>Coluna do texto</span><input maxlength="60" @bind="q.OtherCode" @bind:after="Changed" placeholder="@($"{q.Id}_outro")" spellcheck="false" /></label>
+                    </div>
+                }
+            }
+        </div>
+    };
+
+    private RenderFragment OpcaoLinhas(Question q, List<QuestionOption> list, IEnumerable<QuestionOption> shown, Question? parent) => __builder =>
+    {
+        <ol class="ed-opcoes-itens">
+            @foreach (var o in shown)
+            {
+                <li @key="o">
+                    @if (parent is not null)
+                    {
+                        <select class="ed-mae" title="Item da lista mãe" value="@(o.Parent ?? "")" @onchange="e => { o.Parent = string.IsNullOrEmpty(e.Value?.ToString()) ? null : e.Value!.ToString(); Changed(); }">
+                            <option value="">(mãe?)</option>
+                            @foreach (var p in parent.Options.Take(300)) { <option value="@p.Value">@p.Label</option> }
+                        </select>
+                    }
+                    <input class="ed-rotulo" maxlength="300" @bind="o.Label" @bind:event="oninput" @bind:after="() => OptionLabelChanged(list, o)" aria-label="Texto da opção" />
+                    <input class="ed-codigo" maxlength="60" @bind="o.Value" @bind:after="() => OptionValueChanged(o)" aria-label="Código" title="Código (valor na planilha)" spellcheck="false" />
+                    <span class="ed-icones">
+                        <button type="button" title="Subir" @onclick="() => MoveOption(list, o, -1)">↑</button>
+                        <button type="button" title="Descer" @onclick="() => MoveOption(list, o, 1)">↓</button>
+                        <button type="button" title="Remover" class="perigo" @onclick="() => RemoveOption(list, o)">✕</button>
+                    </span>
+                </li>
+            }
+        </ol>
+    };
+}

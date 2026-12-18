@@ -2,28 +2,66 @@
 
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
 
-<header class="topo" data-topo>
-    <div class="container topo-linha">
-        <a class="marca" href="/" aria-label="MilaCollect, página inicial">
-            <img src="img/icone.svg" alt="" width="32" height="32" />
-            <span>MilaCollect</span>
-        </a>
-        <nav class="topo-links" aria-label="Seções">
-            <a href="/#offline">Offline</a>
-            <a href="/#editor">Editor</a>
-            <a href="/#midia">Mídia</a>
-            <a href="/#exportar">Exportar</a>
-            <a href="/#em-breve">Em breve</a>
-        </nav>
-        <div class="topo-acoes">
-            <AuthorizeView>
-                <Authorized><a class="btn btn-fantasma btn-p" href="/pesquisas">Minhas pesquisas</a></Authorized>
-                <NotAuthorized><a class="btn btn-fantasma btn-p" href="/entrar">Entrar</a></NotAuthorized>
-            </AuthorizeView>
-            <a class="btn btn-claro btn-p" href="/baixar"><Icone Nome="android" />Baixar</a>
-        </div>
-    </div>
-</header>
+<AuthorizeView>
+    <Authorized>
+        @* Logado: menu do painel (a página inicial de apresentação é só para visitantes). *@
+        <header class="topo topo-painel" data-topo>
+            <div class="container topo-linha">
+                <a class="marca" href="/pesquisas" aria-label="MilaCollect, minhas pesquisas">
+                    <img src="img/icone.svg" alt="" width="32" height="32" />
+                    <span>MilaCollect</span>
+                </a>
+                <nav class="topo-links" aria-label="Painel">
+                    <a href="/pesquisas">Minhas pesquisas</a>
+                    <a href="/pesquisas/nova">Nova pesquisa</a>
+                    <a href="/baixar">Baixar o app</a>
+                </nav>
+                <details class="conta">
+                    <summary aria-label="Conta">
+                        @if (!string.IsNullOrEmpty(context.User.FindFirst("picture")?.Value))
+                        {
+                            <img src="@context.User.FindFirst("picture")!.Value" alt="" width="34" height="34" referrerpolicy="no-referrer" />
+                        }
+                        else
+                        {
+                            <span class="conta-inicial">@Inicial(context.User.Identity?.Name)</span>
+                        }
+                        <span class="conta-nome">@PrimeiroNome(context.User.Identity?.Name)</span>
+                    </summary>
+                    <div class="conta-menu">
+                        <p><strong>@context.User.Identity?.Name</strong><br /><span>@context.User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value</span></p>
+                        <a href="/pesquisas">Minhas pesquisas</a>
+                        <a href="/pesquisas/nova">Nova pesquisa</a>
+                        <a href="/convite">Aceitar convite</a>
+                        <a href="/baixar">Baixar o app</a>
+                        <a href="/conta/sair">Sair</a>
+                    </div>
+                </details>
+            </div>
+        </header>
+    </Authorized>
+    <NotAuthorized>
+        <header class="topo" data-topo>
+            <div class="container topo-linha">
+                <a class="marca" href="/" aria-label="MilaCollect, página inicial">
+                    <img src="img/icone.svg" alt="" width="32" height="32" />
+                    <span>MilaCollect</span>
+                </a>
+                <nav class="topo-links" aria-label="Seções">
+                    <a href="/#offline">Offline</a>
+                    <a href="/#editor">Editor</a>
+                    <a href="/#midia">Mídia</a>
+                    <a href="/#exportar">Exportar</a>
+                    <a href="/#online">Online</a>
+                </nav>
+                <div class="topo-acoes">
+                    <a class="btn btn-fantasma btn-p" href="/entrar">Entrar</a>
+                    <a class="btn btn-claro btn-p" href="/baixar"><Icone Nome="android" />Baixar</a>
+                </div>
+            </div>
+        </header>
+    </NotAuthorized>
+</AuthorizeView>
 
 <main id="conteudo" tabindex="-1">
     @Body
@@ -53,3 +91,8 @@
         <span>Dados sincronizados ficam em servidores nos Estados Unidos. <a href="/privacidade#transferencia">Saiba mais</a></span>
     </div>
 </footer>
+
+@code {
+    private static string PrimeiroNome(string? nome) => string.IsNullOrWhiteSpace(nome) ? "Conta" : nome.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0];
+    private static string Inicial(string? nome) => string.IsNullOrWhiteSpace(nome) ? "?" : nome.Trim()[..1].ToUpperInvariant();
+}

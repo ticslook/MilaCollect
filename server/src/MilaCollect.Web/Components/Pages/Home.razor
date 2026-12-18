@@ -255,19 +255,19 @@
     </div>
 </section>
 
-@* ============ 8. Em breve ============ *@
-<section id="em-breve" class="secao secao-clara" aria-labelledby="breve-titulo">
+@* ============ 8. Online ============ *@
+<section id="online" class="secao secao-clara" aria-labelledby="online-titulo">
     <div class="container">
         <header class="secao-cabeca revelar">
-            <p class="sobretitulo">O que vem por aí</p>
-            <h2 id="breve-titulo">Do campo para a nuvem.</h2>
-            <p class="secao-lead">Estamos construindo a parte online, com login Google. O app continua funcionando sem internet; a nuvem só soma.</p>
+            <p class="sobretitulo">Do campo para a nuvem</p>
+            <h2 id="online-titulo">Entre com Google e trabalhe em equipe.</h2>
+            <p class="secao-lead">O app continua funcionando sem internet; com login, a nuvem soma: as respostas sobem quando houver sinal e você acompanha tudo pelo computador.</p>
         </header>
         <div class="bento bento-4">
-            <article class="cartao revelar"><span class="chip-breve">Em breve</span><span class="cartao-icone"><Icone Nome="sync" /></span><h3>Sincronização</h3><p>As respostas sobem sozinhas quando houver sinal, sem duplicar.</p></article>
-            <article class="cartao revelar"><span class="chip-breve">Em breve</span><span class="cartao-icone"><Icone Nome="link" /></span><h3>Responder por link</h3><p>Um endereço público para responder pelo navegador, com termo e encerramento.</p></article>
-            <article class="cartao revelar"><span class="chip-breve">Em breve</span><span class="cartao-icone"><Icone Nome="equipe" /></span><h3>Equipes</h3><p>Convide editores e entrevistadores; cada um vê só o que precisa.</p></article>
-            <article class="cartao revelar"><span class="chip-breve">Em breve</span><span class="cartao-icone"><Icone Nome="editor" /></span><h3>Editor no site</h3><p>Crie e publique pesquisas pelo computador e baixe no app por código.</p></article>
+            <article class="cartao revelar"><span class="cartao-icone"><Icone Nome="sync" /></span><h3>Sincronização</h3><p>As respostas sobem quando houver sinal, sem duplicar: tudo, uma pesquisa ou uma resposta só.</p></article>
+            <article class="cartao revelar"><span class="cartao-icone"><Icone Nome="link" /></span><h3>Responder por link</h3><p>Um endereço público e QR code para responder pelo navegador, com termo e encerramento.</p></article>
+            <article class="cartao revelar"><span class="cartao-icone"><Icone Nome="equipe" /></span><h3>Equipes</h3><p>Convide editores e entrevistadores; cada um vê só o que precisa.</p></article>
+            <article class="cartao revelar"><span class="cartao-icone"><Icone Nome="editor" /></span><h3>Editor no site</h3><p>Crie e publique pesquisas pelo computador e baixe no app pelo código (Pesquisas → Nova → Baixar do servidor).</p></article>
         </div>
     </div>
 </section>
@@ -285,5 +285,15 @@
 </section>
 
 @code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+    [Inject] private NavigationManager Nav { get; set; } = default!;
+
+    // Quem já entrou vai direto ao painel: a apresentação é para visitantes.
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is not null && (await AuthState).User.Identity?.IsAuthenticated == true)
+            Nav.NavigateTo("/pesquisas");
+    }
+
     private static readonly string[] Onda = ["30%", "55%", "80%", "45%", "95%", "60%", "35%", "70%", "50%", "85%", "40%", "65%", "25%", "75%"];
 }

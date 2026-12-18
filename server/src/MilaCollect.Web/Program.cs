@@ -6,7 +6,8 @@ using MilaCollect.Web.Components;
 var builder = WebApplication.CreateBuilder(args);
 builder.AddMilaCollectApi();
 
-builder.Services.AddRazorComponents();
+// O site é SSR estático; só o editor de pesquisas é interativo (Blazor Server).
+builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddResponseCompression(o =>
 {
@@ -52,7 +53,7 @@ app.UseAntiforgery();
 
 app.MapStaticAssets();
 app.MapMilaCollectApi();
-app.MapRazorComponents<App>();
+app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 
 await app.MigrateDatabaseAsync();
 app.Run();

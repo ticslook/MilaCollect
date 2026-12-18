@@ -54,6 +54,7 @@ public static class ApiSetup
         services.AddSingleton<IMediaStorage, B2MediaStorage>();
         services.AddScoped<TokenService>();
         services.AddScoped<FormService>();
+        services.AddScoped<FormEditorService>();
         services.AddScoped<ResponseService>();
         services.AddScoped<PublicLinkService>();
 

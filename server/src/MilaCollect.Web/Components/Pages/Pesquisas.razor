@@ -1,16 +1,34 @@
 @page "/pesquisas"
 @attribute [Authorize]
 @inherits PainelBase
+@inject FormEditorService Editor
 
 <PageTitle>Minhas pesquisas · MilaCollect</PageTitle>
 <HeadContent><meta name="robots" content="noindex" /></HeadContent>
 
 <div class="pagina painel">
     <div class="container">
-        <div class="painel-cabeca">
-            <p class="sobretitulo">Painel</p>
-            <h1>Minhas pesquisas</h1>
-            <p class="lead-p">Pesquisas que você publicou pelo app e as das equipes de que participa.</p>
+        <div class="painel-cabeca painel-cabeca-acoes">
+            <div>
+                <p class="sobretitulo">Painel</p>
+                <h1>Minhas pesquisas</h1>
+                <p class="lead-p">Crie pesquisas aqui ou no app, acompanhe as respostas e trabalhe em equipe.</p>
+            </div>
+            <div class="acoes-p">
+                <form method="post" @formname="nova" @onsubmit="NovaAsync">
+                    <AntiforgeryToken />
+                    <button class="btn btn-principal" type="submit"><Icone Nome="editor" />Nova pesquisa</button>
+                </form>
+                <details class="importar">
+                    <summary class="btn btn-suave">Importar .milacollect</summary>
+                    <form method="post" enctype="multipart/form-data" @formname="importar" @onsubmit="ImportarAsync" class="form-coluna">
+                        <AntiforgeryToken />
+                        <label class="campo"><span>Arquivo do questionário (exportado pelo app ou pelo site)</span>
+                            <input type="file" name="arquivo" accept=".milacollect,.json,application/json,application/octet-stream" required /></label>
+                        <button class="btn btn-principal btn-p" type="submit">Importar como pesquisa nova</button>
+                    </form>
+                </details>
+            </div>
         </div>
         @if (!string.IsNullOrEmpty(Ok)) { <p class="msg msg-ok" role="status">@Ok</p> }
         @if (!string.IsNullOrEmpty(Erro)) { <p class="msg msg-erro" role="alert">@Erro</p> }
@@ -21,25 +39,48 @@
             <section class="aviso">
                 <span class="cartao-icone"><Icone Nome="editor" /></span>
                 <h2>Nenhuma pesquisa ainda</h2>
-                <p>No app, abra o menu da pesquisa (três pontos) e toque em <strong>Publicar no servidor</strong>, ou sincronize respostas. Se alguém convidou você, abra o link do convite.</p>
+                <p>Toque em <strong>Nova pesquisa</strong> para montar o questionário aqui no computador, ou publique pelo app (menu da pesquisa, três pontos → <strong>Publicar no servidor</strong>). Se alguém convidou você, abra o link do convite.</p>
             </section>
         }
         else
         {
             <div class="grade-pesquisas">
-                @foreach (var f in lista)
+                @foreach (var item in lista)
                 {
+                    var f = item.Summary;
+                    var pode = FormService.CanEdit(f.Role);
                     <article class="cartao-pesquisa">
                         <div class="chips-linha">
                             <span class="chip">@Papel(f.Role)</span>
+                            @if (!item.Published) { <span class="chip chip-alerta">Não publicada</span> }
+                            else if (item.DraftUpdatedAt is not null) { <span class="chip chip-alerta" title="Há mudanças salvas no editor ainda não publicadas">Rascunho</span> }
                             @if (f.Visibility == FormVisibility.Public) { <span class="chip chip-claro">Pública</span> }
                         </div>
-                        <h2><a href="/pesquisas/@f.Id">@f.Title</a></h2>
+                        <h2><a href="@(item.Published ? $"/pesquisas/{f.Id}" : $"/pesquisas/{f.Id}/editar")">@f.Title</a></h2>
                         @if (!string.IsNullOrWhiteSpace(f.Description)) { <p class="suave limita">@f.Description.Replace("**", "").Replace("__", "")</p> }
-                        <p class="meta">Versão @f.CurrentVersion · @(f.ResponseCount == 1 ? "1 resposta" : $"{f.ResponseCount} respostas")@(f.Role == FormRole.Interviewer ? " suas" : "") · de @f.OwnerName</p>
+                        <p class="meta">
+                            @if (item.Published) { <text>Versão @f.CurrentVersion · @(f.ResponseCount == 1 ? "1 resposta" : $"{f.ResponseCount} respostas")@(f.Role == FormRole.Interviewer ? " suas" : "")</text> }
+                            else { <text>Em edição</text> }
+                            · de @f.OwnerName
+                        </p>
                         <div class="acoes-p">
-                            <a class="btn btn-principal btn-p" href="/pesquisas/@f.Id">Respostas</a>
-                            @if (FormService.CanEdit(f.Role)) { <a class="btn btn-suave btn-p" href="/pesquisas/@f.Id/compartilhar">Compartilhar</a> }
+                            @if (item.Published) { <a class="btn btn-principal btn-p" href="/pesquisas/@f.Id">Respostas</a> }
+                            @if (pode) { <a class="btn @(item.Published ? "btn-suave" : "btn-principal") btn-p" href="/pesquisas/@f.Id/editar">Editar</a> }
+                            @if (pode && item.Published) { <a class="btn btn-suave btn-p" href="/pesquisas/@f.Id/compartilhar">Compartilhar</a> }
+                            @if (pode)
+                            {
+                                <form method="post" @formname="@($"dup-{f.Id}")" @onsubmit="() => DuplicarAsync(f.Id)">
+                                    <AntiforgeryToken />
+                                    <button class="btn btn-suave btn-p" type="submit">Duplicar</button>
+                                </form>
+                            }
+                            @if (!item.Published && f.Role == FormRole.Owner && f.ResponseCount == 0)
+                            {
+                                <form method="post" @formname="@($"del-{f.Id}")" @onsubmit="() => ExcluirAsync(f.Id)">
+                                    <AntiforgeryToken />
+                                    <button class="btn btn-suave btn-p" type="submit" data-confirmar="Excluir a pesquisa “@f.Title”? Ela ainda não foi publicada; o rascunho será apagado.">Excluir</button>
+                                </form>
+                            }
                         </div>
                     </article>
                 }
@@ -57,11 +98,55 @@
 </div>
 
 @code {
-    private List<FormSummary>? lista;
+    private List<SiteFormItem>? lista;
 
     protected override async Task OnInitializedAsync()
     {
         if (!await LoadUserAsync()) return;
-        lista = await Forms.ListForUserAsync(Me!.Id, Ct);
+        lista = await Editor.ListAsync(Me!.Id, Ct);
+    }
+
+    private async Task NovaAsync()
+    {
+        if (Me is null) return;
+        var id = await Editor.CreateAsync(Me, null, Ct);
+        Nav.NavigateTo($"/pesquisas/{id}/editar");
+    }
+
+    private async Task ImportarAsync()
+    {
+        if (Me is null) return;
+        var file = Http.Request.Form.Files.GetFile("arquivo");
+        if (file is null || file.Length == 0) { Back("/pesquisas", erro: "Escolha um arquivo .milacollect."); return; }
+        if (file.Length > FormService.MaxDefinitionChars) { Back("/pesquisas", erro: "O arquivo é grande demais."); return; }
+        try
+        {
+            using var reader = new StreamReader(file.OpenReadStream());
+            var id = await Editor.ImportAsync(Me, await reader.ReadToEndAsync(Ct), Ct);
+            Nav.NavigateTo($"/pesquisas/{id}/editar");
+        }
+        catch (FormException ex) { Back("/pesquisas", erro: ex.Message); }
+    }
+
+    private async Task DuplicarAsync(Guid id)
+    {
+        if (Me is null) return;
+        try
+        {
+            var copy = await Editor.DuplicateAsync(id, Me, Ct);
+            Nav.NavigateTo($"/pesquisas/{copy}/editar");
+        }
+        catch (FormException ex) { Back("/pesquisas", erro: ex.Message); }
+    }
+
+    private async Task ExcluirAsync(Guid id)
+    {
+        if (Me is null) return;
+        try
+        {
+            await Editor.DeleteUnpublishedAsync(id, Me.Id, Ct);
+            Back("/pesquisas", ok: "Pesquisa excluída.");
+        }
+        catch (FormException ex) { Back("/pesquisas", erro: ex.Message); }
     }
 }

@@ -11,6 +11,7 @@
         <a class="@(Aba == "respostas" ? "ativa" : null)" href="/pesquisas/@Id">Respostas</a>
         @if (FormService.CanEdit(Papel))
         {
+            <a href="/pesquisas/@Id/editar">Editar questionário</a>
             <a class="@(Aba == "compartilhar" ? "ativa" : null)" href="/pesquisas/@Id/compartilhar">Compartilhar e equipe</a>
         }
     </nav>

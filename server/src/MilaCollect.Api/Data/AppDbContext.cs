@@ -43,6 +43,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         b.Entity<Form>(e =>
         {
             e.HasIndex(x => x.Code).IsUnique();
+            e.Property(x => x.DraftJson).HasColumnType("jsonb");
             e.HasIndex(x => new { x.OwnerId, x.ClientFormId }).IsUnique();   // uma pesquisa do app por conta
             e.HasIndex(x => x.Visibility);
             e.Property(x => x.ClientFormId).HasMaxLength(100);

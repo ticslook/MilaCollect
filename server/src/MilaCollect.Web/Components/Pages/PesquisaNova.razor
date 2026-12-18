@@ -1,0 +1,64 @@
+@page "/pesquisas/nova"
+@attribute [Authorize]
+@inherits PainelBase
+@inject FormEditorService Editor
+
+<PageTitle>Nova pesquisa · MilaCollect</PageTitle>
+<HeadContent><meta name="robots" content="noindex" /></HeadContent>
+
+<div class="pagina painel">
+    <div class="container estreito">
+        <div class="painel-cabeca">
+            <a class="voltar" href="/pesquisas">← Minhas pesquisas</a>
+            <h1>Nova pesquisa</h1>
+            <p class="lead-p">Monte o questionário no computador. Ele fica salvo como rascunho até você publicar; depois a equipe baixa no app pelo código.</p>
+        </div>
+        @if (!string.IsNullOrEmpty(Erro)) { <p class="msg msg-erro" role="alert">@Erro</p> }
+
+        <div class="grade-2">
+            <section class="cartao-p">
+                <h2><Icone Nome="editor" /> Começar do zero</h2>
+                <form method="post" @formname="criar" @onsubmit="CriarAsync" class="form-coluna">
+                    <AntiforgeryToken />
+                    <label class="campo"><span>Título</span><input name="titulo" maxlength="300" placeholder="Ex.: Rastreabilidade do Cacau" autofocus /></label>
+                    <button class="btn btn-principal" type="submit">Criar e abrir o editor</button>
+                </form>
+            </section>
+            <section class="cartao-p">
+                <h2><Icone Nome="transferir" /> Importar um questionário</h2>
+                <p class="suave">Um arquivo <strong>.milacollect</strong> exportado pelo app (menu da pesquisa → Compartilhar questionário) ou por este site.</p>
+                <form method="post" enctype="multipart/form-data" @formname="importar" @onsubmit="ImportarAsync" class="form-coluna">
+                    <AntiforgeryToken />
+                    <label class="campo"><span>Arquivo</span><input type="file" name="arquivo" accept=".milacollect,.json,application/json,application/octet-stream" required /></label>
+                    <button class="btn btn-suave" type="submit">Importar e abrir o editor</button>
+                </form>
+            </section>
+        </div>
+    </div>
+</div>
+
+@code {
+    protected override async Task OnInitializedAsync() => await LoadUserAsync();
+
+    private async Task CriarAsync()
+    {
+        if (Me is null) return;
+        var id = await Editor.CreateAsync(Me, Form("titulo"), Ct);
+        Nav.NavigateTo($"/pesquisas/{id}/editar");
+    }
+
+    private async Task ImportarAsync()
+    {
+        if (Me is null) return;
+        var file = Http.Request.Form.Files.GetFile("arquivo");
+        if (file is null || file.Length == 0) { Back("/pesquisas/nova", erro: "Escolha um arquivo .milacollect."); return; }
+        if (file.Length > FormService.MaxDefinitionChars) { Back("/pesquisas/nova", erro: "O arquivo é grande demais."); return; }
+        try
+        {
+            using var reader = new StreamReader(file.OpenReadStream());
+            var id = await Editor.ImportAsync(Me, await reader.ReadToEndAsync(Ct), Ct);
+            Nav.NavigateTo($"/pesquisas/{id}/editar");
+        }
+        catch (FormException ex) { Back("/pesquisas/nova", erro: ex.Message); }
+    }
+}

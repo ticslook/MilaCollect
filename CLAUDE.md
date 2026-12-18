@@ -8,11 +8,14 @@ Toda a interface e as mensagens são em **português (pt-BR)**. A Mileni é quem
 
 - **O app abre direto na tela inicial e funciona sem login** (modo "Visitante"). Não existe mais login local.
 - **Login opcional com conta Google**, pelo menu/atalho "Entrar". Com login, o cabeçalho mostra foto, "Olá, <primeiro nome>" e o e-mail; sem login, só "Bem-vindo(a)!".
+  O login pede `prompt=select_account` ao Google: depois de "Sair", "Entrar" deixa escolher outra conta.
 - **Backend: API própria em ASP.NET Core** (escolha do usuário; nada de Supabase/Firebase).
   - Ainda **não existe**. Sugestão: pasta irmã `D:\Desenvolvimento\Android\MilaCollect.Api`.
     **Nunca dentro desta pasta**: o projeto MAUI compila todo `.cs` abaixo dela.
 - **Site para criar pesquisas**, possivelmente em Blazor. As pesquisas podem ser **públicas** (busca sem login) ou **privadas**.
-- **Pesquisas são criadas no app e no site.** No app: editor completo (aba Pesquisas → "Nova" → "Criar no aparelho").
+- **Pesquisas são criadas no app e no site.** No site: `/pesquisas/nova` (criar ou importar .milacollect) e o editor
+  `/pesquisas/{id}/editar` (Blazor interativo só nessa página; rascunho em `Form.DraftJson`, salvo sozinho; "Publicar"
+  valida com o `FormValidator` e cria a versão 1 ou a seguinte; o app só lista pesquisas publicadas). No app: editor completo (aba Pesquisas → "Nova" → "Criar no aparelho").
   "Nova" também tem "Importar de arquivo" (.milacollect ou .milabackup) e "Baixar do servidor" (minhas e das equipes,
   por código, convite ou públicas; `ServerFormsService` + `Views/MainPage.Server.cs`). Menu → "Aceitar convite de equipe".
   Menu da pesquisa → "Publicar no servidor" (grava ServerId/PublishedVersion; a mesma versão substitui o texto).
@@ -127,7 +130,8 @@ Services/
                      retiradas (a antiga "cacau-rastreabilidade") são apagadas com as respostas uma vez, com cópia
                      em AppDataDirectory/backup. Criar, salvar,
                      duplicar, excluir (embutida é só arquivada). PreviewDefinition = pré-visualização do editor
-  FormValidator.cs   Validate (pronta para aplicar?) e StructuralChanges (regra de versão)
+  FormValidator.cs   (em server\src\MilaCollect.Shared\Forms, junto com FormFileCodec: Serialize/Parse do .milacollect;
+                     usados pelo app e pelo site) Validate (pronta para aplicar?) e StructuralChanges (regra de versão)
   FormFileService.cs Ler/gravar .milacollect, compartilhar (Share); IncomingFiles = arquivo vindo do "Abrir com"
   ExportService.cs   XLSX (MiniExcel, API legada MiniExcelLibs.MiniExcel.SaveAs com várias abas) e CSV
   MediaService.cs    Pastas media/{id}, nomes livres, foto reduzida (1600 px, JPEG 85, gira pelo EXIF), limpeza, espaço usado
@@ -138,7 +142,9 @@ Services/
   AuthService.cs     Sessão Google em SecureStorage (access + refresh token, expirações, nome, e-mail, foto) + SessionChanged.
                      GetAccessTokenAsync renova por POST /api/auth/refresh; SendAsync repete uma vez após 401;
                      SignOutAsync chama /api/auth/logout. Sem internet a sessão continua (vale o refresh token)
-  SyncService.cs     Sincronização: respostas finalizadas e recusas com SyncedAt nulo, por pesquisa, lotes de 20 em POST /api/sync
+  SyncService.cs     RunAsync(only:) sincroniza só uma resposta ou uma pesquisa (Views/SyncUi.cs: login e mensagens;
+                     botão no grupo da aba Respostas, no menu da pesquisa e em cada resposta da ResponsesListPage).
+                     Sincronização: respostas finalizadas e recusas com SyncedAt nulo, por pesquisa, lotes de 20 em POST /api/sync
                      (1º lote leva o .milacollect; manda ServerFormId quando a pesquisa veio/foi para o servidor). Mídia por PUT nas URLs pré-assinadas do B2 + /api/sync/media/confirm;
                      só marca "Sincronizada" com toda a mídia confirmada e se a resposta não foi editada no meio
                      (MarkSyncedAsync com UpdatedAt). Acorda o servidor antes (/api/health, aviso após 4 s). Automática ao
@@ -250,7 +256,7 @@ O app usa `WebAuthenticator`:
 2. Servidor (server\README.md): login, sincronização, pesquisas/equipe/convites, painel no site (respostas, filtros,
    exportação, compartilhar com QR code) e responder pelo link `/r/{slug}` feitos. Falta testar fotos/áudios no B2 de verdade.
 3. App: publicar, baixar (lista, código, públicas), convite e sincronizar na pesquisa da equipe (`ServerFormId`) feitos.
-4. Site: criar e editar pesquisas pelo navegador (hoje só pelo app).
+4. Site: editor de pesquisas feito (18/12/2026). Falta testar com a Mileni; os prints do início (`inicio-*`) são antigos.
 5. Ajustes menores:
    - RadioButtons do questionário ainda na cor padrão (cinza);
    - `ApplicationId` ainda é `com.companyname.milacollect`;

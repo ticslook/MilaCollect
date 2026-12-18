@@ -44,6 +44,9 @@ public class Form
     /// <summary>Código curto para baixar no app (ex.: K7Q2-MX).</summary>
     public string Code { get; set; } = "";
     public int CurrentVersion { get; set; } = 1;
+    /// <summary>Rascunho do editor do site (o .milacollect inteiro), ainda não publicado. null = sem rascunho.</summary>
+    public string? DraftJson { get; set; }
+    public DateTime? DraftUpdatedAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 

@@ -1,29 +1,47 @@
 @page "/baixar"
 @inject IConfiguration Config
-@inject NavigationManager Nav
 
 <PageTitle>Baixar o app · MilaCollect</PageTitle>
+<HeadContent><meta name="description" content="Baixe o MilaCollect para Android (arquivo APK) e veja como instalar." /></HeadContent>
 
 <div class="pagina">
     <div class="documento">
         <section class="aviso">
             <span class="cartao-icone"><Icone Nome="android" /></span>
             <h1>MilaCollect para Android</h1>
-            <p>O aplicativo está em teste fechado. Peça o arquivo de instalação (APK) à equipe da pesquisa. Em breve ele estará disponível para baixar aqui.</p>
-            <p>Ao instalar um APK, o Android pede para permitir “instalar apps desconhecidos” para o navegador ou o gerenciador de arquivos usado.</p>
-            <div class="acoes">
-                <a class="btn btn-principal" href="/">Voltar ao início</a>
-            </div>
+            <p>Coleta de pesquisas de campo, mesmo sem internet. Funciona em celulares e tablets com Android 5 ou mais novo.</p>
+            @if (Url is not null)
+            {
+                <div class="acoes">
+                    <a class="btn btn-principal" href="@Url" rel="nofollow"><Icone Nome="android" />Baixar o APK@(string.IsNullOrWhiteSpace(Versao) ? "" : $" (versão {Versao})")</a>
+                </div>
+                <p><small>O download vem do GitHub (página de versões do MilaCollect), em formato APK.</small></p>
+            }
+            else
+            {
+                <p>O aplicativo está em teste fechado. Peça o arquivo de instalação (APK) à equipe da pesquisa.</p>
+            }
+        </section>
+
+        <section class="cartao-p passos">
+            <h2>Como instalar</h2>
+            <ol>
+                <li><strong>Baixe o APK</strong> pelo botão acima, no próprio celular (ou envie o arquivo para ele pelo WhatsApp, Drive ou cabo).</li>
+                <li><strong>Abra o arquivo</strong> na notificação do download ou em <em>Arquivos → Downloads</em>.</li>
+                <li>Se o Android avisar <em>“Por segurança, seu telefone não tem permissão para instalar apps desconhecidos desta fonte”</em>, toque em <strong>Configurações</strong>, ligue <strong>Permitir desta fonte</strong> e volte.</li>
+                <li>Toque em <strong>Instalar</strong>. Se o Play Protect perguntar, escolha <strong>Instalar mesmo assim</strong> (o app ainda não está na Play Store).</li>
+            </ol>
+            <h3>Atualizar</h3>
+            <p>Baixe o APK novo e instale por cima: as pesquisas, respostas, fotos e áudios do aparelho <strong>continuam</strong>. Não desinstale antes, pois desinstalar apaga os dados que ainda não foram sincronizados ou transferidos.</p>
+            <h3>Depois de instalar</h3>
+            <p>O app abre direto, sem login. Para receber uma pesquisa criada no site: <strong>Pesquisas → Nova → Baixar do servidor</strong> e digite o código (ou entre com a conta Google para ver as da sua equipe).</p>
         </section>
     </div>
 </div>
 
 @code {
-    protected override void OnInitialized()
-    {
-        // Site__ApkUrl: link público do APK (ex.: arquivo no bucket). Definido, a página só redireciona.
-        var url = Config["Site:ApkUrl"];
-        if (!string.IsNullOrWhiteSpace(url) && Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps)
-            Nav.NavigateTo(uri.ToString());
-    }
+    // Site__ApkUrl: link do APK (padrão: a versão mais recente no GitHub Releases). Vazio = "peça à equipe".
+    private string? Url => Config["Site:ApkUrl"] is { Length: > 0 } u && Uri.TryCreate(u, UriKind.Absolute, out var uri)
+                                                     && uri.Scheme == Uri.UriSchemeHttps ? uri.ToString() : null;
+    private string? Versao => Config["Site:ApkVersao"];
 }

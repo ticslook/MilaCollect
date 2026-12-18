@@ -20,7 +20,7 @@ public static class FormEndpoints
         var api = app.MapGroup("/api").RequireAuthorization(ApiSetup.ApiPolicy);
 
         api.MapGet("/forms", (ClaimsPrincipal p, FormService s, CancellationToken ct) =>
-            Run(p, s, me => s.ListForUserAsync(me.Id, ct), ct));
+            Run(p, s, me => s.ListForUserAsync(me.Id, ct, publishedOnly: true), ct));
 
         api.MapPost("/forms/publish", (PublishRequest body, ClaimsPrincipal p, FormService s, CancellationToken ct) =>
             Run(p, s, me => s.PublishAsync(me, body, ct), ct));
@@ -62,6 +62,20 @@ public static class FormEndpoints
                 var file = await rs.ExportAsync(id, me.Id, SiteFilters.Parse(de, ate, entrevistador, origem), csv: formato == "csv",
                     useLabels: valores != "codigos", BaseUrl(http), ct);
                 return Results.File(file.Content, file.ContentType, file.FileName);
+            }
+            catch (FormException ex) { return Results.Text(ex.Message, "text/plain; charset=utf-8", statusCode: ex.Status); }
+        }).RequireAuthorization(ApiSetup.ApiPolicy).ExcludeFromDescription();
+
+        // .milacollect da pesquisa (versão publicada; ?rascunho=1 = o rascunho do editor, para dono/editor).
+        app.MapGet("/pesquisas/{id:guid}/questionario", async (Guid id, string? rascunho, ClaimsPrincipal p, FormEditorService editor,
+            FormService s, HttpContext http, CancellationToken ct) =>
+        {
+            var me = await AuthEndpoints.FindUserAsync(p, s.Db, ct);
+            if (me is null) return Results.Redirect($"/entrar?ReturnUrl={Uri.EscapeDataString(http.Request.Path + http.Request.QueryString)}");
+            try
+            {
+                var (json, name) = await editor.ExportAsync(id, me.Id, draft: rascunho == "1", ct);
+                return Results.File(System.Text.Encoding.UTF8.GetBytes(json), "application/octet-stream", name);
             }
             catch (FormException ex) { return Results.Text(ex.Message, "text/plain; charset=utf-8", statusCode: ex.Status); }
         }).RequireAuthorization(ApiSetup.ApiPolicy).ExcludeFromDescription();
