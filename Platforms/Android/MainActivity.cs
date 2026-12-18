@@ -43,7 +43,25 @@ namespace MilaCollect
         protected override void OnCreate(Bundle? savedInstanceState)
         {
             base.OnCreate(savedInstanceState);
+            LightStatusBarIcons();
             HandleIncomingIntent(Intent);
+        }
+
+        protected override void OnResume()
+        {
+            base.OnResume();
+            LightStatusBarIcons();
+        }
+
+        /// <summary>
+        /// Relógio e ícones da barra de status em branco: o topo de todas as telas é verde-escuro (Green800) e, com o
+        /// tema claro, o Android desenhava os ícones em preto.
+        /// </summary>
+        private void LightStatusBarIcons()
+        {
+            if (Window is null) return;
+            var controller = AndroidX.Core.View.WindowCompat.GetInsetsController(Window, Window.DecorView);
+            controller.AppearanceLightStatusBars = false;
         }
 
         protected override void OnNewIntent(Intent? intent)
