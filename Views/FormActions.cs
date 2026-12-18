@@ -120,7 +120,7 @@ public static class FormActions
             var result = page is MainPage main ? await main.RunBusyAsync("Publicando…", Work) : await Work();
             await Sheets.AlertAsync(result.Created ? "Pesquisa publicada" : "Versão publicada",
                 $"\"{local.Title}\" (versão {result.Version}) está no servidor. Código: {result.Code}.\n\n" +
-                "No site (milacollect.ticslook.com → Minhas pesquisas) você vê as respostas, convida a equipe e cria o link para responder pelo navegador.",
+                "No site (milacollect.com → Minhas pesquisas) você vê as respostas, convida a equipe e cria o link para responder pelo navegador.",
                 icon: Icons.Check);
         }
         catch (ServerFormsException ex)

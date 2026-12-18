@@ -150,7 +150,7 @@ Services/
                      (MarkSyncedAsync com UpdatedAt). Acorda o servidor antes (/api/health, aviso após 4 s). Automática ao
                      abrir com Wi-Fi e login (Configurações → "Sincronizar sozinho no Wi-Fi", padrão ligado)
   ServerFormsService Publicar/listar/baixar pesquisas e aceitar convite (/api/forms, /api/invites; enums como texto)
-  ApiConfig.cs       BaseUrl = https://milacollect.ticslook.com (Render; servidor em server\), CallbackScheme = "milacollect"
+  ApiConfig.cs       BaseUrl = https://milacollect.com (Render; servidor em server\; o APK 1.1 ainda usa milacollect.ticslook.com), CallbackScheme = "milacollect"
 Views/
   MainPage           Cabeçalho + 4 abas (Início, Pesquisas, Respostas, Menu) com barra inferior flutuante.
                      Respostas agrupadas por pesquisa (grupos recolhíveis, "Ver todas" e "Exportar").

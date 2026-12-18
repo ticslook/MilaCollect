@@ -125,7 +125,15 @@ public static class FormEndpoints
         });
     }
 
-    public static string BaseUrl(HttpContext http) => $"{http.Request.Scheme}://{http.Request.Host}{http.Request.PathBase}";
+    /// <summary>Endereço usado nos links compartilhados (convite, link público, planilha): o principal
+    /// (Site__CanonicalHost) quando configurado; senão o endereço por onde a requisição chegou.</summary>
+    public static string BaseUrl(HttpContext http)
+    {
+        var principal = http.RequestServices.GetService<IConfiguration>()?["Site:CanonicalHost"]?.Trim().TrimEnd('/');
+        if (!string.IsNullOrEmpty(principal))
+            return principal.Contains("://") ? principal : $"https://{principal}";
+        return $"{http.Request.Scheme}://{http.Request.Host}{http.Request.PathBase}";
+    }
 
     public static IResult Error(FormException ex) => Results.Json(new ApiError(ex.Code, ex.Message), statusCode: ex.Status);
 

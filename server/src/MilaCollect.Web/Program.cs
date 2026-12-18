@@ -1,3 +1,4 @@
+using MilaCollect.Web.Publico;
 using Microsoft.AspNetCore.ResponseCompression;
 using MilaCollect.Api;
 using MilaCollect.Web.Components;
@@ -18,6 +19,12 @@ builder.Services.AddResponseCompression(o =>
 });
 
 var app = builder.Build();
+
+// Endereço principal (Site__CanonicalHost): outros domínios redirecionam com 301 antes de qualquer outra coisa
+// (inclusive do pedido de login). A API e o login do app ficam de fora. O proxy do Render manda o host real nos
+// cabeçalhos X-Forwarded-*, por isso o UseForwardedHeaders vem antes (repeti-lo depois não tem efeito).
+app.UseForwardedHeaders();
+app.UseHostCanonico(app.Configuration);
 
 // Páginas de erro do site só fora da API (a API responde JSON). Precisa vir ANTES do UseRouting:
 // a reexecução em /not-found refaz o roteamento; depois dele o 404 saía com corpo vazio.

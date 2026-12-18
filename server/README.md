@@ -52,10 +52,27 @@ dotnet user-secrets --project src\MilaCollect.Web set "ConnectionStrings:Default
 | `Jwt__AccessTokenMinutes` / `Jwt__RefreshTokenDays` | não | Padrão 60 minutos / 60 dias. |
 | `B2__Bucket`, `B2__ServiceUrl`, `B2__Region` | não | Padrão `milacollect`, `https://s3.us-east-005.backblazeb2.com`, `us-east-005`. |
 | `Site__ApkUrl` | não | Link HTTPS do APK; com ele, `/baixar` redireciona para o arquivo. |
+| `Site__CanonicalHost` | não | Endereço principal (ex.: `milacollect.com`). Com ele, páginas abertas por outro domínio redirecionam com 301 para `https://milacollect.com` e os links de convite/compartilhar usam esse endereço. Vazio = desligado. Ligue só depois que o DNS e o certificado de `milacollect.com` estiverem ativos no Render. |
 | `Site__ContatoEmail` | não | E-mail de contato exibido na política de privacidade e nos termos. |
 
-**Google OAuth**: em "URIs de redirecionamento autorizados", cadastre `https://milacollect.ticslook.com/signin-google`
-(e `http://localhost:5215/signin-google` para testar localmente).
+**Domínios**: `milacollect.com` é o endereço principal. `www.milacollect.com`, `milacollect.com.br`,
+`www.milacollect.com.br`, `milacollect.ticslook.com` e o endereço `*.onrender.com` apontam para o mesmo serviço e, com
+`Site__CanonicalHost=milacollect.com`, redirecionam (301, mesmo caminho e query) para `https://milacollect.com`.
+Não redirecionam (continuam respondendo em qualquer domínio): `/api/*`, `/mobileauth/*`, `/signin-google`, `/_blazor/*`,
+`/_framework/*` e métodos que não sejam GET/HEAD. Assim o APK 1.1 (que chama `milacollect.ticslook.com`) segue
+funcionando e o UptimeRobot (`/api/health`) não segue redirecionamento. Os APKs a partir do próximo usam `milacollect.com`.
+
+No Render (Settings → Custom Domains), adicione `milacollect.com`, `www.milacollect.com`, `milacollect.com.br` e
+`www.milacollect.com.br` (mantenha `milacollect.ticslook.com`) e crie no registro.br os registros DNS que o Render indicar.
+
+**Google OAuth**: em "URIs de redirecionamento autorizados", cadastre:
+- `https://milacollect.com/signin-google` (principal: site e APKs novos);
+- `https://milacollect.ticslook.com/signin-google` (manter enquanto houver APK 1.1 em uso: o login do app começa nesse domínio);
+- `http://localhost:5215/signin-google` (testes locais).
+
+Em "Origens JavaScript autorizadas" não é preciso nada. Os domínios `.com.br` e `www.` não precisam de URI própria: o login
+começa em `/conta/entrar`, que é redirecionado para `milacollect.com` antes. Na tela de consentimento OAuth (Branding),
+inclua `milacollect.com` em "Domínios autorizados".
 
 **Segredos do GitHub** (backup): `NEON_DATABASE_URL` (de preferência um usuário só de leitura), `B2_KEY_ID` e
 `B2_APPLICATION_KEY` (chave com acesso só ao bucket `milacollect-backups`).
