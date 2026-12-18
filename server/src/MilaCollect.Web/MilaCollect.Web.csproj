@@ -1,5 +1,11 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
+  <PropertyGroup>
+    <!-- O SDK só inclui o pacote do _framework/blazor.web.js quando enxerga arquivos .razor na hora do restore.
+         O Dockerfile restaura só com os .csproj (cache de camada), então sem isto o editor ficava sem o script (404). -->
+    <RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\MilaCollect.Api\MilaCollect.Api.csproj" />
   </ItemGroup>
