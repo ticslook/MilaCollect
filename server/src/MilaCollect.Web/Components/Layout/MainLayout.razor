@@ -16,7 +16,10 @@
             <a href="/#em-breve">Em breve</a>
         </nav>
         <div class="topo-acoes">
-            <a class="btn btn-fantasma btn-p" href="/entrar">Entrar</a>
+            <AuthorizeView>
+                <Authorized><a class="btn btn-fantasma btn-p" href="/pesquisas">Minhas pesquisas</a></Authorized>
+                <NotAuthorized><a class="btn btn-fantasma btn-p" href="/entrar">Entrar</a></NotAuthorized>
+            </AuthorizeView>
             <a class="btn btn-claro btn-p" href="/baixar"><Icone Nome="android" />Baixar</a>
         </div>
     </div>

@@ -1,0 +1,30 @@
+@* Cabeçalho das páginas de uma pesquisa: título, papel e abas. *@
+<div class="painel-cabeca">
+    <a class="voltar" href="/pesquisas">← Minhas pesquisas</a>
+    <h1>@Titulo</h1>
+    <div class="chips-linha">
+        <span class="chip">@PainelBase.Papel(Papel)</span>
+        <span class="chip chip-claro">Versão @Versao</span>
+        <span class="chip chip-claro">Código @Codigo</span>
+    </div>
+    <nav class="abas" aria-label="Seções da pesquisa">
+        <a class="@(Aba == "respostas" ? "ativa" : null)" href="/pesquisas/@Id">Respostas</a>
+        @if (FormService.CanEdit(Papel))
+        {
+            <a class="@(Aba == "compartilhar" ? "ativa" : null)" href="/pesquisas/@Id/compartilhar">Compartilhar e equipe</a>
+        }
+    </nav>
+</div>
+@if (!string.IsNullOrEmpty(Ok)) { <p class="msg msg-ok" role="status">@Ok</p> }
+@if (!string.IsNullOrEmpty(Erro)) { <p class="msg msg-erro" role="alert">@Erro</p> }
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+    [Parameter] public string Titulo { get; set; } = "";
+    [Parameter] public FormRole? Papel { get; set; }
+    [Parameter] public int Versao { get; set; }
+    [Parameter] public string Codigo { get; set; } = "";
+    [Parameter] public string Aba { get; set; } = "";
+    [Parameter] public string? Ok { get; set; }
+    [Parameter] public string? Erro { get; set; }
+}

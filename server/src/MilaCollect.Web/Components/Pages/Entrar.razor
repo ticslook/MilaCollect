@@ -18,8 +18,8 @@
                             <p>@context.User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value</p>
                         </div>
                     </div>
-                    <p>O painel com suas pesquisas, equipe e respostas sincronizadas chega nas próximas versões.</p>
-                    <div class="acoes"><a class="btn btn-suave" href="/conta/sair">Sair</a></div>
+                    <p>Veja as pesquisas publicadas pelo app, as respostas sincronizadas, a equipe e o link para responder pelo navegador.</p>
+                    <div class="acoes"><a class="btn btn-principal" href="/pesquisas">Minhas pesquisas</a><a class="btn btn-suave" href="/conta/sair">Sair</a></div>
                 </Authorized>
                 <NotAuthorized>
                     <span class="cartao-icone"><Icone Nome="entrar" /></span>
@@ -33,7 +33,7 @@
                         <p><strong>Não foi possível entrar.</strong> A conta Google precisa ter um e-mail. Tente de novo.</p>
                     }
                     <p>Use sua conta Google. O aplicativo continua funcionando sem login; a conta serve para os recursos online, como sincronizar e trabalhar em equipe.</p>
-                    <div class="acoes"><a class="btn btn-principal" href="/conta/entrar">Entrar com Google</a></div>
+                    <div class="acoes"><a class="btn btn-principal" href="/conta/entrar?voltar=@Uri.EscapeDataString(Voltar)">Entrar com Google</a></div>
                     <p><small>Ao entrar, você concorda com os <a href="/termos">termos de uso</a> e a <a href="/privacidade">política de privacidade</a>.</small></p>
                 </NotAuthorized>
             </AuthorizeView>
@@ -44,6 +44,8 @@
 @code {
     [SupplyParameterFromQuery(Name = "indisponivel")] public string? IndisponivelQ { get; set; }
     [SupplyParameterFromQuery(Name = "erro")] public string? ErroQ { get; set; }
+    [SupplyParameterFromQuery(Name = "ReturnUrl")] public string? ReturnUrl { get; set; }
+    private string Voltar => ReturnUrl is { Length: > 0 } r && r.StartsWith('/') && !r.StartsWith("//") ? r : "/pesquisas";
     private bool Indisponivel => !string.IsNullOrEmpty(IndisponivelQ);
     private bool Erro => !string.IsNullOrEmpty(ErroQ);
 

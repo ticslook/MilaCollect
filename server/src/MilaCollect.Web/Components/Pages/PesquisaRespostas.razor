@@ -1,0 +1,140 @@
+@page "/pesquisas/{Id:guid}"
+@attribute [Authorize]
+@inherits PainelBase
+@inject ResponseService Respostas
+@using Microsoft.EntityFrameworkCore
+
+<PageTitle>@(form?.Title ?? "Pesquisa") · Respostas · MilaCollect</PageTitle>
+<HeadContent><meta name="robots" content="noindex" /></HeadContent>
+
+<div class="pagina painel">
+    <div class="container">
+        @if (problema is not null)
+        {
+            <section class="aviso"><h1>Pesquisa indisponível</h1><p>@problema</p><div class="acoes"><a class="btn btn-principal" href="/pesquisas">Minhas pesquisas</a></div></section>
+        }
+        else if (form is not null)
+        {
+            <Cabecalho Id="Id" Titulo="@form.Title" Papel="papel" Versao="form.CurrentVersion" Codigo="@form.Code" Aba="respostas" Ok="@Ok" Erro="@Erro" />
+
+            <form method="get" class="filtros" aria-label="Filtros">
+                <label class="campo"><span>De</span><input type="date" name="de" value="@De" /></label>
+                <label class="campo"><span>Até</span><input type="date" name="ate" value="@Ate" /></label>
+                <label class="campo"><span>Entrevistador</span>
+                    <select name="entrevistador">
+                        <option value="">Todos</option>
+                        @foreach (var n in entrevistadores) { <option value="@n" selected="@(n == Entrevistador)">@n</option> }
+                    </select>
+                </label>
+                <label class="campo"><span>Origem</span>
+                    <select name="origem">
+                        <option value="">App e link</option>
+                        <option value="app" selected="@(Origem == "app")">App</option>
+                        <option value="link" selected="@(Origem == "link")">Link</option>
+                    </select>
+                </label>
+                <div class="filtros-botoes">
+                    <button class="btn btn-principal btn-p" type="submit">Filtrar</button>
+                    @if (Filtrando) { <a class="btn btn-suave btn-p" href="/pesquisas/@Id">Limpar</a> }
+                </div>
+            </form>
+
+            <div class="barra-resultado">
+                <p><strong>@total</strong> @(total == 1 ? "resposta" : "respostas")@(Filtrando ? " com os filtros" : "")@(papel == FormRole.Interviewer ? " enviadas por você" : "")
+                    @if (recusas > 0) { <span class="suave"> · @recusas @(recusas == 1 ? "recusa" : "recusas") do termo</span> }</p>
+                @if (FormService.CanSeeAll(papel))
+                {
+                    <div class="exportar">
+                        <a class="btn btn-suave btn-p" href="@ExportUrl("xlsx")"><Icone Nome="planilha" />Exportar XLSX</a>
+                        <a class="btn btn-suave btn-p" href="@ExportUrl("csv")">CSV (.zip)</a>
+                        <a class="link-p" href="@(ExportUrl("xlsx") + "&valores=codigos")">XLSX com códigos</a>
+                    </div>
+                }
+            </div>
+
+            @if (linhas.Count == 0)
+            {
+                <section class="aviso aviso-p">
+                    <span class="cartao-icone"><Icone Nome="sync" /></span>
+                    <p>@(Filtrando ? "Nenhuma resposta com esses filtros." : "Nenhuma resposta ainda. No app, toque em Sincronizar; pelo link, as respostas aparecem aqui na hora.")</p>
+                </section>
+            }
+            else
+            {
+                <div class="tabela-rolagem">
+                    <table class="tabela">
+                        <thead><tr><th>Coletada em</th><th>Entrevistador</th><th>Aparelho / origem</th><th>Situação</th><th>Mídia</th><th><span class="sr">Abrir</span></th></tr></thead>
+                        <tbody>
+                            @foreach (var r in linhas)
+                            {
+                                <tr>
+                                    <td>@Data(r.CreatedAt)</td>
+                                    <td>@ResponseService.Interviewer(r)</td>
+                                    <td>@if (r.Source == ResponseSource.Link) { <span class="chip chip-claro">link</span> } else { @(r.DeviceName ?? "") }</td>
+                                    <td>@if (r.Refused) { <span class="chip chip-alerta">Recusou</span> } else { <span>Finalizada</span> }</td>
+                                    <td>@MidiaTexto(r)</td>
+                                    <td><a class="btn btn-suave btn-p" href="/pesquisas/@Id/respostas/@r.ResponseUid">Ver</a></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                @if (total > PorPagina)
+                {
+                    <nav class="paginas" aria-label="Páginas">
+                        @if (Pagina > 1) { <a class="btn btn-suave btn-p" href="@PaginaUrl(Pagina - 1)">← Anteriores</a> }
+                        <span>Página @Pagina de @((total + PorPagina - 1) / PorPagina)</span>
+                        @if (Pagina * PorPagina < total) { <a class="btn btn-suave btn-p" href="@PaginaUrl(Pagina + 1)">Próximas →</a> }
+                    </nav>
+                }
+            }
+        }
+    </div>
+</div>
+
+@code {
+    private const int PorPagina = 50;
+    [Parameter] public Guid Id { get; set; }
+    [SupplyParameterFromQuery(Name = "de")] public string? De { get; set; }
+    [SupplyParameterFromQuery(Name = "ate")] public string? Ate { get; set; }
+    [SupplyParameterFromQuery(Name = "entrevistador")] public string? Entrevistador { get; set; }
+    [SupplyParameterFromQuery(Name = "origem")] public string? Origem { get; set; }
+    [SupplyParameterFromQuery(Name = "pagina")] public int Pagina { get; set; }
+
+    private Form? form;
+    private FormRole? papel;
+    private string? problema;
+    private List<Response> linhas = new();
+    private List<string> entrevistadores = new();
+    private int total, recusas;
+
+    private bool Filtrando => !string.IsNullOrEmpty(De) || !string.IsNullOrEmpty(Ate) || !string.IsNullOrEmpty(Entrevistador) || !string.IsNullOrEmpty(Origem);
+
+    private string Filtros => $"de={Uri.EscapeDataString(De ?? "")}&ate={Uri.EscapeDataString(Ate ?? "")}&entrevistador={Uri.EscapeDataString(Entrevistador ?? "")}&origem={Uri.EscapeDataString(Origem ?? "")}";
+    private string ExportUrl(string formato) => $"/pesquisas/{Id}/exportar?formato={formato}&{Filtros}";
+    private string PaginaUrl(int p) => $"/pesquisas/{Id}?{Filtros}&pagina={p}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!await LoadUserAsync()) return;
+        if (Pagina < 1) Pagina = 1;
+        try
+        {
+            var (f, role, q) = await Respostas.QueryAsync(Id, Me!.Id, SiteFilters.Parse(De, Ate, Entrevistador, Origem), Ct);
+            form = f; papel = role;
+            total = await q.CountAsync(Ct);
+            recusas = await q.CountAsync(r => r.Refused, Ct);
+            linhas = await q.Include(r => r.Media).OrderByDescending(r => r.CreatedAt)
+                .Skip((Pagina - 1) * PorPagina).Take(PorPagina).ToListAsync(Ct);
+            entrevistadores = await Respostas.InterviewersAsync(Id, Me.Id, Ct);
+        }
+        catch (FormException ex) { problema = ex.Message; }
+    }
+
+    private static string MidiaTexto(Response r)
+    {
+        if (r.Media.Count == 0) return "—";
+        var ok = r.Media.Count(m => m.UploadedAt != null);
+        return ok == r.Media.Count ? $"{r.Media.Count} arquivo(s)" : $"{ok} de {r.Media.Count} enviados";
+    }
+}

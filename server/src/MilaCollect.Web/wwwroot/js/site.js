@@ -23,3 +23,19 @@
     }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
     itens.forEach(function (el) { obs.observe(el); });
 })();
+
+// Painel: copiar link/código e confirmar ações destrutivas.
+document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-copiar]');
+    if (b) {
+        var alvo = document.querySelector(b.getAttribute('data-copiar'));
+        if (!alvo) return;
+        var texto = alvo.textContent.trim();
+        var feito = function () { var t = b.textContent; b.textContent = 'Copiado!'; setTimeout(function () { b.textContent = t; }, 1600); };
+        if (navigator.clipboard) navigator.clipboard.writeText(texto).then(feito, function () { prompt('Copie:', texto); });
+        else prompt('Copie:', texto);
+        return;
+    }
+    var c = e.target.closest('[data-confirmar]');
+    if (c && !confirm(c.getAttribute('data-confirmar'))) e.preventDefault();
+});

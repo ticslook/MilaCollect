@@ -1,0 +1,79 @@
+@page "/convite"
+@page "/convite/{Code}"
+@inherits PainelBase
+
+<PageTitle>Convite · MilaCollect</PageTitle>
+<HeadContent><meta name="robots" content="noindex" /></HeadContent>
+
+<div class="pagina">
+    <div class="documento">
+        <section class="aviso">
+            <span class="cartao-icone"><Icone Nome="equipe" /></span>
+            @if (info is null)
+            {
+                <h1>Convite</h1>
+                <p>@(problema ?? "Digite o código do convite que você recebeu.")</p>
+                <form method="get" action="/convite" class="linha-form centro">
+                    <label class="campo"><span>Código</span><input name="codigo" value="@Codigo" placeholder="ABCD-1234" required autocomplete="off" /></label>
+                    <button class="btn btn-principal" type="submit">Abrir</button>
+                </form>
+            }
+            else
+            {
+                <h1>@info.FormTitle</h1>
+                <p><strong>@info.InvitedBy</strong> convidou você para a equipe desta pesquisa como <strong>@Papel(info.Role)</strong>.</p>
+                @if (!info.Valid)
+                {
+                    <p class="msg msg-erro">@info.Problem</p>
+                }
+                else if (Me is null)
+                {
+                    <p>Entre com a sua conta Google para aceitar.</p>
+                    <div class="acoes"><a class="btn btn-principal" href="/conta/entrar?voltar=@Uri.EscapeDataString("/convite/" + info.Code)"><Icone Nome="entrar" />Entrar com Google</a></div>
+                }
+                else
+                {
+                    <form method="post" @formname="aceitar" @onsubmit="AceitarAsync">
+                        <AntiforgeryToken />
+                        <div class="acoes"><button class="btn btn-principal" type="submit">Aceitar convite</button></div>
+                    </form>
+                    <p class="suave">Conectado como @Me.Email. Depois de aceitar, a pesquisa aparece no app em <strong>Pesquisas → Nova → Baixar do servidor</strong>.</p>
+                }
+                <p class="suave">Prefere pelo app? Menu → <strong>Aceitar convite</strong> → código <strong>@info.Code</strong>.</p>
+            }
+        </section>
+    </div>
+</div>
+
+@code {
+    [Parameter] public string? Code { get; set; }
+    [SupplyParameterFromQuery(Name = "codigo")] public string? Codigo { get; set; }
+
+    private InviteInfo? info;
+    private string? problema;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var code = Code ?? Codigo;
+        if (string.IsNullOrWhiteSpace(code)) return;
+        if (Code is null) { Nav.NavigateTo($"/convite/{Uri.EscapeDataString(FormService.NormalizeInviteCode(code))}"); return; }
+        if (Http.User.Identity?.IsAuthenticated == true)
+            await LoadUserOptionalAsync();
+        try { info = await Forms.InviteInfoAsync(code, BaseUrl, Me?.Email, Ct); }
+        catch (FormException ex) { problema = ex.Message; }
+    }
+
+    private async Task LoadUserOptionalAsync() =>
+        SetMe(await MilaCollect.Api.Auth.AuthEndpoints.FindUserAsync(Http.User, Forms.Db, Ct));
+
+    private async Task AceitarAsync()
+    {
+        if (Me is null || info is null) return;
+        try
+        {
+            var r = await Forms.AcceptInviteAsync(info.Code, Me, Ct);
+            Back($"/pesquisas/{r.FormId}", ok: $"Você entrou na equipe como {Papel(r.Role)}.");
+        }
+        catch (FormException ex) { problema = ex.Message; info = null; }
+    }
+}

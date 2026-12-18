@@ -1,0 +1,25 @@
+@* Coordenadas do GPS com mapa (OpenStreetMap) e link para abrir no mapa do celular. *@
+@using System.Globalization
+<div class="mapa-resp">
+    <p><strong>@Local.Display</strong>@if (Local.CapturedAt != DateTime.MinValue) { <span class="suave"> · @Local.CapturedAt.ToString("dd/MM/yyyy HH:mm")</span> }</p>
+    <iframe title="Mapa do local" loading="lazy" src="@Embed" referrerpolicy="no-referrer"></iframe>
+    <p class="links-mapa">
+        <a href="https://www.openstreetmap.org/?mlat=@Lat&mlon=@Lon#map=16/@Lat/@Lon" target="_blank" rel="noopener">Abrir no OpenStreetMap</a>
+        <a href="https://www.google.com/maps?q=@Lat,@Lon" target="_blank" rel="noopener">Abrir no Google Maps</a>
+    </p>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public MediaValue.LocationValue Local { get; set; } = default!;
+    private string Lat => Local.Latitude.ToString("0.000000", CultureInfo.InvariantCulture);
+    private string Lon => Local.Longitude.ToString("0.000000", CultureInfo.InvariantCulture);
+    private string Embed
+    {
+        get
+        {
+            var inv = CultureInfo.InvariantCulture;
+            double d = 0.004;
+            return $"https://www.openstreetmap.org/export/embed.html?bbox={(Local.Longitude - d).ToString(inv)},{(Local.Latitude - d).ToString(inv)},{(Local.Longitude + d).ToString(inv)},{(Local.Latitude + d).ToString(inv)}&layer=mapnik&marker={Lat},{Lon}";
+        }
+    }
+}

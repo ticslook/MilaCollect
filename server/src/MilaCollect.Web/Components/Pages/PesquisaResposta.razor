@@ -1,0 +1,138 @@
+@page "/pesquisas/{Id:guid}/respostas/{Uid:guid}"
+@attribute [Authorize]
+@inherits PainelBase
+@inject ResponseService Respostas
+@using System.Globalization
+
+<PageTitle>Resposta · MilaCollect</PageTitle>
+<HeadContent><meta name="robots" content="noindex" /></HeadContent>
+
+<div class="pagina painel">
+    <div class="container estreito">
+        @if (problema is not null)
+        {
+            <section class="aviso"><h1>Resposta indisponível</h1><p>@problema</p><div class="acoes"><a class="btn btn-principal" href="/pesquisas/@Id">Voltar</a></div></section>
+        }
+        else if (resposta is not null && form is not null)
+        {
+            <div class="painel-cabeca">
+                <a class="voltar" href="/pesquisas/@Id">← Respostas de @form.Title</a>
+                <h1>Resposta de @Data(resposta.CreatedAt)</h1>
+                <div class="chips-linha">
+                    <span class="chip">@ResponseService.Interviewer(resposta)</span>
+                    <span class="chip chip-claro">@(resposta.Source == ResponseSource.Link ? "Respondida pelo link" : resposta.DeviceName ?? "App")</span>
+                    <span class="chip chip-claro">Questionário v@(Math.Max(1, resposta.FormVersion))</span>
+                    @if (resposta.Refused) { <span class="chip chip-alerta">Recusou participar</span> }
+                </div>
+            </div>
+
+            @if (Local(FormDefinition.InterviewLocationKey) is { } locEnt)
+            {
+                <section class="cartao-p"><h2>Local da entrevista</h2><Mapa Local="locEnt" /></section>
+            }
+            @if (Audio(FormDefinition.InterviewAudioKey) is { } audEnt)
+            {
+                <section class="cartao-p"><h2>Gravação da entrevista</h2><AudioPlayer Url="@MidiaUrl(audEnt.File)" Duracao="audEnt.Seconds" Enviado="Enviado(audEnt.File)" /></section>
+            }
+
+            <section class="cartao-p respostas-lista">
+                @foreach (var q in perguntas)
+                {
+                    respostas.TryGetValue(q.Id, out var v);
+                    var visivel = q.IsVisible(respostas);
+                    if (!visivel && string.IsNullOrEmpty(v)) continue;
+                    <div class="resp-item">
+                        <p class="resp-pergunta">@(numeros.TryGetValue(q.Id, out var n) ? $"{n}. " : "")@q.Text</p>
+                        <div class="resp-valor">
+                            @if (string.IsNullOrEmpty(v))
+                            {
+                                <span class="suave">Sem resposta</span>
+                            }
+                            else if (q.Type == QuestionType.Photo)
+                            {
+                                <div class="fotos">
+                                    @foreach (var f in MediaValue.Photos(v))
+                                    {
+                                        @if (Enviado(f)) { <a href="@MidiaUrl(f)" target="_blank" rel="noopener"><img src="@MidiaUrl(f)" alt="Foto @f" loading="lazy" /></a> }
+                                        else { <span class="chip chip-alerta">@f ainda não enviada</span> }
+                                    }
+                                </div>
+                            }
+                            else if (q.Type == QuestionType.Audio && MediaValue.ParseAudio(v) is { } a)
+                            {
+                                <AudioPlayer Url="@MidiaUrl(a.File)" Duracao="a.Seconds" Enviado="Enviado(a.File)" />
+                            }
+                            else if (q.Type == QuestionType.Location && MediaValue.ParseLocation(v) is { } loc)
+                            {
+                                <Mapa Local="loc" />
+                            }
+                            else if (q.Type == QuestionType.Consent)
+                            {
+                                <span>@q.LabelFor(v)</span>
+                                @if (respostas.TryGetValue(q.ConsentAtKey, out var em) && DateTime.TryParse(em, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d))
+                                { <span class="suave"> em @d.ToString("dd/MM/yyyy HH:mm")</span> }
+                            }
+                            else
+                            {
+                                <span>@q.LabelFor(v)</span>
+                            }
+                            @if (q.HasOther && respostas.TryGetValue(q.OtherKey, out var outro) && !string.IsNullOrWhiteSpace(outro))
+                            {
+                                <p class="suave">@q.EffectiveOtherLabel: @outro</p>
+                            }
+                            @if (Audio(q.AudioKey) is { } ar)
+                            {
+                                <p class="suave">Áudio da resposta:</p>
+                                <AudioPlayer Url="@MidiaUrl(ar.File)" Duracao="ar.Seconds" Enviado="Enviado(ar.File)" />
+                            }
+                        </div>
+                    </div>
+                }
+                @foreach (var extra in extras)
+                {
+                    <div class="resp-item">
+                        <p class="resp-pergunta">@extra.Key <span class="suave">(pergunta de outra versão)</span></p>
+                        <div class="resp-valor">@extra.Value</div>
+                    </div>
+                }
+            </section>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+    [Parameter] public Guid Uid { get; set; }
+
+    private Form? form;
+    private Response? resposta;
+    private string? problema;
+    private List<Question> perguntas = new();
+    private Dictionary<string, string> respostas = new();
+    private Dictionary<string, int> numeros = new();
+    private List<KeyValuePair<string, string>> extras = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!await LoadUserAsync()) return;
+        try
+        {
+            var (f, _, r, def) = await Respostas.GetAsync(Id, Uid, Me!.Id, Ct);
+            form = f; resposta = r;
+            respostas = MilaCollect.Services.ExportCore.ParseAnswers(r.AnswersJson);
+            if (def is not null)
+            {
+                perguntas = def.AllQuestions().ToList();
+                numeros = def.QuestionNumbers();
+            }
+            var conhecidas = new HashSet<string>(perguntas.SelectMany(q => new[] { q.Id, q.AudioKey, q.OtherKey, q.ConsentAtKey }));
+            extras = respostas.Where(kv => !conhecidas.Contains(kv.Key) && !kv.Key.StartsWith('_') && !string.IsNullOrWhiteSpace(kv.Value)).ToList();
+        }
+        catch (FormException ex) { problema = ex.Message; }
+    }
+
+    private string MidiaUrl(string file) => $"/midia/{Uid}/{Uri.EscapeDataString(file)}";
+    private bool Enviado(string file) => resposta?.Media.Any(m => m.FileName == file && m.UploadedAt != null) == true;
+    private MediaValue.LocationValue? Local(string key) => respostas.TryGetValue(key, out var v) ? MediaValue.ParseLocation(v) : null;
+    private MediaValue.AudioValue? Audio(string key) => respostas.TryGetValue(key, out var v) ? MediaValue.ParseAudio(v) : null;
+}

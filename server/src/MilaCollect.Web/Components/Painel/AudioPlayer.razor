@@ -1,0 +1,17 @@
+@if (Enviado)
+{
+    <div class="audio-resp">
+        <audio controls preload="none" src="@Url"></audio>
+        <span class="suave">@MediaValue.Duration(Duracao) · <a href="@(Url)?baixar=true">baixar</a></span>
+    </div>
+}
+else
+{
+    <span class="chip chip-alerta">Áudio de @MediaValue.Duration(Duracao) ainda não enviado</span>
+}
+
+@code {
+    [Parameter] public string Url { get; set; } = "";
+    [Parameter] public int Duracao { get; set; }
+    [Parameter] public bool Enviado { get; set; }
+}

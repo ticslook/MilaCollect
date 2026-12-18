@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http.Features;
 using MilaCollect.Api.Auth;
 using MilaCollect.Api.Data;
+using MilaCollect.Api.Storage;
 using MilaCollect.Shared;
 
 namespace MilaCollect.Api.Forms;
@@ -49,6 +50,33 @@ public static class FormEndpoints
 
         api.MapPost("/invites/{code}/accept", (string code, ClaimsPrincipal p, FormService s, CancellationToken ct) =>
             Run(p, s, me => s.AcceptInviteAsync(code, me, ct), ct));
+
+        // ----- Site (cookie): exportar e abrir fotos/áudios -----
+        app.MapGet("/pesquisas/{id:guid}/exportar", async (Guid id, string? formato, string? valores, string? de, string? ate,
+            string? entrevistador, string? origem, ClaimsPrincipal p, ResponseService rs, FormService s, HttpContext http, CancellationToken ct) =>
+        {
+            var me = await AuthEndpoints.FindUserAsync(p, s.Db, ct);
+            if (me is null) return Results.Redirect($"/entrar?ReturnUrl={Uri.EscapeDataString(http.Request.Path + http.Request.QueryString)}");
+            try
+            {
+                var file = await rs.ExportAsync(id, me.Id, SiteFilters.Parse(de, ate, entrevistador, origem), csv: formato == "csv",
+                    useLabels: valores != "codigos", BaseUrl(http), ct);
+                return Results.File(file.Content, file.ContentType, file.FileName);
+            }
+            catch (FormException ex) { return Results.Text(ex.Message, "text/plain; charset=utf-8", statusCode: ex.Status); }
+        }).RequireAuthorization(ApiSetup.ApiPolicy).ExcludeFromDescription();
+
+        app.MapGet("/midia/{uid:guid}/{arquivo}", async (Guid uid, string arquivo, bool? baixar, ClaimsPrincipal p, ResponseService rs,
+            FormService s, IMediaStorage storage, CancellationToken ct) =>
+        {
+            var me = await AuthEndpoints.FindUserAsync(p, s.Db, ct);
+            if (me is null) return Results.Unauthorized();
+            var media = await rs.MediaAsync(uid, arquivo, me.Id, ct);
+            if (media is null) return Results.NotFound();
+            if (media.UploadedAt is null) return Results.Text("Este arquivo ainda não chegou ao servidor.", "text/plain; charset=utf-8", statusCode: 404);
+            if (!storage.IsConfigured) return Results.Text("Armazenamento indisponível.", "text/plain; charset=utf-8", statusCode: 503);
+            return Results.Redirect(storage.GetDownloadUrl(media.ObjectKey, baixar == true ? media.FileName : null, TimeSpan.FromMinutes(10)));
+        }).RequireAuthorization(ApiSetup.ApiPolicy).ExcludeFromDescription();
 
         // Pesquisas públicas: sem login.
         app.MapGet("/api/forms/public", async (string? busca, FormService s, CancellationToken ct) =>
@@ -101,4 +129,14 @@ public static class FormEndpoints
             return Error(ex);
         }
     }
+}
+
+/// <summary>Filtros vindos da URL do painel (de/ate = aaaa-mm-dd; origem = app|link).</summary>
+public static class SiteFilters
+{
+    public static ResponseFilter Parse(string? de, string? ate, string? entrevistador, string? origem) => new(
+        DateOnly.TryParse(de, System.Globalization.CultureInfo.InvariantCulture, out var d1) ? d1 : null,
+        DateOnly.TryParse(ate, System.Globalization.CultureInfo.InvariantCulture, out var d2) ? d2 : null,
+        string.IsNullOrWhiteSpace(entrevistador) ? null : entrevistador,
+        origem switch { "app" => ResponseSource.App, "link" => ResponseSource.Link, _ => null });
 }

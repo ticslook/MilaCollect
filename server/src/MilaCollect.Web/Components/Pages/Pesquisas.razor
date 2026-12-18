@@ -1,0 +1,67 @@
+@page "/pesquisas"
+@attribute [Authorize]
+@inherits PainelBase
+
+<PageTitle>Minhas pesquisas · MilaCollect</PageTitle>
+<HeadContent><meta name="robots" content="noindex" /></HeadContent>
+
+<div class="pagina painel">
+    <div class="container">
+        <div class="painel-cabeca">
+            <p class="sobretitulo">Painel</p>
+            <h1>Minhas pesquisas</h1>
+            <p class="lead-p">Pesquisas que você publicou pelo app e as das equipes de que participa.</p>
+        </div>
+        @if (!string.IsNullOrEmpty(Ok)) { <p class="msg msg-ok" role="status">@Ok</p> }
+        @if (!string.IsNullOrEmpty(Erro)) { <p class="msg msg-erro" role="alert">@Erro</p> }
+
+        @if (lista is null) { }
+        else if (lista.Count == 0)
+        {
+            <section class="aviso">
+                <span class="cartao-icone"><Icone Nome="editor" /></span>
+                <h2>Nenhuma pesquisa ainda</h2>
+                <p>No app, abra o menu da pesquisa (três pontos) e toque em <strong>Publicar no servidor</strong>, ou sincronize respostas. Se alguém convidou você, abra o link do convite.</p>
+            </section>
+        }
+        else
+        {
+            <div class="grade-pesquisas">
+                @foreach (var f in lista)
+                {
+                    <article class="cartao-pesquisa">
+                        <div class="chips-linha">
+                            <span class="chip">@Papel(f.Role)</span>
+                            @if (f.Visibility == FormVisibility.Public) { <span class="chip chip-claro">Pública</span> }
+                        </div>
+                        <h2><a href="/pesquisas/@f.Id">@f.Title</a></h2>
+                        @if (!string.IsNullOrWhiteSpace(f.Description)) { <p class="suave limita">@f.Description</p> }
+                        <p class="meta">Versão @f.CurrentVersion · @(f.ResponseCount == 1 ? "1 resposta" : $"{f.ResponseCount} respostas")@(f.Role == FormRole.Interviewer ? " suas" : "") · de @f.OwnerName</p>
+                        <div class="acoes-p">
+                            <a class="btn btn-principal btn-p" href="/pesquisas/@f.Id">Respostas</a>
+                            @if (FormService.CanEdit(f.Role)) { <a class="btn btn-suave btn-p" href="/pesquisas/@f.Id/compartilhar">Compartilhar</a> }
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+
+        <section class="cartao-p">
+            <h2>Recebeu um convite?</h2>
+            <form method="get" action="/convite" class="linha-form">
+                <label class="campo"><span>Código do convite</span><input name="codigo" placeholder="ABCD-1234" autocomplete="off" required /></label>
+                <button class="btn btn-suave" type="submit">Abrir convite</button>
+            </form>
+        </section>
+    </div>
+</div>
+
+@code {
+    private List<FormSummary>? lista;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!await LoadUserAsync()) return;
+        lista = await Forms.ListForUserAsync(Me!.Id, Ct);
+    }
+}

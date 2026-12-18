@@ -1,0 +1,240 @@
+@page "/pesquisas/{Id:guid}/compartilhar"
+@attribute [Authorize]
+@inherits PainelBase
+@inject PublicLinkService Links
+
+<PageTitle>@(form?.Title ?? "Pesquisa") · Compartilhar · MilaCollect</PageTitle>
+<HeadContent><meta name="robots" content="noindex" /></HeadContent>
+
+<div class="pagina painel">
+    <div class="container">
+        @if (problema is not null)
+        {
+            <section class="aviso"><h1>Pesquisa indisponível</h1><p>@problema</p><div class="acoes"><a class="btn btn-principal" href="/pesquisas">Minhas pesquisas</a></div></section>
+        }
+        else if (form is not null)
+        {
+            <Cabecalho Id="Id" Titulo="@form.Title" Papel="papel" Versao="form.CurrentVersion" Codigo="@form.Code" Aba="compartilhar" Ok="@Ok" Erro="@Erro" />
+
+            <div class="grade-2">
+                @* ---------- Link público ---------- *@
+                <section class="cartao-p" id="link">
+                    <h2><Icone Nome="link" /> Responder por link</h2>
+                    <p class="suave">Qualquer pessoa com o link responde pelo navegador, sem instalar nada e sem login. As respostas entram aqui com a origem “link”.</p>
+                    @if (link is not null)
+                    {
+                        var url = PublicLinkService.Url(BaseUrl, link.Slug);
+                        <div class="link-caixa">
+                            <div class="qr" aria-label="QR code do link">@((MarkupString)QrSvg(url))</div>
+                            <div>
+                                <p class="estado">
+                                    @if (fechado is null) { <span class="chip">Aberto</span> } else { <span class="chip chip-alerta">Fechado</span> <span class="suave">@fechado</span> }
+                                </p>
+                                <p class="url" id="url-link">@url</p>
+                                <div class="acoes-p">
+                                    <button type="button" class="btn btn-principal btn-p" data-copiar="#url-link">Copiar link</button>
+                                    <a class="btn btn-suave btn-p" href="@url" target="_blank" rel="noopener">Abrir</a>
+                                </div>
+                                <p class="suave">@contagem @(contagem == 1 ? "resposta" : "respostas") pelo link@(link.MaxResponses is int m ? $" de {m}" : "").</p>
+                            </div>
+                        </div>
+                    }
+                    <form method="post" @formname="link" @onsubmit="SalvarLinkAsync" class="form-coluna">
+                        <AntiforgeryToken />
+                        <label class="check"><input type="checkbox" name="ativo" value="1" checked="@(link?.IsOpen ?? true)" /> Link aberto para receber respostas</label>
+                        <div class="linha-form">
+                            <label class="campo"><span>Encerrar no fim do dia (opcional)</span><input type="date" name="encerra" value="@(link is null ? "" : PublicLinkService.ClosesOn(link)?.ToString("yyyy-MM-dd"))" /></label>
+                            <label class="campo"><span>Limite de respostas (opcional)</span><input type="number" min="1" name="limite" value="@link?.MaxResponses" /></label>
+                        </div>
+                        <label class="campo"><span>Mensagem de agradecimento (opcional)</span>
+                            <textarea name="mensagem" rows="2" maxlength="2000" placeholder="Obrigado por participar!">@link?.FinalMessage</textarea></label>
+                        <button class="btn btn-principal btn-p" type="submit">@(link is null ? "Criar link" : "Salvar")</button>
+                    </form>
+                </section>
+
+                @* ---------- Visibilidade e código ---------- *@
+                <section class="cartao-p">
+                    <h2><Icone Nome="aparelho" /> Baixar no app</h2>
+                    <p class="suave">No app: <strong>Pesquisas → Nova → Baixar do servidor</strong> e digite o código. Quem é da equipe vê a pesquisa na lista sem precisar do código.</p>
+                    <p class="codigo-grande" id="codigo">@form.Code</p>
+                    <button type="button" class="btn btn-suave btn-p" data-copiar="#codigo">Copiar código</button>
+                    @if (papel == FormRole.Owner)
+                    {
+                        <form method="post" @formname="visibilidade" @onsubmit="VisibilidadeAsync" class="form-coluna">
+                            <AntiforgeryToken />
+                            <input type="hidden" name="publica" value="@(form.Visibility == FormVisibility.Public ? "0" : "1")" />
+                            <p>@(form.Visibility == FormVisibility.Public
+                                ? "Pública: qualquer pessoa com login baixa pelo código e ela aparece na busca do app."
+                                : "Privada: só a equipe baixa a pesquisa.")</p>
+                            <button class="btn btn-suave btn-p" type="submit">@(form.Visibility == FormVisibility.Public ? "Tornar privada" : "Tornar pública")</button>
+                        </form>
+                    }
+                </section>
+            </div>
+
+            @* ---------- Equipe ---------- *@
+            <section class="cartao-p" id="equipe">
+                <h2><Icone Nome="equipe" /> Equipe</h2>
+                <p class="suave"><strong>Dono</strong>: tudo, inclusive equipe e link. <strong>Editor</strong>: publica versões, vê e exporta respostas, configura o link. <strong>Entrevistador</strong>: baixa a pesquisa e envia respostas; vê só as próprias.</p>
+                <div class="tabela-rolagem">
+                    <table class="tabela">
+                        <thead><tr><th>Pessoa</th><th>Papel</th><th>Desde</th>@if (papel == FormRole.Owner) { <th><span class="sr">Ações</span></th> }</tr></thead>
+                        <tbody>
+                            @foreach (var m in membros)
+                            {
+                                <tr>
+                                    <td><strong>@m.Name</strong><br /><span class="suave">@m.Email</span></td>
+                                    <td>
+                                        @if (papel == FormRole.Owner)
+                                        {
+                                            <form method="post" @formname="@($"papel-{m.UserId}")" @onsubmit="() => PapelAsync(m.UserId)" class="linha-form compacto">
+                                                <AntiforgeryToken />
+                                                <select name="papel" aria-label="Papel de @m.Name">
+                                                    @foreach (var r in Enum.GetValues<FormRole>()) { <option value="@r" selected="@(r == m.Role)">@Papel(r)</option> }
+                                                </select>
+                                                <button class="btn btn-suave btn-p" type="submit">Mudar</button>
+                                            </form>
+                                        }
+                                        else { @Papel(m.Role) }
+                                    </td>
+                                    <td>@Data(m.JoinedAt)</td>
+                                    @if (papel == FormRole.Owner)
+                                    {
+                                        <td>
+                                            <form method="post" @formname="@($"remover-{m.UserId}")" @onsubmit="() => RemoverAsync(m.UserId)">
+                                                <AntiforgeryToken />
+                                                <button class="btn btn-perigo btn-p" type="submit" data-confirmar="Remover @m.Name da equipe? As respostas já enviadas continuam na pesquisa.">Remover</button>
+                                            </form>
+                                        </td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                @if (papel == FormRole.Owner)
+                {
+                    <h3>Convidar</h3>
+                    <form method="post" @formname="convite" @onsubmit="ConvidarAsync" class="linha-form">
+                        <AntiforgeryToken />
+                        <label class="campo"><span>E-mail (opcional: sem e-mail, o link serve para várias pessoas)</span><input type="email" name="email" placeholder="nome@exemplo.com" /></label>
+                        <label class="campo"><span>Papel</span>
+                            <select name="papel">
+                                <option value="Interviewer">Entrevistador</option>
+                                <option value="Editor">Editor</option>
+                                <option value="Owner">Dono</option>
+                            </select>
+                        </label>
+                        <button class="btn btn-principal btn-p" type="submit">Criar convite</button>
+                    </form>
+                    @if (convites.Count > 0)
+                    {
+                        <h3>Convites ativos</h3>
+                        <ul class="lista-convites">
+                            @foreach (var c in convites)
+                            {
+                                var url = FormService.InviteUrl(BaseUrl, c.Code);
+                                <li>
+                                    <div>
+                                        <strong>@Papel(c.Role)</strong> · @(c.Email ?? "qualquer pessoa com o link") · vence em @Data(c.ExpiresAt)
+                                        <p class="url" id="convite-@c.Id">@url</p>
+                                        <p class="suave">No app: Menu → Aceitar convite → código <strong>@c.Code</strong></p>
+                                    </div>
+                                    <div class="acoes-p">
+                                        <button type="button" class="btn btn-suave btn-p" data-copiar="#convite-@c.Id">Copiar</button>
+                                        <form method="post" @formname="@($"cancelar-{c.Id}")" @onsubmit="() => CancelarAsync(c.Id)">
+                                            <AntiforgeryToken />
+                                            <button class="btn btn-perigo btn-p" type="submit">Cancelar</button>
+                                        </form>
+                                    </div>
+                                </li>
+                            }
+                        </ul>
+                    }
+                }
+            </section>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    private Form? form;
+    private FormRole? papel;
+    private string? problema, fechado;
+    private PublicLink? link;
+    private int contagem;
+    private List<MemberInfo> membros = new();
+    private List<Invite> convites = new();
+
+    private string Aqui => $"/pesquisas/{Id}/compartilhar";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!await LoadUserAsync()) return;
+        try
+        {
+            (form, papel) = await Forms.AccessAsync(Id, Me!.Id, ct: Ct);
+            if (!FormService.CanEdit(papel)) { problema = "Só o dono e os editores compartilham a pesquisa."; return; }
+            link = await Links.GetAsync(Id, Me.Id, Ct);
+            if (link is not null)
+            {
+                contagem = await Links.CountAsync(Id, Ct);
+                fechado = PublicLinkService.ClosedReason(link, contagem);
+            }
+            membros = await Forms.MembersAsync(Id, Me.Id, Ct);
+            convites = await Forms.PendingInvitesAsync(Id, Me.Id, Ct);
+        }
+        catch (FormException ex) { problema = ex.Message; }
+    }
+
+    private async Task Acao(Func<Task<string>> acao, string ancora)
+    {
+        if (Me is null) return;
+        try { var ok = await acao(); Back(Aqui, ok: ok); }
+        catch (FormException ex) { Back(Aqui, erro: ex.Message); }
+    }
+
+    private Task SalvarLinkAsync() => Acao(async () =>
+    {
+        DateOnly? encerra = DateOnly.TryParse(Form("encerra"), System.Globalization.CultureInfo.InvariantCulture, out var d) ? d : null;
+        int? limite = int.TryParse(Form("limite"), out var l) ? l : null;
+        await Links.SaveAsync(Id, Me!.Id, new LinkSettings(Form("ativo") == "1", encerra, limite, Form("mensagem")), Ct);
+        return "Link salvo.";
+    }, "link");
+
+    private Task VisibilidadeAsync() => Acao(async () =>
+    {
+        var publica = Form("publica") == "1";
+        await Forms.SetVisibilityAsync(Id, Me!.Id, publica ? FormVisibility.Public : FormVisibility.Private, Ct);
+        return publica ? "A pesquisa agora é pública." : "A pesquisa agora é privada.";
+    }, "");
+
+    private Task ConvidarAsync() => Acao(async () =>
+    {
+        var role = Enum.TryParse<FormRole>(Form("papel"), out var r) ? r : FormRole.Interviewer;
+        var invite = await Forms.CreateInviteAsync(Id, Me!.Id, Form("email"), role, Ct);
+        return $"Convite criado: copie o link abaixo e envie (código {invite.Code}).";
+    }, "equipe");
+
+    private Task PapelAsync(Guid userId) => Acao(async () =>
+    {
+        var role = Enum.TryParse<FormRole>(Form("papel"), out var r) ? r : FormRole.Interviewer;
+        await Forms.ChangeRoleAsync(Id, userId, role, Me!.Id, Ct);
+        return "Papel alterado.";
+    }, "equipe");
+
+    private Task RemoverAsync(Guid userId) => Acao(async () =>
+    {
+        await Forms.RemoveMemberAsync(Id, userId, Me!.Id, Ct);
+        return "Pessoa removida da equipe.";
+    }, "equipe");
+
+    private Task CancelarAsync(Guid inviteId) => Acao(async () =>
+    {
+        await Forms.RevokeInviteAsync(Id, inviteId, Me!.Id, Ct);
+        return "Convite cancelado.";
+    }, "equipe");
+}
