@@ -42,6 +42,9 @@ public partial class PesquisaPainel : ComponentBase, IDisposable
 
     protected override async Task OnInitializedAsync()
     {
+        // Pré-renderização (resposta HTML imediata): só o esqueleto. Os dados vêm quando a conexão interativa abre,
+        // sem consultar o banco duas vezes.
+        if (!RendererInfo.IsInteractive) return;
         var state = await Auth.GetAuthenticationStateAsync();
         if (state.User.UserId() is not Guid uid)
         {

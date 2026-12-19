@@ -1,0 +1,42 @@
+@* Esqueleto (skeleton) do painel e do editor: aparece já na resposta do servidor, enquanto a conexão interativa
+   abre e os dados carregam. Tem mais ou menos a altura do conteúdo final, para a página não "pular". *@
+<div class="esqueleto" role="status" aria-live="polite" aria-busy="true">
+    <span class="sr">@(Tipo == "editor" ? "Carregando o editor…" : "Carregando o painel…")</span>
+    <div class="painel-cabeca" aria-hidden="true">
+        <span class="esq esq-voltar"></span>
+        <span class="esq esq-titulo"></span>
+        <div class="esq-chips"><span class="esq"></span><span class="esq"></span><span class="esq"></span></div>
+    </div>
+    @if (Tipo == "editor")
+    {
+        <div aria-hidden="true">
+            <div class="cartao-p esq-cartao"><span class="esq esq-l70"></span><span class="esq esq-caixa"></span><span class="esq esq-l40"></span></div>
+            @for (var i = 0; i < 3; i++)
+            {
+                <div class="cartao-p esq-cartao"><span class="esq esq-l40"></span><span class="esq esq-l90"></span><span class="esq esq-l70"></span><span class="esq esq-l55"></span></div>
+            }
+        </div>
+    }
+    else
+    {
+        <div aria-hidden="true">
+            <div class="esq-abas"><span class="esq"></span><span class="esq"></span><span class="esq"></span><span class="esq"></span></div>
+            <span class="esq esq-l40 esq-aovivo"></span>
+            <div class="cartao-p esq-filtros"><span class="esq"></span><span class="esq"></span><span class="esq"></span><span class="esq"></span></div>
+            <div class="pv-kpis">@for (var i = 0; i < 4; i++) { <div class="pv-kpi esq-kpi"><span class="esq esq-l55"></span><span class="esq esq-num"></span></div> }</div>
+            <div class="pv-grade">
+                @for (var i = 0; i < 3; i++)
+                {
+                    <div class="pv-cartao"><span class="esq esq-l90"></span><span class="esq esq-l40"></span>
+                        @for (var j = 0; j < 4; j++) { <span class="esq esq-barra" style="width:@(90 - j * 18)%"></span> }
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>"painel" ou "editor".</summary>
+    [Parameter] public string Tipo { get; set; } = "painel";
+}

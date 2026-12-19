@@ -1,6 +1,6 @@
 @page "/pesquisas/{Id:guid}/editar"
 @attribute [Authorize]
-@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@rendermode @(new InteractiveServerRenderMode(prerender: true))
 
 <PageTitle>@(def is null ? "Editor" : $"Editar: {Short(def.Title, 50)}") · MilaCollect</PageTitle>
 <HeadContent><meta name="robots" content="noindex" /></HeadContent>
@@ -13,7 +13,7 @@
         }
         else if (def is null || meta is null)
         {
-            <section class="aviso aviso-p"><p>Carregando o editor…</p></section>
+            <Esqueleto Tipo="editor" />
         }
         else
         {

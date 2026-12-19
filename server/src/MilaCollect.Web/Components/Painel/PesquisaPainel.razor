@@ -1,6 +1,6 @@
 @page "/pesquisas/{Id:guid}/painel"
 @attribute [Authorize]
-@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@rendermode @(new InteractiveServerRenderMode(prerender: true))
 @using MilaCollect.Api.Dashboard
 
 <PageTitle>@(view is null ? "Painel" : $"Painel: {view.Form.Title}") · MilaCollect</PageTitle>
@@ -15,7 +15,7 @@
         }
         else if (view is null)
         {
-            <section class="aviso aviso-p"><p>Carregando o painel…</p></section>
+            <Esqueleto Tipo="painel" />
         }
         else
         {

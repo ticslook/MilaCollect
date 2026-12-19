@@ -908,3 +908,34 @@ body:not(:has(.hero)) .topo .conta summary { border-color: rgba(22, 56, 50, .18)
 .painel-vitrine { margin: 0 auto 28px; max-width: 1100px; border-radius: 22px; overflow: hidden; border: 1px solid rgba(218, 241, 222, .18); box-shadow: 0 30px 80px rgba(0, 0, 0, .35); background: var(--branco); }
 .painel-vitrine img { display: block; width: 100%; height: auto; -webkit-mask-image: linear-gradient(180deg, #000 82%, transparent); mask-image: linear-gradient(180deg, #000 82%, transparent); }
 @media (max-width: 720px) { .painel-vitrine { border-radius: 16px; max-width: 420px; } }
+
+/* ============ Rodapé sempre no fim da tela ============ */
+body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+body > main { flex: 1 0 auto; }
+
+/* ============ Esqueleto (painel e editor carregando) ============ */
+.esq { display: block; height: 14px; border-radius: 8px; background: linear-gradient(90deg, #e3ece6 0%, #eef4f0 40%, #e3ece6 80%); background-size: 300% 100%; animation: esq-brilho 1.4s ease-in-out infinite; }
+@keyframes esq-brilho { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+@media (prefers-reduced-motion: reduce) { .esq { animation: none; } }
+.esq-voltar { width: 150px; height: 16px; }
+.esq-titulo { width: min(70%, 460px); height: clamp(36px, 5vw, 52px); margin: 14px 0 12px; border-radius: 12px; }
+.esq-chips { display: flex; gap: 8px; }
+.esq-chips .esq { width: 72px; height: 26px; border-radius: 999px; }
+.esq-chips .esq + .esq { width: 110px; }
+.esq-abas { display: flex; gap: 22px; padding: 14px 0 12px; margin: 10px 0 22px; border-bottom: 1px solid var(--borda); }
+.esq-abas .esq { width: 90px; height: 18px; }
+.esq-aovivo { margin-bottom: 18px; }
+.esq-filtros { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.esq-filtros .esq { height: 52px; border-radius: 12px; }
+.esq-kpi { min-height: 94px; align-content: center; gap: 10px; }
+.esq-kpi .esq { background: rgba(218, 241, 222, .16); animation: none; }
+.esq-kpi .esq-num { width: 64px; height: 30px; }
+.esq-cartao { gap: 14px; }
+.esq-caixa { height: 44px; border-radius: 12px; }
+.esq-barra { height: 12px; }
+.esq-l90 { width: 90%; } .esq-l70 { width: 70%; } .esq-l55 { width: 55%; } .esq-l40 { width: 40%; }
+.esqueleto .pv-cartao { min-height: 230px; }
+@media (max-width: 720px) {
+    .esq-filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .esq-abas { gap: 14px; overflow: hidden; }
+}
