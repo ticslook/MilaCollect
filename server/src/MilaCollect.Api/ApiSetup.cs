@@ -207,6 +207,8 @@ public static class ApiSetup
     {
         // Ping do UptimeRobot: NÃO acessa o banco (o Neon pode dormir em paz).
         app.MapGet("/api/health", () => Results.Ok(new HealthResponse("ok", "MilaCollect", Version, DateTime.UtcNow)));
+        // Versão mais nova do app (atualização dentro do app). Sem login e sem banco; o app consulta 1x por dia.
+        app.MapGet("/api/app/latest", (IConfiguration config) => Results.Ok(AppRelease.From(config)));
 
         app.MapAuthEndpoints();
         app.MapSyncEndpoints();

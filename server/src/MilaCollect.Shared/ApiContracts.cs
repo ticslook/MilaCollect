@@ -104,6 +104,11 @@ public sealed record FormVersionsRequest(List<Guid>? Ids);
 /// <summary>POST /api/auth/web-session: abrir o painel da pesquisa no app (WebView) já logado.</summary>
 public sealed record WebSessionRequest(Guid FormId);
 public sealed record WebSessionResponse(string Url);
+
+/// <summary>GET /api/app/latest: versão mais nova do app. VersionCode 0 = nada a oferecer.
+/// MinimumVersionCode: abaixo dele, a atualização é obrigatória.</summary>
+public sealed record AppLatestResponse(string? VersionName, int VersionCode, string? Url, string? Size,
+    string[] Notes, int MinimumVersionCode);
 /// <summary>Só volta o que a pessoa ainda pode baixar (da equipe ou pública) e que tem versão publicada.</summary>
 public sealed record FormVersionInfo(Guid Id, int Version);
 

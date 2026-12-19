@@ -57,6 +57,11 @@ dotnet user-secrets --project src\MilaCollect.Web set "ConnectionStrings:Default
 | `Jwt__AccessTokenMinutes` / `Jwt__RefreshTokenDays` | não | Padrão 60 minutos / 60 dias. |
 | `B2__Bucket`, `B2__ServiceUrl`, `B2__Region` | não | Padrão `milacollect`, `https://s3.us-east-005.backblazeb2.com`, `us-east-005`. |
 | `Site__ApkUrl` | não | Link HTTPS do APK; com ele, `/baixar` redireciona para o arquivo. |
+| `Site__ApkVersao` | não | Versão mostrada em `/baixar` e no aviso de atualização do app (ex.: `1.5.0`). |
+| `Site__ApkTamanho` | não | Tamanho mostrado em `/baixar` e no aviso (ex.: `37,5 MB`). |
+| `Site__ApkVersionCode` | não | versionCode do APK publicado (ex.: `7`). Com ele e o `Site__ApkUrl`, o app 1.5.0+ oferece a atualização (`GET /api/app/latest`). Suba **só depois** de anexar o APK ao release. |
+| `Site__ApkNotas` | não | O que mudou, mostrado no aviso do app; itens separados por `\|`. |
+| `Site__ApkMinimoObrigatorio` | não | versionCode mínimo: abaixo dele o app só deixa continuar depois de atualizar. Vazio = nunca obrigatório. |
 | `Site__CanonicalHost` | não | Endereço principal (ex.: `milacollect.com`). Com ele, páginas abertas por outro domínio redirecionam com 301 para `https://milacollect.com` e os links de convite/compartilhar usam esse endereço. Vazio = desligado. Ligue só depois que o DNS e o certificado de `milacollect.com` estiverem ativos no Render. |
 | `Site__ContatoEmail` | não | E-mail de contato exibido na política de privacidade e nos termos. |
 | `Auth__LoginAntigo` | não | `true` (padrão) ainda aceita o login dos APKs 1.1/1.2, que recebem os tokens direto na URL `milacollect://`. Quando todos estiverem no APK 1.3 (código de uso único + PKCE), defina `false`. |
