@@ -884,3 +884,22 @@ body:not(:has(.hero)) .topo .conta summary { border-color: rgba(22, 56, 50, .18)
     .pv-grade-tabela .tabela th, .pv-grade-tabela .tabela td { padding: 3px 5px; font-size: 8pt; }
     a { color: inherit; text-decoration: none; }
 }
+
+/* ============ Quem faz (início) e /sobre ============ */
+.equipe { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; max-width: 900px; margin-inline: auto; }
+.equipe-cartao { display: grid; justify-items: center; text-align: center; align-content: start; gap: 6px; }
+.equipe-cartao .pessoa-foto { width: 112px; height: 112px; margin-bottom: 10px; }
+.pessoa-link { margin-top: 6px; font-weight: 600; font-size: .92rem; color: var(--g700); }
+.equipe-mais { text-align: center; margin-top: 32px; }
+.pessoa-foto { width: 160px; height: 160px; border-radius: 50%; object-fit: cover; background: var(--g100); border: 4px solid var(--branco); box-shadow: var(--sombra); }
+.pessoa-papel { font-size: .8rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--g700); }
+.sobre-lead { margin-top: 24px; font-size: 1.1rem; }
+.pessoa { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 32px; align-items: start; margin-top: 48px; padding: 32px; border-radius: var(--raio); background: var(--branco); border: 1px solid var(--borda); }
+.pessoa h2 { margin: 4px 0 14px; }
+.pessoa-fonte { font-size: .85rem; color: var(--texto-suave) !important; }
+@media (max-width: 720px) {
+    .equipe { grid-template-columns: minmax(0, 1fr); }
+    .pessoa { grid-template-columns: minmax(0, 1fr); justify-items: center; padding: 24px 20px; gap: 18px; }
+    .pessoa > div { text-align: left; }
+    .pessoa h2, .pessoa .pessoa-papel { text-align: center; }
+}
