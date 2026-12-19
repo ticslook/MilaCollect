@@ -26,7 +26,14 @@ public class FormRepository
     public event EventHandler? Changed;
 
     /// <summary>Questionários .milacollect que acompanham o app (Resources/Raw).</summary>
-    private static readonly string[] EmbeddedFormAssets = { "forms/rastreabilidade-cacau-unir.milacollect" };
+    private static readonly string[] EmbeddedFormAssets = { "forms/exemplo-milacollect.milacollect" };
+
+    /// <summary>
+    /// Pesquisas que vinham embutidas e saíram do app (1.5.1: a da UNIR, que é da pesquisa da Mileni).
+    /// Quem já tem continua com ela e com as respostas: na abertura ela só deixa de ser "Embutida" e passa a
+    /// "Importada" (não editável, pode duplicar e excluir de verdade). Instalações novas não a recebem.
+    /// </summary>
+    private static readonly string[] FormerEmbeddedIds = { "f0a9aef2-99ac-49bc-b738-38ebad52e56f" };
 
     /// <summary>
     /// Pesquisas embutidas que saíram do app (eram só de teste). Na abertura, a pesquisa e as respostas
@@ -79,6 +86,16 @@ public class FormRepository
 
             var stored = await DatabaseService.Instance.GetAllFormsAsync();
             foreach (var f in stored) _forms[f.Id] = f;
+
+            foreach (var id in FormerEmbeddedIds)
+            {
+                if (_forms.TryGetValue(id, out var former) && former.Origin == FormOrigin.Embedded)
+                {
+                    former.Origin = FormOrigin.Imported;
+                    former.IsEditable = false;
+                    await DatabaseService.Instance.SaveFormAsync(former);
+                }
+            }
 
             // Grava as pesquisas embutidas que ainda não existem (ou atualiza, se o arquivo tiver versão maior).
             var seeds = new List<FormDefinition>();

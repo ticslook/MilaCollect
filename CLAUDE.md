@@ -20,6 +20,9 @@ Toda a interface e as mensagens são em **português (pt-BR)**. A Mileni é quem
   por código, convite ou públicas; `ServerFormsService` + `Views/MainPage.Server.cs`). Menu → "Aceitar convite de equipe".
   Menu da pesquisa → "Publicar no servidor" (grava ServerId/PublishedVersion; a mesma versão substitui o texto).
   Baixada: Origin = Downloaded, editável só para dono/editor; versão maior no servidor = atualiza no lugar.
+- **Pesquisa embutida (1.5.1+)**: só a "Pesquisa de exemplo" (`Resources/Raw/forms/exemplo-milacollect.milacollect`, id
+  `exemplo-milacollect`, 9 perguntas genéricas). A da UNIR (pesquisa da Mileni) saiu do app: quem já tinha continua com ela e
+  as respostas; na abertura ela vira "Importada" (`FormRepository.FormerEmbeddedIds`). Nada da UNIR em conteúdo novo público.
 - **Pesquisa importada ou baixada não é editável**: só aplicar ou "Duplicar para editar" (cópia com novo id GUID).
   A embutida também não é editável; pode duplicar.
 - **Regra de versão**: com respostas na versão atual, mudanças de texto são livres; mudanças de estrutura

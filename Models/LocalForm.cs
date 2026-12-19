@@ -4,7 +4,7 @@ namespace MilaCollect.Models;
 
 public enum FormOrigin
 {
-    Embedded,   // vem junto com o app (ex.: cacau)
+    Embedded,   // vem junto com o app (a pesquisa de exemplo)
     Local,      // criada neste aparelho
     Imported,   // importada de arquivo .milacollect
     Downloaded  // baixada do servidor (futuro)

@@ -1,0 +1,149 @@
+{
+  "formato": "milacollect-form",
+  "versaoEsquema": 2,
+  "id": "exemplo-milacollect",
+  "versao": 1,
+  "autor": "MilaCollect",
+  "criadoEm": "2026-12-19T00:00:00Z",
+  "exportadoEm": "2026-12-19T00:00:00Z",
+  "formulario": {
+    "id": "exemplo-milacollect",
+    "schemaVersion": 2,
+    "version": 1,
+    "author": "MilaCollect",
+    "title": "Pesquisa de exemplo",
+    "description": "Um questionário curto para conhecer o MilaCollect: mostra os principais tipos de pergunta, a localização e a foto. Aplique para testar, veja as respostas e exporte. Quando quiser, apague ou duplique para editar.",
+    "showNumbers": true,
+    "blocks": [
+      {
+        "title": "Sobre a pessoa entrevistada",
+        "questions": [
+          {
+            "id": "q1_faixa_etaria",
+            "text": "Qual é a sua faixa de idade?",
+            "type": "SingleChoice",
+            "required": true,
+            "options": [
+              {
+                "value": "18_29",
+                "label": "18 a 29 anos"
+              },
+              {
+                "value": "30_44",
+                "label": "30 a 44 anos"
+              },
+              {
+                "value": "45_59",
+                "label": "45 a 59 anos"
+              },
+              {
+                "value": "60_mais",
+                "label": "60 anos ou mais"
+              }
+            ]
+          },
+          {
+            "id": "q2_moradores",
+            "text": "Quantas pessoas moram na casa?",
+            "type": "Number",
+            "required": true,
+            "validation": {
+              "min": 1,
+              "max": 30,
+              "decimals": 0
+            },
+            "options": []
+          },
+          {
+            "id": "q3_atividades",
+            "text": "Quais atividades geram renda para a família?",
+            "type": "MultiChoice",
+            "required": true,
+            "note": "Marque todas que se aplicam.",
+            "options": [
+              {
+                "value": "lavoura",
+                "label": "Lavoura"
+              },
+              {
+                "value": "criacao",
+                "label": "Criação de animais"
+              },
+              {
+                "value": "comercio",
+                "label": "Comércio"
+              },
+              {
+                "value": "emprego",
+                "label": "Emprego fora da propriedade"
+              }
+            ],
+            "allowOther": true,
+            "otherLabel": "Outra",
+            "otherValue": "outra",
+            "otherCode": "q3_atividades_outro"
+          },
+          {
+            "id": "q4_internet",
+            "text": "Há internet na casa?",
+            "type": "YesNo",
+            "required": true,
+            "options": []
+          }
+        ]
+      },
+      {
+        "title": "Opinião",
+        "questions": [
+          {
+            "id": "q5_satisfacao",
+            "text": "Como avalia o acesso a serviços de saúde na região?",
+            "type": "Likert",
+            "required": true,
+            "likertPoints": 5,
+            "likertStart": 1,
+            "likertMinLabel": "Muito ruim",
+            "likertMaxLabel": "Muito bom",
+            "options": []
+          },
+          {
+            "id": "q6_ultima_visita",
+            "text": "Quando recebeu a última visita de um agente de saúde?",
+            "type": "Date",
+            "required": false,
+            "options": []
+          },
+          {
+            "id": "q7_comentarios",
+            "text": "Gostaria de comentar mais alguma coisa?",
+            "type": "Paragraph",
+            "required": false,
+            "options": []
+          }
+        ]
+      },
+      {
+        "title": "Registro",
+        "questions": [
+          {
+            "id": "q8_local",
+            "text": "Localização da entrevista",
+            "type": "Location",
+            "required": false,
+            "desiredAccuracyMeters": 30,
+            "options": []
+          },
+          {
+            "id": "q9_foto",
+            "text": "Foto da fachada (opcional)",
+            "type": "Photo",
+            "required": false,
+            "maxPhotos": 1,
+            "allowGallery": true,
+            "options": []
+          }
+        ]
+      }
+    ]
+  }
+}
