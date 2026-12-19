@@ -46,7 +46,7 @@ public partial class MainPage
         {
             new SheetOption(minhas, "Minhas pesquisas e equipes", Icons.CloudDownload, "As que você publicou e as das equipes de que participa"),
             new SheetOption(codigo, "Digitar o código", Icons.Code, "Ex.: CACAU-7KQ2 (aparece no site, em Compartilhar)"),
-            new SheetOption(convite, "Aceitar convite de equipe", Icons.Link, "Código ou link do convite recebido"),
+            new SheetOption(convite, "Aceitar convite de equipe", Icons.Link, "QR Code, código ou link do convite recebido"),
             new SheetOption(publicas, "Pesquisas públicas", Icons.Search, "Buscar pelo título"),
         });
         try
@@ -148,12 +148,68 @@ public partial class MainPage
 
     private async Task AcceptInviteAsync()
     {
-        var code = await Sheets.PromptAsync("Aceitar convite", "Digite o código do convite ou cole o link que você recebeu.", "Aceitar",
-            placeholder: "ABCD-1234", maxLength: 200);
+        const string camera = "camera", imagem = "imagem", digitar = "digitar";
+        var how = await Sheets.ChooseAsync("Aceitar convite", new[]
+        {
+            new SheetOption(camera, "Ler QR Code", Icons.QrScan, "Tire uma foto do QR Code do convite (tela do site ou papel)"),
+            new SheetOption(imagem, "QR Code de uma imagem", Icons.Image, "Um print ou foto do QR que você recebeu"),
+            new SheetOption(digitar, "Digitar o código", Icons.Edit, "Código (ABCD-1234) ou link do convite")
+        }, "Peça o convite a quem criou a pesquisa: no site, Compartilhar → Equipe");
+        string? code = how switch
+        {
+            camera => await ReadInviteQrAsync(gallery: false),
+            imagem => await ReadInviteQrAsync(gallery: true),
+            digitar => await Sheets.PromptAsync("Aceitar convite", "Digite o código do convite ou cole o link que você recebeu.", "Aceitar",
+                placeholder: "ABCD-1234", maxLength: 200),
+            _ => null
+        };
         if (string.IsNullOrWhiteSpace(code)) return;
         var accepted = await RunBusyAsync("Aceitando o convite…", () => ServerFormsService.AcceptInviteAsync(code));
         var download = await RunBusyAsync("Baixando a pesquisa…", () => ServerFormsService.GetAsync(accepted.FormId));
         await SaveDownloadAsync(download);
+    }
+
+    /// <summary>Foto (câmera ou galeria) → texto do QR Code do convite; null se cancelou ou não leu (já avisou).</summary>
+    private async Task<string?> ReadInviteQrAsync(bool gallery)
+    {
+        FileResult? photo;
+        try
+        {
+            if (gallery) photo = await MediaPicker.Default.PickPhotoAsync(new MediaPickerOptions { Title = "Imagem do QR Code" });
+            else
+            {
+                if (!MediaPicker.Default.IsCaptureSupported)
+                {
+                    await Sheets.AlertAsync("Câmera indisponível", "Este aparelho não tem câmera disponível. Digite o código do convite.", icon: Icons.Camera);
+                    return null;
+                }
+                if (!await DevicePermissions.CameraAsync()) return null;
+                photo = await MediaPicker.Default.CapturePhotoAsync(new MediaPickerOptions { Title = "QR Code do convite" });
+            }
+        }
+        catch (PermissionException)
+        {
+            await DevicePermissions.CameraAsync();
+            return null;
+        }
+        if (photo is null) return null;
+
+        var text = await RunBusyAsync("Lendo o QR Code…", () => QrScanner.ReadAsync(photo.FullPath));
+        if (text is null)
+        {
+            await Sheets.AlertAsync("QR Code não encontrado",
+                "Não achei um QR Code na foto. Chegue mais perto, deixe o quadrado inteiro e nítido na imagem e tente de novo, " +
+                "ou digite o código do convite.", icon: Icons.QrScan);
+            return null;
+        }
+        if (!ServerFormsService.LooksLikeInvite(text))
+        {
+            await Sheets.AlertAsync("Não é um convite do MilaCollect",
+                "O QR Code lido não é de um convite de equipe. No site, o QR do convite fica em Compartilhar → Equipe → Convites ativos.",
+                icon: Icons.Warning);
+            return null;
+        }
+        return text;
     }
 
     /// <summary>Recarrega as listas depois de baixar/atualizar.</summary>

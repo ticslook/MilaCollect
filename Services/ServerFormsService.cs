@@ -83,6 +83,8 @@ public static class ServerFormsService
                 throw new ServerFormsException("Sua sessão expirou. Entre de novo com a conta Google.", needsLogin: true);
             if (!response.IsSuccessStatusCode)
                 throw new ServerFormsException(await SyncService.ErrorMessageAsync(response, ct));
+            // 204 (ações sem retorno, ex. apagar): o servidor não manda corpo.
+            if (response.StatusCode == HttpStatusCode.NoContent && typeof(T) == typeof(bool)) return (T)(object)true;
             return await response.Content.ReadFromJsonAsync<T>(Json, ct)
                    ?? throw new ServerFormsException("Resposta vazia do servidor.");
         }
@@ -105,6 +107,25 @@ public static class ServerFormsService
 
     public static Task<AcceptInviteResult> AcceptInviteAsync(string code, CancellationToken ct = default) =>
         SendAsync<AcceptInviteResult>(HttpMethod.Post, $"/api/invites/{Uri.EscapeDataString(InviteCode(code))}/accept", null, ct);
+
+    /// <summary>Só o dono: manda a pesquisa para a lixeira do site (30 dias; restaura pelo site).</summary>
+    public static Task<bool> MoveToTrashAsync(Guid serverId, CancellationToken ct = default) =>
+        SendAsync<bool>(HttpMethod.Delete, $"/api/forms/{serverId}", null, ct);
+
+    private sealed record WebSessionRequest(Guid FormId);
+    private sealed record WebSessionResponse(string Url);
+
+    /// <summary>Endereço de uso único (60 s) que abre o painel da pesquisa no site já logado (WebView do app).</summary>
+    public static async Task<string> PanelUrlAsync(Guid serverId, CancellationToken ct = default) =>
+        (await SendAsync<WebSessionResponse>(HttpMethod.Post, "/api/auth/web-session", new WebSessionRequest(serverId), ct)).Url;
+
+    /// <summary>QR lido: link …/convite/CODIGO ou o código puro (XXXX-XXXX).</summary>
+    public static bool LooksLikeInvite(string text)
+    {
+        var t = text.Trim();
+        if (t.Contains("://")) return t.Contains("/convite/", StringComparison.OrdinalIgnoreCase);
+        return System.Text.RegularExpressions.Regex.IsMatch(t, "^[A-Za-z0-9]{4}-?[A-Za-z0-9]{4}$");
+    }
 
     /// <summary>Aceita o código puro ou o link inteiro do convite (…/convite/ABCD-1234).</summary>
     public static string InviteCode(string text)

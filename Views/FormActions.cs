@@ -25,6 +25,7 @@ public static class FormActions
         const string excluir = "excluir";
         const string publicar = "publicar";
         const string sincronizar = "sincronizar";
+        const string painel = "painel";
         var pendentes = await SyncUi.PendingForFormAsync(formId);
 
         var options = new List<SheetOption>
@@ -42,6 +43,9 @@ public static class FormActions
                 local.ServerId is null ? "Equipe, painel no site e link para responder"
                 : local.PublishedVersion == local.Version ? $"Publicada (versão {local.Version}); envia de novo"
                 : $"Enviar a versão {local.Version} (no servidor: {local.PublishedVersion?.ToString() ?? "outra"})"));
+        // Painel do site (gráficos e respostas da equipe): pesquisa no servidor que a pessoa edita (dono/editor; o servidor confere).
+        if (local.ServerId is not null && (local.IsEditable || local.Origin != FormOrigin.Downloaded))
+            options.Add(new(painel, "Painel de respostas", Icons.Chart, "Gráficos e respostas da equipe, em tempo real"));
         if (pendentes > 0)
             options.Add(new(sincronizar, "Sincronizar respostas", Icons.Sync,
                 pendentes == 1 ? "Enviar ao servidor a resposta pendente desta pesquisa" : $"Enviar ao servidor as {pendentes} respostas pendentes desta pesquisa"));
@@ -95,6 +99,10 @@ public static class FormActions
                 else await SyncUi.RunAsync(_ => { }, r => r.FormId == formId, "nesta pesquisa");
                 return true;
 
+            case painel:
+                await PainelPage.OpenAsync(local);
+                return false;
+
             case excluir:
                 return await DeleteAsync(page, local);
         }
@@ -132,6 +140,48 @@ public static class FormActions
     private static async Task<bool> DeleteAsync(Page page, LocalForm local)
     {
         var count = await DatabaseService.Instance.CountResponsesAsync(local.Id);
+
+        // Pesquisa própria no servidor: pergunta se apaga também no site (vai para a lixeira de lá, 30 dias).
+        var server = await OwnServerFormAsync(page, local);
+        if (server is not null)
+        {
+            const string ambos = "ambos", local_ = "local";
+            var noSite = server.ResponseCount == 0 ? "nenhuma resposta no site"
+                : server.ResponseCount == 1 ? "1 resposta no site" : $"{server.ResponseCount} respostas no site";
+            var noAparelho = count == 0 ? "nenhuma neste aparelho" : count == 1 ? "1 neste aparelho" : $"{count} neste aparelho";
+            var choice = await Sheets.ChooseAsync("Apagar também no site?", new SheetOption[]
+            {
+                new(ambos, "Apagar no aparelho e no site", Icons.Delete,
+                    "Some para a equipe, o link e a busca param. Fica 30 dias na lixeira do site, com as respostas") { Destructive = true },
+                new(local_, "Só do aparelho", Icons.Assignment, "A pesquisa e as respostas continuam no site"),
+            }, $"\"{local.Title}\" é sua e está no servidor: {noSite}, {noAparelho}.");
+            if (choice is null) return false;
+            if (count > 0 && !await Sheets.ConfirmAsync("Apagar as respostas do aparelho",
+                    $"As {count} resposta(s) salvas neste aparelho (incluindo em andamento) também serão apagadas daqui. " +
+                    "As que já foram sincronizadas continuam no site" + (choice == ambos ? " (na lixeira, por 30 dias)." : "."),
+                    "Apagar", destructive: true, icon: Icons.Delete))
+                return false;
+            if (choice == ambos)
+            {
+                try
+                {
+                    Task<bool> Work() => ServerFormsService.MoveToTrashAsync(server.Id);
+                    _ = page is MainPage main ? await main.RunBusyAsync("Apagando no site…", Work) : await Work();
+                }
+                catch (Exception ex)
+                {
+                    var why = ex is ServerFormsException ? ex.Message : "O servidor respondeu de um jeito inesperado. Tente de novo.";
+                    await Sheets.AlertAsync("Não foi possível apagar no site", why + "\n\nNada foi apagado neste aparelho.", icon: Icons.Warning);
+                    return false;
+                }
+            }
+            await FormRepository.Instance.DeleteAsync(local.Id);
+            if (choice == ambos)
+                await Sheets.AlertAsync("Pesquisa apagada",
+                    "Apagada do aparelho e movida para a lixeira do site. Para desfazer, entre no site (Minhas pesquisas → Lixeira) " +
+                    "em até 30 dias e toque em Restaurar.", icon: Icons.Check);
+            return true;
+        }
         var message = count == 0
             ? $"Excluir a pesquisa \"{local.Title}\" deste aparelho?"
             : $"A pesquisa \"{local.Title}\" tem {count} resposta(s) salva(s) neste aparelho (incluindo em andamento).\n\n" +
@@ -143,6 +193,25 @@ public static class FormActions
 
         await FormRepository.Instance.DeleteAsync(local.Id);
         return true;
+    }
+
+    /// <summary>A pesquisa no servidor, se for da pessoa (dono). Sem login, sem internet ou servidor fora: null (apaga só no aparelho).</summary>
+    private static async Task<ServerFormsService.FormSummary?> OwnServerFormAsync(Page page, LocalForm local)
+    {
+        if (!Guid.TryParse(local.ServerId, out var sid) || !AuthService.Instance.IsSignedIn
+            || Connectivity.Current.NetworkAccess != NetworkAccess.Internet)
+            return null;
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            Task<List<ServerFormsService.FormSummary>> Work() => ServerFormsService.ListMineAsync(cts.Token);
+            var mine = page is MainPage main ? await main.RunBusyAsync("Conferindo no site…", Work) : await Work();
+            return mine.FirstOrDefault(f => f.Id == sid && f.Role == ServerFormsService.Role.Owner);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     /// <summary>Gera o .milabackup da pesquisa e oferece compartilhar ou salvar no aparelho.</summary>
