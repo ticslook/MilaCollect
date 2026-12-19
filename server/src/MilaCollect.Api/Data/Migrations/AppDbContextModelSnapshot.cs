@@ -63,6 +63,9 @@ namespace MilaCollect.Api.Data.Migrations
                     b.Property<int>("CurrentVersion")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Description")
                         .HasColumnType("text");
 
@@ -92,6 +95,8 @@ namespace MilaCollect.Api.Data.Migrations
 
                     b.HasIndex("Code")
                         .IsUnique();
+
+                    b.HasIndex("DeletedAt");
 
                     b.HasIndex("Visibility");
 

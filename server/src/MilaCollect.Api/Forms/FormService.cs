@@ -243,6 +243,8 @@ public sealed class FormService(AppDbContext db, Microsoft.Extensions.Options.IO
 
         if (serverFormId is Guid sid)
         {
+            if (await db.Forms.IgnoreQueryFilters().AnyAsync(f => f.Id == sid && f.DeletedAt != null, ct))
+                throw FormTrash.DeletedError();
             var member = await db.FormMembers.Include(m => m.Form)
                 .FirstOrDefaultAsync(m => m.FormId == sid && m.UserId == me.Id, ct);
             if (member?.Form is not null) return (member.Form, member.Role, false);
@@ -256,7 +258,8 @@ public sealed class FormService(AppDbContext db, Microsoft.Extensions.Options.IO
             // Pesquisa apagada no servidor: segue como antes (a da conta ou uma nova), para as respostas não se perderem.
         }
 
-        var own = await db.Forms.FirstOrDefaultAsync(f => f.OwnerId == me.Id && f.ClientFormId == clientFormId, ct);
+        var own = await db.Forms.IgnoreQueryFilters().FirstOrDefaultAsync(f => f.OwnerId == me.Id && f.ClientFormId == clientFormId, ct);
+        if (own?.DeletedAt is not null) throw FormTrash.DeletedError();
         if (own is not null) return (own, await RoleAsync(own.Id, me.Id, ct) ?? FormRole.Owner, false);
 
         var team = await db.FormMembers.Include(m => m.Form)
@@ -437,7 +440,7 @@ public sealed class FormService(AppDbContext db, Microsoft.Extensions.Options.IO
         for (int attempt = 0; ; attempt++)
         {
             var code = RandomCode();
-            if (attempt >= 5 || !await db.Forms.AnyAsync(f => f.Code == code, ct)) return code;
+            if (attempt >= 5 || !await db.Forms.IgnoreQueryFilters().AnyAsync(f => f.Code == code, ct)) return code;
         }
     }
 

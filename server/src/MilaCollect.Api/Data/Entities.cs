@@ -49,6 +49,8 @@ public class Form
     public DateTime? DraftUpdatedAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+    /// <summary>Na lixeira desde (null = ativa). Some de tudo (filtro global); apagada de vez após 30 dias (FormTrash).</summary>
+    public DateTime? DeletedAt { get; set; }
 
     public List<FormVersion> Versions { get; set; } = new();
     public List<FormMember> Members { get; set; } = new();

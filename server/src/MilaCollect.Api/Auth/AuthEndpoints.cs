@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.Google;
@@ -40,7 +40,43 @@ public static class AuthEndpoints
             return Results.Redirect("/");
         }).ExcludeFromDescription();
 
+        // WebView do app: troca o código de uso único (AppWebSessions) por um cookie do site curto e abre a página.
+        app.MapGet("/conta/app", async (string? c, HttpContext http, AppWebSessions sessions, AppDbContext db, CancellationToken ct) =>
+        {
+            var entry = sessions.Redeem(c);
+            var user = entry is { } e ? await db.Users.FindAsync([e.UserId], ct) : null;
+            if (user is null || entry is null)
+                return Results.Content("<!doctype html><meta charset=utf-8><meta name=viewport content=\"width=device-width\">" +
+                    "<p style=\"font-family:sans-serif;padding:24px\">O link expirou. Volte ao app e abra o painel de novo.</p>",
+                    "text/html; charset=utf-8", statusCode: StatusCodes.Status400BadRequest);
+            var identity = new ClaimsIdentity(new[]
+            {
+                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
+                new Claim(ClaimTypes.Name, user.Name),
+                new Claim(ClaimTypes.Email, user.Email),
+                new Claim("picture", user.PictureUrl ?? ""),
+                new Claim(AppWebSessions.AppClaim, "1")
+            }, AuthSchemes.Site);
+            await http.SignInAsync(AuthSchemes.Site, new ClaimsPrincipal(identity),
+                new AuthenticationProperties { IsPersistent = false, ExpiresUtc = DateTimeOffset.UtcNow.Add(AppWebSessions.CookieLifetime) });
+            return Results.Redirect(entry.Value.Path);
+        }).ExcludeFromDescription().RequireRateLimiting(ApiSetup.AuthRateLimit);
+
         var api = app.MapGroup("/api");
+
+        // O app pede o código para abrir o painel da pesquisa na WebView (só dono e editor).
+        api.MapPost("/auth/web-session", async (WebSessionRequest body, ClaimsPrincipal p, AppDbContext db, AppWebSessions sessions,
+            Forms.FormService forms, HttpContext http, CancellationToken ct) =>
+        {
+            var me = await FindUserAsync(p, db, ct);
+            if (me is null) return Results.Unauthorized();
+            var role = await forms.RoleAsync(body.FormId, me.Id, ct);
+            if (!Forms.FormService.CanSeeAll(role))
+                return Results.Json(new ApiError("sem_permissao", "Só o dono e os editores veem o painel desta pesquisa."),
+                    statusCode: StatusCodes.Status403Forbidden);
+            var code = sessions.Issue(me.Id, $"/pesquisas/{body.FormId}/painel");
+            return Results.Ok(new WebSessionResponse($"{Forms.FormEndpoints.BaseUrl(http)}/conta/app?c={code}"));
+        }).RequireAuthorization(ApiSetup.ApiPolicy).RequireRateLimiting(ApiSetup.AccountRateLimit);
 
         api.MapPost("/auth/troca", async (LoginExchangeRequest body, MobileLoginCodes codes, AppDbContext db, TokenService tokens,
             HttpContext http, IOptions<JwtOptions> jwt, CancellationToken ct) =>
@@ -90,7 +126,7 @@ public static class AuthEndpoints
             var me = await FindUserAsync(user, db, ct);
             if (me is null) return Results.Unauthorized();
 
-            var keys = await db.MediaFiles
+            var keys = await db.MediaFiles.IgnoreQueryFilters()
                 .Where(m => m.Response!.Form!.OwnerId == me.Id || m.Response!.SubmittedById == me.Id)
                 .Select(m => m.ObjectKey).ToListAsync(ct);
             if (keys.Count > 0 && !storage.IsConfigured)

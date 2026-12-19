@@ -100,6 +100,10 @@ public sealed record FormSummary(
 /// <summary>Questionário para baixar: Definition = o .milacollect da versão atual.</summary>
 /// <summary>POST /api/forms/versions: o app pergunta só a versão publicada das pesquisas baixadas (sem o questionário).</summary>
 public sealed record FormVersionsRequest(List<Guid>? Ids);
+
+/// <summary>POST /api/auth/web-session: abrir o painel da pesquisa no app (WebView) já logado.</summary>
+public sealed record WebSessionRequest(Guid FormId);
+public sealed record WebSessionResponse(string Url);
 /// <summary>Só volta o que a pessoa ainda pode baixar (da equipe ou pública) e que tem versão publicada.</summary>
 public sealed record FormVersionInfo(Guid Id, int Version);
 

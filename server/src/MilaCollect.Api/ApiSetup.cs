@@ -58,6 +58,7 @@ public static class ApiSetup
         services.Configure<LimitsOptions>(config.GetSection(LimitsOptions.Section));
         services.AddMemoryCache();
         services.AddSingleton<MobileLoginCodes>();
+        services.AddSingleton<AppWebSessions>();
 
         services.AddSingleton(TimeProvider.System);
         services.Configure<JwtOptions>(config.GetSection(JwtOptions.Section));
@@ -68,6 +69,8 @@ public static class ApiSetup
         services.AddScoped<FormEditorService>();
         services.AddScoped<ResponseService>();
         services.AddScoped<PublicLinkService>();
+        services.AddScoped<FormTrash>();
+        services.AddHostedService<FormTrashCleanup>();
         services.AddSingleton<Dashboard.DashboardNotifier>();
         services.AddScoped<Dashboard.DashboardService>();
 

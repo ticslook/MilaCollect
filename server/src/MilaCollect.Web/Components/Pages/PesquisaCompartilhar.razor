@@ -136,10 +136,11 @@
                             {
                                 var url = FormService.InviteUrl(BaseUrl, c.Code);
                                 <li>
-                                    <div>
+                                    <div class="qr qr-convite" aria-label="QR code do convite">@((MarkupString)QrSvg(url))</div>
+                                    <div class="convite-texto">
                                         <strong>@Papel(c.Role)</strong> · @(c.Email ?? "qualquer pessoa com o link") · vence em @Data(c.ExpiresAt)
                                         <p class="url" id="convite-@c.Id">@url</p>
-                                        <p class="suave">No app: Menu → Aceitar convite → código <strong>@c.Code</strong></p>
+                                        <p class="suave">No app: Menu → Aceitar convite → <strong>Ler QR Code</strong> (aponte para o quadrado ao lado) ou digite o código <strong>@c.Code</strong></p>
                                     </div>
                                     <div class="acoes-p">
                                         <button type="button" class="btn btn-suave btn-p" data-copiar="#convite-@c.Id">Copiar</button>

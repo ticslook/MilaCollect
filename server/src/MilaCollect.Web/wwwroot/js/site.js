@@ -1,5 +1,8 @@
 // MilaCollect: só o essencial (cabeçalho ao rolar e revelação das seções). Sem dependências.
 (function () {
+    // Página aberta pelo app (WebView): "Gerar PDF" chama a impressão do Android (o app intercepta este endereço).
+    if (document.querySelector('[data-modo-app]'))
+        window.MilaApp = { imprimir: function () { location.href = 'milacollect-imprimir://painel'; } };
     var topo = document.querySelector('[data-topo]');
     if (topo && document.querySelector('.hero')) {
         var marcar = function () { topo.classList.toggle('rolado', window.scrollY > 40); };

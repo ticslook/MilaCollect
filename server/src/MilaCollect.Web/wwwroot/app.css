@@ -319,6 +319,9 @@ p { margin: 0; }
 
 /* ---------- Páginas de texto (privacidade, termos, avisos) ---------- */
 .pagina { padding: 128px 0 96px; }
+/* Aberto pelo app (WebView, sem cabeçalho do site): sem o espaço do cabeçalho e sem o "voltar" do site. */
+body:has([data-modo-app]) .pagina { padding: 18px 0 40px; }
+body:has([data-modo-app]) .voltar { display: none; }
 .documento { width: min(100% - 40px, 760px); margin-inline: auto; }
 .documento h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); letter-spacing: -0.035em; }
 .documento .atualizado { margin-top: 12px; color: var(--texto-suave); font-size: .92rem; }
@@ -444,6 +447,9 @@ p { margin: 0; }
 .check input { width: 20px; height: 20px; accent-color: var(--g700); }
 .btn-perigo { background: #FBE3E1; color: #8A1C12; }
 .btn-perigo:hover { background: #F6CBC7; color: #8A1C12; }
+.lixeira-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.lixeira-lista li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 14px; border: 1px solid var(--borda); border-radius: 14px; background: var(--surface); }
+.lixeira-lista li > div:first-child { display: grid; gap: 2px; min-width: 0; }
 .filtros { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; background: var(--branco); border: 1px solid var(--borda); border-radius: var(--raio-p); padding: 16px 18px; margin: 18px 0; }
 .filtros .campo { flex: 1 1 150px; }
 .filtros-botoes { display: flex; gap: 8px; }
@@ -481,6 +487,8 @@ p { margin: 0; }
 .codigo-grande { font-size: 2rem; font-weight: 800; letter-spacing: .08em; color: var(--g800); }
 .lista-convites { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
 .lista-convites li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 14px; border: 1px solid var(--borda); border-radius: 14px; }
+.lista-convites .qr-convite svg { width: 112px; height: 112px; border: 1px solid var(--borda); }
+.lista-convites .convite-texto { flex: 1 1 260px; min-width: 0; }
 
 @media (max-width: 900px) {
     .grade-2 { grid-template-columns: 1fr; }
@@ -625,8 +633,10 @@ label.r-btn { justify-self: start; }
 }
 
 /* ---------- Topo do painel (logado) ---------- */
-.topo-painel .topo-links a { opacity: .85; }
-.conta { position: relative; margin-left: 14px; }
+.conta { position: relative; }
+/* Sobre o topo escuro da página inicial (antes de rolar), a borda da conta fica clara. */
+.topo:not(.rolado) .conta summary { border-color: rgba(255, 255, 255, .35); }
+body:not(:has(.hero)) .topo .conta summary { border-color: rgba(22, 56, 50, .18); }
 .conta summary { list-style: none; display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 4px 12px 4px 4px; border-radius: 999px; border: 1px solid rgba(22, 56, 50, .18); font-weight: 600; font-size: .93rem; }
 .conta summary::-webkit-details-marker { display: none; }
 .conta summary img, .conta-inicial { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
@@ -730,8 +740,6 @@ label.r-btn { justify-self: start; }
     .ed-q-corpo { padding: 4px 12px 16px; }
     .ed-q-resumo { padding: 12px; }
     .conta-nome { display: none; }
-    .topo-painel .topo-links { display: none; }
-    .topo-painel .conta { margin-left: auto; }
 }
 .btn:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; transform: none; }
 

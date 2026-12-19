@@ -19,6 +19,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     /// <summary>Chaves do ASP.NET Data Protection (cookies sobrevivem aos reinícios do Render).</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
+    // Respostas, versões, equipe e convites de pesquisa na lixeira ficam fora das consultas que passam pela pesquisa:
+    // é o que se quer (ver o filtro em Form), então o aviso do EF sobre isso fica desligado.
+    protected override void OnConfiguring(DbContextOptionsBuilder options) =>
+        options.ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning));
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.Entity<User>(e =>
@@ -46,6 +51,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.DraftJson).HasColumnType("jsonb");
             e.HasIndex(x => new { x.OwnerId, x.ClientFormId }).IsUnique();   // uma pesquisa do app por conta
             e.HasIndex(x => x.Visibility);
+            e.HasIndex(x => x.DeletedAt);
+            // Pesquisa na lixeira some de listas, busca, download, link público, painel e sincronização.
+            // Lixeira, restaurar e limpeza usam IgnoreQueryFilters (ver FormTrash).
+            e.HasQueryFilter(x => x.DeletedAt == null);
             e.Property(x => x.ClientFormId).HasMaxLength(100);
             e.Property(x => x.Title).HasMaxLength(300);
             e.Property(x => x.Code).HasMaxLength(16);

@@ -26,7 +26,8 @@
             <p class="lead">Monte o questionário, aplique no celular em qualquer canto do Brasil e leve para casa uma planilha pronta para análise. Foto, GPS, áudio e termo de consentimento, tudo no mesmo lugar.</p>
             <div class="acoes">
                 <a class="btn btn-claro" href="/baixar"><Icone Nome="android" />Baixar para Android</a>
-                <a class="btn btn-fantasma" href="/entrar"><Icone Nome="entrar" />Entrar</a>
+                @if (Logado) { <a class="btn btn-fantasma" href="/pesquisas"><Icone Nome="seta" />Minhas pesquisas</a> }
+                else { <a class="btn btn-fantasma" href="/entrar"><Icone Nome="entrar" />Entrar</a> }
             </div>
             <ul class="hero-fatos" aria-label="Destaques">
                 <li><strong>17</strong><span>tipos de pergunta</span></li>
@@ -280,7 +281,8 @@
         <p>Gratuito. Funciona em celulares e tablets Android.</p>
         <div class="acoes centro">
             <a class="btn btn-claro" href="/baixar"><Icone Nome="android" />Baixar para Android</a>
-            <a class="btn btn-fantasma" href="/entrar"><Icone Nome="entrar" />Entrar</a>
+            @if (Logado) { <a class="btn btn-fantasma" href="/pesquisas"><Icone Nome="seta" />Minhas pesquisas</a> }
+                else { <a class="btn btn-fantasma" href="/entrar"><Icone Nome="entrar" />Entrar</a> }
         </div>
     </div>
 </section>
@@ -289,11 +291,12 @@
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
     [Inject] private NavigationManager Nav { get; set; } = default!;
 
-    // Quem já entrou vai direto ao painel: a apresentação é para visitantes.
+    // Quem já entrou também vê a apresentação (sugestão da Mileni); o botão "Entrar" vira "Minhas pesquisas".
+    private bool Logado;
+
     protected override async Task OnInitializedAsync()
     {
-        if (AuthState is not null && (await AuthState).User.Identity?.IsAuthenticated == true)
-            Nav.NavigateTo("/pesquisas");
+        Logado = AuthState is not null && (await AuthState).User.Identity?.IsAuthenticated == true;
     }
 
     private static readonly string[] Onda = ["30%", "55%", "80%", "45%", "95%", "60%", "35%", "70%", "50%", "85%", "40%", "65%", "25%", "75%"];

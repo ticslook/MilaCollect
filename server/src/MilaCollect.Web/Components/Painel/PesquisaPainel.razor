@@ -30,7 +30,7 @@
                 <span class="suave pv-dica">Novas respostas do app e do link aparecem sozinhas.</span>
                 @* PDF pelo próprio navegador ("Salvar como PDF" na janela de impressão): nada roda no servidor. *@
                 <button type="button" class="btn btn-suave btn-p pv-pdf"
-                        onclick="document.querySelectorAll('.pv-gerado').forEach(e=>e.textContent=new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}));window.print()">
+                        onclick="document.querySelectorAll('.pv-gerado').forEach(e=>e.textContent=new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}));(window.MilaApp?MilaApp.imprimir():window.print())">
                     Gerar PDF
                 </button>
             </div>

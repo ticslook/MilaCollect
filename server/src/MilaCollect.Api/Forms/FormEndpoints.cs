@@ -29,6 +29,10 @@ public static class FormEndpoints
         api.MapGet("/forms/{id:guid}", (Guid id, ClaimsPrincipal p, FormService s, CancellationToken ct) =>
             Run(p, s, me => s.DownloadAsync(id, me.Id, ct), ct));
 
+        // Só o dono: vai para a lixeira (30 dias; restaurar ou apagar de vez pelo site).
+        api.MapDelete("/forms/{id:guid}", (Guid id, ClaimsPrincipal p, FormService s, FormTrash trash, CancellationToken ct) =>
+            Run(p, s, async me => { await trash.MoveToTrashAsync(id, me.Id, ct); return true; }, ct));
+
         api.MapPost("/forms/versions", (FormVersionsRequest body, ClaimsPrincipal p, FormService s, CancellationToken ct) =>
             Run(p, s, me => s.VersionsAsync(me.Id, body.Ids ?? new(), ct), ct));
 

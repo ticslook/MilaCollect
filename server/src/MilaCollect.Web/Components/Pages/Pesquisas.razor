@@ -2,6 +2,7 @@
 @attribute [Authorize]
 @inherits PainelBase
 @inject FormEditorService Editor
+@inject FormTrash Lixeira
 
 <PageTitle>Minhas pesquisas · MilaCollect</PageTitle>
 <HeadContent><meta name="robots" content="noindex" /></HeadContent>
@@ -82,10 +83,46 @@
                                     <button class="btn btn-suave btn-p" type="submit" data-confirmar="Excluir a pesquisa “@f.Title”? Ela ainda não foi publicada; o rascunho será apagado.">Excluir</button>
                                 </form>
                             }
+                            else if (f.Role == FormRole.Owner)
+                            {
+                                <form method="post" @formname="@($"lix-{f.Id}")" @onsubmit="() => LixeiraAsync(f.Id)">
+                                    <AntiforgeryToken />
+                                    <button class="btn btn-perigo btn-p" type="submit" data-confirmar="Mover “@f.Title” para a lixeira? Ela some para a equipe, o link público e a busca param e o app deixa de receber respostas dela. Dá para restaurar em até 30 dias.">Apagar</button>
+                                </form>
+                            }
                         </div>
                     </article>
                 }
             </div>
+        }
+
+        @if (lixeira is { Count: > 0 })
+        {
+            <section class="cartao-p lixeira" id="lixeira">
+                <h2>Lixeira</h2>
+                <p class="suave">Pesquisas apagadas ficam aqui por @FormTrash.RetentionDays dias, com as respostas, e depois são apagadas de vez (inclusive fotos e áudios).</p>
+                <ul class="lixeira-lista">
+                    @foreach (var t in lixeira)
+                    {
+                        <li>
+                            <div>
+                                <strong>@t.Title</strong>
+                                <span class="meta">@(t.ResponseCount == 1 ? "1 resposta" : $"{t.ResponseCount} respostas") · apagada em @Local(t.DeletedAt).ToString("dd/MM/yyyy") · some de vez em @Local(t.PurgeAt).ToString("dd/MM/yyyy")</span>
+                            </div>
+                            <div class="acoes-p">
+                                <form method="post" @formname="@($"rest-{t.Id}")" @onsubmit="() => RestaurarAsync(t.Id)">
+                                    <AntiforgeryToken />
+                                    <button class="btn btn-suave btn-p" type="submit">Restaurar</button>
+                                </form>
+                                <form method="post" @formname="@($"purga-{t.Id}")" @onsubmit="() => ApagarDeVezAsync(t.Id)">
+                                    <AntiforgeryToken />
+                                    <button class="btn btn-perigo btn-p" type="submit" data-confirmar="Apagar “@t.Title” de vez? As @t.ResponseCount respostas, fotos e áudios serão apagados e não há como desfazer.">Apagar de vez</button>
+                                </form>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            </section>
         }
 
         <section class="cartao-p">
@@ -100,11 +137,53 @@
 
 @code {
     private List<SiteFormItem>? lista;
+    private List<FormTrash.TrashItem>? lixeira;
+
+    private static readonly TimeZoneInfo Fuso = FindZone();
+    private static TimeZoneInfo FindZone()
+    {
+        try { return TimeZoneInfo.FindSystemTimeZoneById("America/Porto_Velho"); } catch { return TimeZoneInfo.CreateCustomTimeZone("UTC-4", TimeSpan.FromHours(-4), "UTC-4", "UTC-4"); }
+    }
+    private static DateTime Local(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Fuso);
 
     protected override async Task OnInitializedAsync()
     {
         if (!await LoadUserAsync()) return;
         lista = await Editor.ListAsync(Me!.Id, Ct);
+        lixeira = await Lixeira.ListAsync(Me.Id, Ct);
+    }
+
+    private async Task LixeiraAsync(Guid id)
+    {
+        if (Me is null) return;
+        try
+        {
+            await Lixeira.MoveToTrashAsync(id, Me.Id, Ct);
+            Back("/pesquisas", ok: $"Pesquisa movida para a lixeira. Dá para restaurar em até {FormTrash.RetentionDays} dias.");
+        }
+        catch (FormException ex) { Back("/pesquisas", erro: ex.Message); }
+    }
+
+    private async Task RestaurarAsync(Guid id)
+    {
+        if (Me is null) return;
+        try
+        {
+            await Lixeira.RestoreAsync(id, Me.Id, Ct);
+            Back("/pesquisas", ok: "Pesquisa restaurada.");
+        }
+        catch (FormException ex) { Back("/pesquisas", erro: ex.Message); }
+    }
+
+    private async Task ApagarDeVezAsync(Guid id)
+    {
+        if (Me is null) return;
+        try
+        {
+            await Lixeira.PurgeAsync(id, Me.Id, Ct);
+            Back("/pesquisas", ok: "Pesquisa apagada de vez.");
+        }
+        catch (FormException ex) { Back("/pesquisas", erro: ex.Message); }
     }
 
     private async Task NovaAsync()
