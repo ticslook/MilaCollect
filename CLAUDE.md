@@ -48,6 +48,11 @@ Toda a interface e as mensagens são em **português (pt-BR)**. A Mileni é quem
   X novas, Y atualizadas, Z iguais"). Identifica pelo `ResponseUid` (não duplica); se difere, vence o `UpdatedAt` mais
   recente (a local mais nova é mantida). Mídia renomeada para o id local (`r4_` → `r7_`) e referências reescritas.
   Pesquisa inexistente é criada como Importada; se existe em outra versão, fica como está (cada resposta guarda a sua).
+- **App e atualização (1.5.0+)**: `ApplicationId` = `com.milacollect.app` (até a 1.4.0 era `com.companyname.milacollect`,
+  assinado com a chave de debug; a 1.5.0 entra ao lado do antigo). `AppUpdater` + `Views/UpdatePage.cs`: 1x/dia ao abrir com
+  internet (3 s), `GET /api/app/latest` (variáveis `Site__ApkVersao`, `Site__ApkVersionCode`, `Site__ApkUrl`, `Site__ApkTamanho`,
+  `Site__ApkNotas`, `Site__ApkMinimoObrigatorio`), baixa o APK no cache, confere pacote/versionCode/assinatura e abre o instalador
+  (FileProvider da MAUI; Android 8+ pede "instalar desta fonte"). Menu → Sobre → "Procurar atualização". Nunca no meio de entrevista.
 - **Aparelho**: `DeviceIdentity` = id estável (Preferences `device_id`) e nome (padrão fabricante + modelo;
   Menu → Configurações → "Nome deste aparelho"). Respostas antigas ganham ResponseUid na 1ª abertura.
 - **Mídia** (fotos/áudios) fica em `AppDataDirectory/media/{idResposta}/`, nomes `r12_q3_1.jpg`, `r12_q7.m4a`,
@@ -259,7 +264,6 @@ O app usa `WebAuthenticator`:
 4. Site: editor de pesquisas feito (18/12/2026). Falta testar com a Mileni; os prints do início (`inicio-*`) são antigos.
 5. Ajustes menores:
    - RadioButtons do questionário ainda na cor padrão (cinza);
-   - `ApplicationId` ainda é `com.companyname.milacollect`;
    - no emulador em inglês o teclado numérico não aceita vírgula (em aparelho pt-BR aceita; a exportação lê 7,5 e 7.5).
 
 ## Comandos úteis (Windows / PowerShell)
@@ -274,9 +278,12 @@ dotnet build -f net10.0-android
 # Compilar e rodar no emulador/aparelho conectado
 dotnet build -t:Run -f net10.0-android
 
-# APK de teste (Release, assinado com a chave de debug)
+# APK (Release) assinado com a chave definitiva (D:\Desenvolvimento\Android\MilaCollect-chave, fora do repo;
+#   ver o LEIA-ME de lá). A senha vai só na variável do terminal; sem ela o Release para de propósito.
+#   Teste local sem a chave: -p:AssinaturaTeste=true (NUNCA publicar esse APK)
+$env:MILACOLLECT_KEYSTORE_PASS = (Get-Content 'D:\Desenvolvimento\Android\MilaCollect-chave\senha.txt' -Raw).Trim()
 dotnet publish -f net10.0-android -c Release -p:AndroidPackageFormat=apk
-# Saída: bin\Release\net10.0-android\publish\com.companyname.milacollect-Signed.apk
+# Saída: bin\Release\net10.0-android\publish\com.milacollect.app-Signed.apk
 # Cópia com nome amigável: MilaCollect-preview.apk (mesma pasta)
 ```
 

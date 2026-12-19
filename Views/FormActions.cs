@@ -142,7 +142,7 @@ public static class FormActions
         var count = await DatabaseService.Instance.CountResponsesAsync(local.Id);
 
         // Pesquisa própria no servidor: pergunta se apaga também no site (vai para a lixeira de lá, 30 dias).
-        var server = await OwnServerFormAsync(page, local);
+        var (server, onlyHere) = await OwnServerFormAsync(page, local);
         if (server is not null)
         {
             const string ambos = "ambos", local_ = "local";
@@ -186,6 +186,9 @@ public static class FormActions
             ? $"Excluir a pesquisa \"{local.Title}\" deste aparelho?"
             : $"A pesquisa \"{local.Title}\" tem {count} resposta(s) salva(s) neste aparelho (incluindo em andamento).\n\n" +
               "Excluir a pesquisa apaga também essas respostas. Se precisar delas, use \"Exportar respostas\" ou \"Transferir para outro aparelho\" antes.";
+        // Está no servidor mas não dá para apagar lá agora: diz o motivo (antes ficava calado e parecia ter apagado no site).
+        if (onlyHere is not null)
+            message += $"\n\nSó neste aparelho: {onlyHere} No site ela continua (milacollect.com → Minhas pesquisas → Apagar).";
 
         var ok = await Sheets.ConfirmAsync("Excluir pesquisa", message,
             count == 0 ? "Excluir" : "Excluir tudo", destructive: true, icon: Icons.Delete);
@@ -195,23 +198,37 @@ public static class FormActions
         return true;
     }
 
-    /// <summary>A pesquisa no servidor, se for da pessoa (dono). Sem login, sem internet ou servidor fora: null (apaga só no aparelho).</summary>
-    private static async Task<ServerFormsService.FormSummary?> OwnServerFormAsync(Page page, LocalForm local)
+    /// <summary>
+    /// A pesquisa no servidor, se for da pessoa (dono). Senão, OnlyHere = por que só dá para apagar no aparelho
+    /// (null quando a pesquisa nunca foi para o servidor). Procura pelo id do servidor e, se ele estiver velho,
+    /// pela pesquisa da pessoa com o mesmo id do questionário.
+    /// </summary>
+    private static async Task<(ServerFormsService.FormSummary? Own, string? OnlyHere)> OwnServerFormAsync(Page page, LocalForm local)
     {
-        if (!Guid.TryParse(local.ServerId, out var sid) || !AuthService.Instance.IsSignedIn
-            || Connectivity.Current.NetworkAccess != NetworkAccess.Internet)
-            return null;
+        var hasServerId = Guid.TryParse(local.ServerId, out var sid);
+        if (!AuthService.Instance.IsSignedIn)
+            return (null, hasServerId ? "você não entrou com a sua conta (Menu → Entrar)." : null);
+        if (Connectivity.Current.NetworkAccess != NetworkAccess.Internet)
+            return (null, hasServerId ? "sem internet agora." : null);
+        List<ServerFormsService.FormSummary> mine;
         try
         {
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            // 30 s: o servidor pode estar acordando.
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             Task<List<ServerFormsService.FormSummary>> Work() => ServerFormsService.ListMineAsync(cts.Token);
-            var mine = page is MainPage main ? await main.RunBusyAsync("Conferindo no site…", Work) : await Work();
-            return mine.FirstOrDefault(f => f.Id == sid && f.Role == ServerFormsService.Role.Owner);
+            mine = page is MainPage main ? await main.RunBusyAsync("Conferindo no site…", Work) : await Work();
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            return null;
+            return (null, hasServerId ? (ex is ServerFormsException ? ex.Message.TrimEnd('.') + "." : "o site não respondeu a tempo.") : null);
         }
+        var byId = hasServerId ? mine.FirstOrDefault(f => f.Id == sid) : null;
+        if (byId is { Role: ServerFormsService.Role.Owner }) return (byId, null);
+        var byClientId = mine.FirstOrDefault(f => f.ClientFormId == local.Id && f.Role == ServerFormsService.Role.Owner);
+        if (byClientId is not null) return (byClientId, null);
+        if (byId is not null)
+            return (null, $"no site você é {ServerFormsService.RoleLabel(byId.Role).ToLowerInvariant()} desta pesquisa, e só o dono apaga lá.");
+        return (null, hasServerId ? "ela não está entre as suas pesquisas no site (pode já ter sido apagada lá ou ser de outra conta)." : null);
     }
 
     /// <summary>Gera o .milabackup da pesquisa e oferece compartilhar ou salvar no aparelho.</summary>

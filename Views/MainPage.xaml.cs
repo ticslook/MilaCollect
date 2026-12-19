@@ -43,6 +43,49 @@ public partial class MainPage : ContentPage
         await OpenIncomingFileAsync();
         _ = TryAutoSyncAsync();
         _ = CheckFormUpdatesAsync();
+        _ = CheckAppUpdateAsync();
+    }
+
+    private static bool _appUpdateTried;
+    private static AppLatestInfo? _pendingAppUpdate;
+
+    /// <summary>
+    /// Versão nova do app: 1x por dia, ao abrir com internet (3 s de limite, em segundo plano). Só mostra o aviso com
+    /// o Início na frente (nunca no meio de uma entrevista ou gravação); senão, guarda para a próxima vez.
+    /// </summary>
+    private async Task CheckAppUpdateAsync()
+    {
+        if (!_appUpdateTried)
+        {
+            _appUpdateTried = true;
+            AppUpdater.CleanupOld();
+            _pendingAppUpdate = await AppUpdater.CheckAsync(force: false, TimeSpan.FromSeconds(3));
+        }
+        if (_pendingAppUpdate is not { } info) return;
+        await Task.Delay(800);
+        var nav = Shell.Current?.Navigation;
+        if (nav is null || nav.ModalStack.Count > 0 || nav.NavigationStack.Count > 1 || AudioRecorder.Active is not null
+            || !IsVisible || Window is null) return;
+        if (!info.IsMandatoryFor(AppUpdater.CurrentCode)) _pendingAppUpdate = null;
+        await UpdatePage.ShowAsync(info);
+    }
+
+    /// <summary>Menu → Sobre → "Procurar atualização".</summary>
+    private static async Task CheckAppUpdateNowAsync()
+    {
+        if (Connectivity.Current.NetworkAccess != NetworkAccess.Internet)
+        {
+            await Sheets.AlertAsync("Sem internet", "Conecte-se à internet para procurar uma versão nova do app.", icon: Icons.SystemUpdate);
+            return;
+        }
+        var info = await AppUpdater.CheckAsync(force: true, TimeSpan.FromSeconds(15));
+        if (info is null)
+        {
+            await Sheets.AlertAsync("O app está atualizado",
+                $"Você está com a versão mais nova ({AppInfo.Current.VersionString}).", icon: Icons.SystemUpdate);
+            return;
+        }
+        await UpdatePage.ShowAsync(info);
     }
 
     private static bool _autoUpdateTried;
@@ -388,9 +431,10 @@ public partial class MainPage : ContentPage
         var media = photos + audios == 0
             ? "Nenhuma foto ou áudio guardado."
             : $"Fotos e áudios: {MediaService.FormatBytes(bytes)} ({photos} foto(s), {audios} áudio(s)).";
-        await Sheets.AlertAsync("MilaCollect",
+        var check = await Sheets.ConfirmAsync("MilaCollect",
             "Aplicativo para coleta de dados de pesquisa em campo, mesmo sem internet.\n\n" +
-            $"Versão {AppInfo.Current.VersionString}\n\n{media}");
+            $"Versão {AppInfo.Current.VersionString}\n\n{media}", "Procurar atualização", "Fechar");
+        if (check) await CheckAppUpdateNowAsync();
     }
 
     private async void OnLoginButtonClicked(object? sender, EventArgs e) => await EntrarComGoogleAsync();

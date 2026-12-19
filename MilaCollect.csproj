@@ -31,11 +31,11 @@
 		<ApplicationTitle>MilaCollect</ApplicationTitle>
 
 		<!-- App Identifier -->
-		<ApplicationId>com.companyname.milacollect</ApplicationId>
+		<ApplicationId>com.milacollect.app</ApplicationId>
 
 		<!-- Versions -->
-		<ApplicationDisplayVersion>1.4.0</ApplicationDisplayVersion>
-		<ApplicationVersion>6</ApplicationVersion>
+		<ApplicationDisplayVersion>1.5.0</ApplicationDisplayVersion>
+		<ApplicationVersion>7</ApplicationVersion>
 
 		<!-- To develop, package, and publish an app to the Microsoft Store, see: https://aka.ms/MauiTemplateUnpackaged -->
 		<WindowsPackageType>None</WindowsPackageType>
@@ -46,6 +46,29 @@
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
 		<TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
 	</PropertyGroup>
+
+	<!--
+		Assinatura do APK de Release com a chave definitiva (fora do repositório; nunca versione a keystore nem a senha).
+		Caminho: variável MILACOLLECT_KEYSTORE ou o padrão abaixo. Senha: variável MILACOLLECT_KEYSTORE_PASS, definida só
+		no terminal do build (o "env:" faz o MSBuild ler a variável sem gravar a senha em log).
+		Release sem a chave é recusado (um APK com a chave de teste não atualiza o app instalado), exceto com
+		-p:AssinaturaTeste=true (só para testes locais, nunca para publicar).
+	-->
+	<PropertyGroup Condition="'$(Configuration)' == 'Release' And $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' And '$(AssinaturaTeste)' != 'true'">
+		<MilaCollectKeystore Condition="'$(MILACOLLECT_KEYSTORE)' != ''">$(MILACOLLECT_KEYSTORE)</MilaCollectKeystore>
+		<MilaCollectKeystore Condition="'$(MilaCollectKeystore)' == ''">D:\Desenvolvimento\Android\MilaCollect-chave\milacollect-release.keystore</MilaCollectKeystore>
+		<AndroidKeyStore>true</AndroidKeyStore>
+		<AndroidSigningKeyStore>$(MilaCollectKeystore)</AndroidSigningKeyStore>
+		<AndroidSigningKeyAlias>milacollect</AndroidSigningKeyAlias>
+		<AndroidSigningStorePass>env:MILACOLLECT_KEYSTORE_PASS</AndroidSigningStorePass>
+		<AndroidSigningKeyPass>env:MILACOLLECT_KEYSTORE_PASS</AndroidSigningKeyPass>
+	</PropertyGroup>
+
+	<Target Name="MilaCollectConfereChave" BeforeTargets="Build"
+	        Condition="'$(Configuration)' == 'Release' And $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' And '$(AssinaturaTeste)' != 'true'">
+		<Error Condition="!Exists('$(MilaCollectKeystore)')" Text="Chave de assinatura não encontrada em $(MilaCollectKeystore). Defina MILACOLLECT_KEYSTORE ou crie a chave (veja o LEIA-ME da pasta da chave)." />
+		<Error Condition="'$(MILACOLLECT_KEYSTORE_PASS)' == ''" Text="Defina a senha da chave só neste terminal: $env:MILACOLLECT_KEYSTORE_PASS = Read-Host 'Senha da chave'" />
+	</Target>
 
 	<ItemGroup>
 		<!-- App Icon -->
