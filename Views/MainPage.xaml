@@ -23,13 +23,17 @@
                         <Label Text="{Binding Title}" Style="{StaticResource CardTitle}" />
                         <Label Text="{Binding Description}" Style="{StaticResource Muted}" IsVisible="{Binding HasDescription}"
                                MaxLines="2" LineBreakMode="TailTruncation" />
-                        <HorizontalStackLayout Spacing="8" Margin="0,2,0,0">
+                        <!-- Com o selo "Nova versão", o texto da versão corta no fim em vez de sair do cartão -->
+                        <Grid ColumnDefinitions="Auto,Auto,*" Margin="0,2,0,0">
                             <Border Style="{StaticResource Chip}">
                                 <Label Text="{Binding OriginLabel}" Style="{StaticResource ChipLabel}" />
                             </Border>
-                            <Label Text="{Binding MetaLabel}" Style="{StaticResource Muted}" FontSize="12"
-                                   VerticalOptions="Center" />
-                        </HorizontalStackLayout>
+                            <Border Grid.Column="1" Style="{StaticResource Chip}" BackgroundColor="#F8E9C8" IsVisible="{Binding HasUpdate}" Margin="8,0,0,0">
+                                <Label Text="Nova versão" Style="{StaticResource ChipLabel}" TextColor="#6B4A0B" />
+                            </Border>
+                            <Label Grid.Column="2" Text="{Binding MetaLabel}" Style="{StaticResource Muted}" FontSize="12"
+                                   VerticalOptions="Center" MaxLines="1" LineBreakMode="TailTruncation" Margin="8,0,0,0" />
+                        </Grid>
                     </VerticalStackLayout>
                     <Border Grid.Column="2" Style="{StaticResource IconButton}" VerticalOptions="Start">
                         <Border.GestureRecognizers>

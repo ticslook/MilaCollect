@@ -29,6 +29,9 @@ public static class FormEndpoints
         api.MapGet("/forms/{id:guid}", (Guid id, ClaimsPrincipal p, FormService s, CancellationToken ct) =>
             Run(p, s, me => s.DownloadAsync(id, me.Id, ct), ct));
 
+        api.MapPost("/forms/versions", (FormVersionsRequest body, ClaimsPrincipal p, FormService s, CancellationToken ct) =>
+            Run(p, s, me => s.VersionsAsync(me.Id, body.Ids ?? new(), ct), ct));
+
         api.MapGet("/forms/code/{code}", (string code, ClaimsPrincipal p, FormService s, CancellationToken ct) =>
             Run(p, s, me => s.FindByCodeAsync(code, me.Id, ct), ct));
 

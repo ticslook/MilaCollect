@@ -30,6 +30,7 @@ public partial class MainPage : ContentPage
 
         AuthService.Instance.SessionChanged += (_, _) => MainThread.BeginInvokeOnMainThread(UpdateSession);
         IncomingFiles.Arrived += (_, _) => MainThread.BeginInvokeOnMainThread(async () => await OpenIncomingFileAsync());
+        FormUpdates.Changed += (_, _) => MainThread.BeginInvokeOnMainThread(async () => await LoadResponsesAsync());
         ApplyTabColors();
     }
 
@@ -41,6 +42,23 @@ public partial class MainPage : ContentPage
         await LoadResponsesAsync();
         await OpenIncomingFileAsync();
         _ = TryAutoSyncAsync();
+        _ = CheckFormUpdatesAsync();
+    }
+
+    private static bool _autoUpdateTried;
+
+    /// <summary>
+    /// Versões novas das pesquisas baixadas: selo "Nova versão" no cartão. Na 1ª vez por abertura, no Wi-Fi com a
+    /// sincronização automática ligada, já baixa sozinho (menos as que têm questionário em andamento).
+    /// </summary>
+    private static async Task CheckFormUpdatesAsync()
+    {
+        if (!_autoUpdateTried && SyncService.AutoSyncOnWifi && SyncService.OnWifi && AuthService.Instance.IsSignedIn)
+        {
+            _autoUpdateTried = true;
+            await FormUpdates.AutoUpdateAsync();
+        }
+        await FormUpdates.CheckAsync(timeout: TimeSpan.FromSeconds(6), minInterval: TimeSpan.FromMinutes(2));
     }
 
     /// <summary>Arquivo .milacollect aberto pelo "Abrir com" do Android: vai para a prévia de importação.</summary>

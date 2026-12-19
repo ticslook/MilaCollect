@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:icons="clr-namespace:MilaCollect.Resources.Styles"
@@ -24,6 +24,22 @@
                         <Label x:Name="MetaLabel" Style="{StaticResource Muted}" FontSize="12" />
                         <Label x:Name="DescriptionLabel" FontSize="15" LineHeight="1.3"
                                TextColor="{StaticResource TextMuted}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Versão nova publicada no servidor (dono/editor atualizou) -->
+                <Border x:Name="UpdateCard" Style="{StaticResource Card}" Padding="18" IsVisible="False"
+                        BackgroundColor="{StaticResource Green100}" Stroke="{StaticResource Green300Brush}">
+                    <VerticalStackLayout Spacing="12">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                            <Path Data="{x:Static icons:Icons.CloudDownload}" Style="{StaticResource Icon}" VerticalOptions="Start" />
+                            <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                <Label x:Name="UpdateTitle" Style="{StaticResource CardTitle}" />
+                                <Label x:Name="UpdateText" FontSize="14" TextColor="{StaticResource TextDark}" LineHeight="1.25" />
+                            </VerticalStackLayout>
+                        </Grid>
+                        <Button x:Name="UpdateButton" Text="Baixar nova versão" Clicked="OnBaixarVersaoClicked"
+                                Style="{StaticResource PrimaryButton}" />
                     </VerticalStackLayout>
                 </Border>
             </VerticalStackLayout>

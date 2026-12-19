@@ -9,6 +9,7 @@ public partial class FormIntroPage : ContentPage
 {
     private List<SavedResponse> _drafts = new();
     private FormDefinition? _form;
+    private Task _updateCheck = Task.CompletedTask;
 
     public string FormId { get; set; } = "";
 
@@ -34,6 +35,10 @@ public partial class FormIntroPage : ContentPage
         MetaLabel.Text = $"Versão {_form.Version}  ·  {_form.Blocks.Count} bloco(s)  ·  {questions} pergunta(s)" +
                          (string.IsNullOrWhiteSpace(_form.Author) ? "" : $"\nAutor: {_form.Author}");
 
+        // Versão nova no servidor? (rápido; sem internet ou com o servidor lento, nada aparece)
+        ShowUpdate();
+        _updateCheck = CheckUpdateAsync();
+
         // Questionários desta pesquisa ainda em preenchimento.
         var all = await DatabaseService.Instance.GetResponsesForFormAsync(FormId);
         _drafts = all.Where(r => r.IsDraft)
@@ -50,6 +55,76 @@ public partial class FormIntroPage : ContentPage
         ContinuarButton.Style = (Style)Application.Current!.Resources[_drafts.Count > 0 ? "SoftButton" : "PrimaryButton"];
     }
 
+    private async Task CheckUpdateAsync()
+    {
+        await FormUpdates.CheckAsync(FormId);
+        ShowUpdate();
+    }
+
+    private void ShowUpdate()
+    {
+        var v = FormUpdates.AvailableVersion(FormId);
+        UpdateCard.IsVisible = v is not null;
+        if (v is null) return;
+        UpdateTitle.Text = "Esta pesquisa foi atualizada";
+        UpdateText.Text = $"Há a versão {v} no servidor (este aparelho tem a {_form?.Version}). " +
+                          "Baixe a nova versão antes de aplicar, para não usar o questionário antigo.";
+    }
+
+    /// <summary>Baixa e atualiza no lugar. Com questionário em andamento, avisa que ele passa para a versão nova.</summary>
+    private async Task<bool> BaixarVersaoAsync()
+    {
+        var v = FormUpdates.AvailableVersion(FormId);
+        if (_drafts.Count > 0 && !await Sheets.ConfirmAsync("Questionários em andamento",
+                $"{(_drafts.Count == 1 ? "O questionário em andamento continua" : $"Os {_drafts.Count} questionários em andamento continuam")} " +
+                $"na versão {v} depois de atualizar. As respostas já dadas ficam; confira as perguntas novas ao continuar.",
+                "Baixar nova versão", icon: Icons.CloudDownload))
+            return false;
+
+        UpdateButton.IsEnabled = false;
+        UpdateButton.Text = "Baixando…";
+        try
+        {
+            await FormUpdates.DownloadAsync(FormId);
+            OnAppearing(); // recarrega título, versão e contagens
+            await Sheets.AlertAsync("Pesquisa atualizada", $"Este aparelho agora tem a versão {v}.", icon: Icons.CloudDownload);
+            return true;
+        }
+        catch (ServerFormsException ex)
+        {
+            await Sheets.AlertAsync("Não foi possível baixar", ex.Message);
+            return false;
+        }
+        catch (Exception)
+        {
+            await Sheets.AlertAsync("Não foi possível baixar", "Confira a internet e tente de novo.");
+            return false;
+        }
+        finally
+        {
+            UpdateButton.IsEnabled = true;
+            UpdateButton.Text = "Baixar nova versão";
+        }
+    }
+
+    private async void OnBaixarVersaoClicked(object? sender, EventArgs e) => await BaixarVersaoAsync();
+
+    /// <summary>Antes de aplicar: se há versão nova, oferece baixar. Devolve false se a pessoa cancelou.</summary>
+    private async Task<bool> ConfirmarVersaoAsync()
+    {
+        await _updateCheck; // no máximo ~3 s (consulta curta)
+        var v = FormUpdates.AvailableVersion(FormId);
+        if (v is null) return true;
+        var choice = await Sheets.ChooseAsync("Esta pesquisa foi atualizada", new[]
+        {
+            new SheetOption("baixar", "Baixar nova versão", Icons.CloudDownload, $"Recomendado: aplica a versão {v}."),
+            new SheetOption("atual", "Aplicar versão atual", Icons.Assignment, $"Continua com a versão {_form?.Version} deste aparelho.")
+        }, $"Há a versão {v} no servidor. Baixe a nova versão antes de aplicar.");
+        if (choice is null) return false;
+        if (choice == "baixar") return await BaixarVersaoAsync();
+        return true;
+    }
+
     private async void OnRetomarClicked(object? sender, EventArgs e)
     {
         if (_drafts.Count == 1)
@@ -61,6 +136,8 @@ public partial class FormIntroPage : ContentPage
     private async void OnContinuarClicked(object? sender, EventArgs e)
     {
         if (_form is null) return;
+        if (!await ConfirmarVersaoAsync()) return;
+        _form = FormRepository.Instance.GetDefinition(FormId) ?? _form; // pode ter sido atualizada agora
 
         var problems = FormValidator.Validate(_form);
         if (problems.Count > 0)

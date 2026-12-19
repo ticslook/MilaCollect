@@ -98,6 +98,11 @@ public sealed record FormSummary(
     FormVisibility Visibility, string OwnerName, int ResponseCount, DateTime UpdatedAt);
 
 /// <summary>Questionário para baixar: Definition = o .milacollect da versão atual.</summary>
+/// <summary>POST /api/forms/versions: o app pergunta só a versão publicada das pesquisas baixadas (sem o questionário).</summary>
+public sealed record FormVersionsRequest(List<Guid>? Ids);
+/// <summary>Só volta o que a pessoa ainda pode baixar (da equipe ou pública) e que tem versão publicada.</summary>
+public sealed record FormVersionInfo(Guid Id, int Version);
+
 public sealed record FormDownload(Guid Id, string ClientFormId, string Title, int Version, FormRole? Role, string Code, string Definition);
 
 /// <summary>Publicar (ou atualizar) uma pesquisa criada no app. Definition = .milacollect.</summary>

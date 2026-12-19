@@ -71,6 +71,7 @@ public static class SyncService
         finally
         {
             Running.Release();
+            _ = FormUpdates.CheckAsync(timeout: TimeSpan.FromSeconds(6)); // depois de sincronizar: alguma pesquisa mudou?
         }
     }
 

@@ -120,6 +120,24 @@ public sealed class FormService(AppDbContext db, Microsoft.Extensions.Options.IO
         return new FormDownload(form.Id, form.ClientFormId, form.Title, version.Version, role, form.Code, version.DefinitionJson);
     }
 
+    public const int MaxVersionChecks = 200;
+
+    /// <summary>
+    /// Versão publicada mais recente de cada pesquisa pedida, para o app avisar "nova versão". Leve: só ids e números.
+    /// Fica de fora o que a pessoa não pode mais baixar (privada sem ser da equipe), o que não existe e o que não tem versão.
+    /// </summary>
+    public async Task<List<FormVersionInfo>> VersionsAsync(Guid userId, IEnumerable<Guid> ids, CancellationToken ct = default)
+    {
+        var list = ids.Where(i => i != Guid.Empty).Distinct().Take(MaxVersionChecks).ToList();
+        if (list.Count == 0) return new();
+        var rows = await db.Forms
+            .Where(f => list.Contains(f.Id)
+                        && (f.Visibility == FormVisibility.Public || db.FormMembers.Any(m => m.FormId == f.Id && m.UserId == userId)))
+            .Select(f => new { f.Id, Version = db.FormVersions.Where(v => v.FormId == f.Id).Max(v => (int?)v.Version) })
+            .ToListAsync(ct);
+        return rows.Where(r => r.Version is not null).Select(r => new FormVersionInfo(r.Id, r.Version!.Value)).ToList();
+    }
+
     public Task<FormVersion?> CurrentVersionAsync(Guid formId, CancellationToken ct = default) =>
         db.FormVersions.Where(v => v.FormId == formId).OrderByDescending(v => v.Version).FirstOrDefaultAsync(ct);
 
