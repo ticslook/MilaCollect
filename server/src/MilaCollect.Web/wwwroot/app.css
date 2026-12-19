@@ -383,7 +383,8 @@ body:has([data-modo-app]) .voltar { display: none; }
     .hero-fatos strong { font-size: 1.5rem; }
     .mapa-caixa { width: 190%; right: -95%; top: 4%; opacity: .5; }
     /* Sem espaço ao lado: os balões ficam sobre as quinas do celular, quase todo para fora, quina com quina. */
-    .selo-a { right: auto; left: -14px; top: -46px; }
+    .selo-a { right: auto; left: -14px; top: -68px; }
+    .hero-celular { margin-top: 28px; } /* espaço para o balão de cima, mais alto com o texto em duas linhas */
     .selo-b { right: -12px; bottom: -46px; }
     .selo-flutuante { font-size: .82rem; padding: 10px 12px; }
     .bento-3, .bento-midia, .bento-org, .bento-4 { grid-template-columns: 1fr; }

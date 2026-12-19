@@ -1,10 +1,10 @@
 ﻿@page "/"
 
-<PageTitle>MilaCollect: coleta de pesquisas de campo, mesmo sem internet</PageTitle>
+<PageTitle>MilaCollect: coleta de dados em campo, com ou sem conexão à internet</PageTitle>
 <HeadContent>
-    <meta name="description" content="Aplicativo Android para coleta de pesquisas de campo offline: editor com 17 tipos de pergunta, foto, GPS, áudio, termo de consentimento, listas do IBGE e exportação para XLSX e CSV." />
-    <meta property="og:title" content="MilaCollect: coleta de pesquisas de campo, mesmo sem internet" />
-    <meta property="og:description" content="Monte o questionário, aplique no celular sem internet e exporte uma planilha pronta para análise." />
+    <meta name="description" content="Aplicativo Android para coleta de dados em campo, com ou sem conexão à internet: editor com 17 tipos de pergunta, foto, GPS, áudio, termo de consentimento, listas do IBGE e exportação para XLSX e CSV." />
+    <meta property="og:title" content="MilaCollect: coleta de dados em campo, com ou sem conexão à internet" />
+    <meta property="og:description" content="Elabore o questionário, aplique no celular ou tablet, com ou sem conexão, e exporte uma planilha pronta para análise." />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="pt_BR" />
     <link rel="preload" as="image" href="img/telas/questionario.jpg" fetchpriority="high" />
@@ -21,9 +21,9 @@
 
     <div class="container hero-grade">
         <div class="hero-texto">
-            <p class="sobretitulo">Aplicativo para pesquisa de campo</p>
-            <h1 id="hero-titulo">Coleta de pesquisas de campo, <span class="destaque">mesmo sem internet.</span></h1>
-            <p class="lead">Monte o questionário, aplique no celular em qualquer canto do Brasil e leve para casa uma planilha pronta para análise. Foto, GPS, áudio e termo de consentimento, tudo no mesmo lugar.</p>
+            <p class="sobretitulo">Aplicativo para coleta de dados em campo</p>
+            <h1 id="hero-titulo">Coleta de dados em campo, <span class="destaque">com ou sem conexão à internet.</span></h1>
+            <p class="lead">Elabore o questionário, aplique no celular ou tablet em qualquer região do Brasil e obtenha uma planilha pronta para análise. Fotos, localização, áudio e termo de consentimento em uma só ferramenta.</p>
             <div class="acoes">
                 <a class="btn btn-claro" href="/baixar"><Icone Nome="android" />Baixar para Android</a>
                 @if (Logado) { <a class="btn btn-fantasma" href="/pesquisas"><Icone Nome="seta" />Minhas pesquisas</a> }
@@ -31,13 +31,13 @@
             </div>
             <ul class="hero-fatos" aria-label="Destaques">
                 <li><strong>17</strong><span>tipos de pergunta</span></li>
-                <li><strong>0</strong><span>barras de sinal necessárias</span></li>
+                <li><strong>100%</strong><span>funcional sem conexão</span></li>
                 <li><strong>5.571</strong><span>municípios do IBGE embutidos</span></li>
             </ul>
         </div>
         <div class="hero-celular">
             <Celular Src="img/telas/questionario.jpg" Alt="Tela do app aplicando o bloco 1 de um questionário, com perguntas de múltipla escolha e número" Prioridade="true" />
-            <div class="selo-flutuante selo-a"><Icone Nome="offline" /> Sem internet<small>salvo no aparelho</small></div>
+            <div class="selo-flutuante selo-a"><Icone Nome="offline" /> Sem conexão?<small>Os dados permanecem<br />seguros no dispositivo</small></div>
             <div class="selo-flutuante selo-b"><Icone Nome="gps" /> -11,9012, -61,5034<small>precisão de 4 m</small></div>
         </div>
     </div>
@@ -47,36 +47,36 @@
 <section id="offline" class="secao" aria-labelledby="offline-titulo">
     <div class="container">
         <header class="secao-cabeca revelar">
-            <p class="sobretitulo">Offline de verdade</p>
-            <h2 id="offline-titulo">Sem sinal no campo?<br />A entrevista continua.</h2>
-            <p class="secao-lead">O MilaCollect foi pensado para a estrada de terra, a comunidade ribeirinha e a propriedade rural longe da torre. Tudo funciona no aparelho, e nada se perde.</p>
+            <p class="sobretitulo">Como funciona</p>
+            <h2 id="offline-titulo">Sem conexão em campo?<br />A coleta de dados continua.</h2>
+            <p class="secao-lead">Da propriedade rural à cidade, o MilaCollect reúne tudo em uma só ferramenta. Tudo funciona, nada se perde.</p>
         </header>
 
         <div class="bento bento-3">
             <article class="cartao cartao-escuro cartao-alto revelar">
                 <div class="sinal" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-                <h3>Zero barras.<br />Cem por cento dos dados.</h3>
-                <p>Perguntas, respostas, fotos e áudios ficam guardados no celular. Não depende de internet para abrir, aplicar ou exportar.</p>
+                <h3>Sem internet.<br />Sem limitações.</h3>
+                <p>Abra, aplique e exporte questionários ou entrevistas, com fotos, áudios e localização. Tudo é feito no seu celular ou tablet, sem precisar de conexão.</p>
             </article>
             <article class="cartao revelar">
                 <span class="cartao-icone"><Icone Nome="check" /></span>
-                <h3>Salva sozinho</h3>
-                <p>Cada resposta vira rascunho em menos de um segundo. Acabou a bateria ou tocou o telefone? Está tudo lá.</p>
+                <h3>Salvamento automático</h3>
+                <p>Cada resposta é registrada em menos de um segundo. Se a bateria acabar ou o aparelho receber uma ligação? Sua pesquisa já está salva.</p>
             </article>
             <article class="cartao revelar">
                 <span class="cartao-icone"><Icone Nome="historico" /></span>
-                <h3>Continue de onde parou</h3>
-                <p>Entrevistas em andamento aparecem na tela inicial e voltam exatamente no bloco em que pararam.</p>
+                <h3>Retome de onde parou</h3>
+                <p>Questionários e entrevistas em andamento ficam na tela inicial e reabrem exatamente no bloco em que foram interrompidos.</p>
             </article>
             <article class="cartao revelar">
                 <span class="cartao-icone"><Icone Nome="validacao" /></span>
-                <h3>Nada de pergunta esquecida</h3>
-                <p>O “Próximo” só libera quando as obrigatórias do bloco estão respondidas, com aviso de quantas faltam.</p>
+                <h3>Nenhuma pergunta sem resposta</h3>
+                <p>O botão “Próximo” só é liberado quando as perguntas obrigatórias do bloco são respondidas, e o aplicativo informa quantas faltam.</p>
             </article>
             <article class="cartao revelar">
                 <span class="cartao-icone"><Icone Nome="aparelho" /></span>
-                <h3>Cada aparelho se identifica</h3>
-                <p>Toda resposta registra o aparelho que coletou, a versão do questionário e a data e hora.</p>
+                <h3>Rastreabilidade das respostas</h3>
+                <p>Cada resposta registra o aparelho de coleta, a versão do questionário, a data e a hora.</p>
             </article>
         </div>
     </div>
@@ -90,8 +90,8 @@
         </div>
         <div class="lado-texto">
             <header class="secao-cabeca alinhado-esquerda revelar">
-                <p class="sobretitulo">Editor no próprio celular</p>
-                <h2 id="editor-titulo">Monte o questionário como num formulário.</h2>
+                <p class="sobretitulo">Editor no celular</p>
+                <h2 id="editor-titulo">Elabore o questionário no próprio aparelho.</h2>
                 <p class="secao-lead">Crie do zero no aparelho, duplique um modelo ou importe um arquivo. Blocos, perguntas, opções e regras, com pré-visualização para testar antes de ir a campo.</p>
             </header>
 
@@ -106,7 +106,7 @@
             <ul class="lista-check revelar">
                 <li><Icone Nome="condicao" /><span><strong>Lógica de pulo:</strong> mostre uma pergunta só quando outra tiver certa resposta.</span></li>
                 <li><Icone Nome="validacao" /><span><strong>Validações:</strong> e-mail, telefone, mínimos e máximos, casas decimais, datas e quantidade de marcações.</span></li>
-                <li><Icone Nome="editor" /><span><strong>Versões seguras:</strong> mudou a estrutura com respostas já coletadas? O app avisa e cria uma nova versão.</span></li>
+                <li><Icone Nome="editor" /><span><strong>Controle de versões:</strong> se a estrutura mudar depois de iniciada a coleta, o aplicativo avisa e cria uma nova versão.</span></li>
             </ul>
         </div>
     </div>
@@ -117,21 +117,21 @@
     <div class="container">
         <header class="secao-cabeca revelar">
             <p class="sobretitulo">Foto, GPS e áudio</p>
-            <h2 id="midia-titulo">A evidência vai junto com a resposta.</h2>
-            <p class="secao-lead">Em qualquer pergunta, ou na entrevista inteira. Tudo guardado no aparelho e organizado na exportação.</p>
+            <h2 id="midia-titulo">Evidências registradas junto com cada resposta.</h2>
+            <p class="secao-lead">Em qualquer pergunta ou durante toda a coleta. Tudo fica armazenado no dispositivo e organizado na exportação.</p>
         </header>
 
         <div class="bento bento-midia">
             <article class="cartao cartao-vidro revelar">
                 <span class="cartao-icone"><Icone Nome="foto" /></span>
                 <h3>Fotos</h3>
-                <p>Uma ou várias por pergunta, da câmera ou da galeria. Reduzidas e giradas automaticamente para não lotar o celular.</p>
+                <p>Uma ou várias por pergunta, da câmera ou da galeria. Reduzidas e orientadas automaticamente para economizar espaço no aparelho.</p>
                 <div class="mini-fotos" aria-hidden="true"><span></span><span></span><span></span><span class="mais">+2</span></div>
             </article>
             <article class="cartao cartao-vidro revelar">
                 <span class="cartao-icone"><Icone Nome="gps" /></span>
                 <h3>Localização</h3>
-                <p>GPS sem internet, com a precisão desejada. Se ficar ruim, o app sugere tentar de novo.</p>
+                <p>GPS sem internet, com a precisão desejada. Quando a precisão fica abaixo do esperado, o aplicativo sugere uma nova leitura.</p>
                 <dl class="mini-gps" aria-hidden="true">
                     <div><dt>Latitude</dt><dd>-11,9012</dd></div>
                     <div><dt>Longitude</dt><dd>-61,5034</dd></div>
@@ -141,14 +141,14 @@
             <article class="cartao cartao-vidro revelar">
                 <span class="cartao-icone"><Icone Nome="audio" /></span>
                 <h3>Áudio da resposta</h3>
-                <p>Grave, pause, ouça e regrave. Ideal para respostas abertas que merecem a fala original.</p>
+                <p>Grave, pause, ouça e regrave. Indicado para respostas abertas, preservando a fala original do participante.</p>
                 <div class="mini-onda" aria-hidden="true">@for (var i = 0; i < 28; i++) { <span style="--h:@(Onda[i % Onda.Length])"></span> }</div>
             </article>
             <article class="cartao cartao-vidro cartao-largo revelar">
                 <div>
                     <span class="cartao-icone"><Icone Nome="play" /></span>
-                    <h3>A entrevista inteira, gravada</h3>
-                    <p>Um botão no topo do questionário grava do começo ao fim, mesmo com a tela apagada, e só depois do aceite do termo. Pausou? Continua no mesmo arquivo. A localização da entrevista também pode ser registrada.</p>
+                    <h3>Gravação da entrevista completa</h3>
+                    <p>Um botão no topo do questionário grava do começo ao fim, mesmo com a tela apagada, e só depois do aceite do termo. Após uma pausa, a gravação continua no mesmo arquivo. A localização da coleta também pode ser registrada.</p>
                 </div>
                 <div class="mini-notificacao" aria-hidden="true">
                     <span class="ponto-rec"></span>
@@ -164,14 +164,14 @@
     <div class="container">
         <header class="secao-cabeca revelar">
             <p class="sobretitulo">Feito para questionários grandes</p>
-            <h2 id="org-titulo">Muitas perguntas.<br />Nenhuma confusão.</h2>
+            <h2 id="org-titulo">Questionários extensos,<br />bem organizados.</h2>
         </header>
 
         <div class="bento bento-org">
             <article class="cartao revelar">
                 <span class="cartao-icone"><Icone Nome="blocos" /></span>
-                <h3>Blocos que abrem e fecham</h3>
-                <p>Organize por temas e recolha o que já está pronto. “Expandir todos” quando quiser ver tudo.</p>
+                <h3>Blocos recolhíveis</h3>
+                <p>Organize por temas e recolha o que já está pronto. Com “Expandir todos”, o questionário completo fica visível.</p>
                 <div class="mini-blocos" aria-hidden="true">
                     <div class="aberto"><b>Bloco 1 · Perfil do produtor</b><i></i><i></i><i></i></div>
                     <div><b>Bloco 2 · Propriedade</b></div>
@@ -212,7 +212,7 @@
         <div class="lado-texto">
             <header class="secao-cabeca alinhado-esquerda revelar">
                 <p class="sobretitulo">Exportação</p>
-                <h2 id="exportar-titulo">Da entrevista à análise, sem redigitar nada.</h2>
+                <h2 id="exportar-titulo">Da coleta à análise, sem redigitação.</h2>
                 <p class="secao-lead">Uma planilha XLSX com as abas Respostas, Dicionário e Sobre, ou CSV para R, SPSS e Python. Rótulos ou códigos, uma coluna por opção nas caixas de seleção, e fotos e áudios num .zip organizado.</p>
             </header>
             <div class="planilha revelar" role="img" aria-label="Exemplo de planilha exportada com colunas id_resposta, coletado_em, aparelho, q1_sexo, q2_idade e q5_municipio">
@@ -239,7 +239,7 @@
             <header class="secao-cabeca alinhado-esquerda revelar">
                 <p class="sobretitulo">Trabalho em equipe</p>
                 <h2 id="compartilhar-titulo">Um questionário, vários entrevistadores.</h2>
-                <p class="secao-lead">Mande a pesquisa pelo WhatsApp ou Drive e junte as respostas de todos no seu aparelho, sem cabo e sem internet no campo.</p>
+                <p class="secao-lead">Envie o questionário pelo WhatsApp ou Google Drive e reúna as respostas de toda a equipe em um só aparelho, sem cabos e sem depender de internet em campo.</p>
             </header>
             <div class="arquivos">
                 <article class="arquivo revelar">
@@ -263,7 +263,7 @@
         <header class="secao-cabeca revelar">
             <p class="sobretitulo">Painel em tempo real</p>
             <h2 id="painel-titulo">Acompanhe a pesquisa enquanto ela acontece.</h2>
-            <p class="secao-lead">Cada entrevista sincronizada aparece no painel em segundos, já resumida em gráficos. Você vê o andamento do campo de qualquer lugar e leva o relatório pronto para a reunião.</p>
+            <p class="secao-lead">Cada resposta sincronizada aparece no painel em segundos, já resumida em gráficos. Acompanhe o andamento da coleta de qualquer lugar e obtenha o relatório pronto para apresentação.</p>
         </header>
         <figure class="painel-vitrine revelar">
             <picture>
@@ -272,9 +272,9 @@
             </picture>
         </figure>
         <div class="bento bento-4 painel-pontos">
-            <article class="cartao cartao-vidro revelar"><span class="cartao-icone"><Icone Nome="sync" /></span><h3>Respostas em segundos</h3><p>Sincronizou, apareceu: total, entrevistas por dia e por entrevistador.</p></article>
+            <article class="cartao cartao-vidro revelar"><span class="cartao-icone"><Icone Nome="sync" /></span><h3>Respostas em segundos</h3><p>Total de respostas, coletas por dia e por entrevistador, atualizados a cada sincronização.</p></article>
             <article class="cartao cartao-vidro revelar"><span class="cartao-icone"><Icone Nome="grafico" /></span><h3>Um gráfico por pergunta</h3><p>Percentuais, médias e nuvem de respostas abertas, com filtros por período, aparelho e resposta.</p></article>
-            <article class="cartao cartao-vidro revelar"><span class="cartao-icone"><Icone Nome="mapa" /></span><h3>Mapa das entrevistas</h3><p>Veja onde cada entrevista foi feita e quais áreas ainda faltam.</p></article>
+            <article class="cartao cartao-vidro revelar"><span class="cartao-icone"><Icone Nome="mapa" /></span><h3>Mapa da coleta</h3><p>Localização de cada resposta coletada e das áreas ainda não cobertas.</p></article>
             <article class="cartao cartao-vidro revelar"><span class="cartao-icone"><Icone Nome="pdf" /></span><h3>Relatório em PDF</h3><p>Um clique gera o relatório com todos os gráficos, também no app para o dono e os editores.</p></article>
         </div>
     </div>
@@ -286,10 +286,10 @@
         <header class="secao-cabeca revelar">
             <p class="sobretitulo">Do campo para a nuvem</p>
             <h2 id="online-titulo">Entre com Google e trabalhe em equipe.</h2>
-            <p class="secao-lead">O app continua funcionando sem internet; com login, a nuvem soma: as respostas sobem quando houver sinal e você acompanha tudo pelo computador.</p>
+            <p class="secao-lead">O aplicativo continua funcionando sem internet. Com login, as respostas são enviadas quando houver conexão e podem ser acompanhadas pelo computador.</p>
         </header>
         <div class="bento bento-4">
-            <article class="cartao revelar"><span class="cartao-icone"><Icone Nome="sync" /></span><h3>Sincronização</h3><p>As respostas sobem quando houver sinal, sem duplicar: tudo, uma pesquisa ou uma resposta só.</p></article>
+            <article class="cartao revelar"><span class="cartao-icone"><Icone Nome="sync" /></span><h3>Sincronização</h3><p>As respostas são enviadas quando houver conexão, sem duplicidade: todas, uma pesquisa ou uma única resposta.</p></article>
             <article class="cartao revelar"><span class="cartao-icone"><Icone Nome="link" /></span><h3>Responder por link</h3><p>Um endereço público e QR code para responder pelo navegador, com termo e encerramento.</p></article>
             <article class="cartao revelar"><span class="cartao-icone"><Icone Nome="equipe" /></span><h3>Equipes</h3><p>Convide editores e entrevistadores; cada um vê só o que precisa.</p></article>
             <article class="cartao revelar"><span class="cartao-icone"><Icone Nome="editor" /></span><h3>Editor no site</h3><p>Crie e publique pesquisas pelo computador e baixe no app pelo código (Pesquisas → Nova → Baixar do servidor).</p></article>
@@ -327,7 +327,7 @@
 @* ============ 10. Chamada final ============ *@
 <section class="final" aria-labelledby="final-titulo">
     <div class="container final-caixa revelar">
-        <h2 id="final-titulo">Leve sua pesquisa para o campo.</h2>
+        <h2 id="final-titulo">Leve sua coleta de dados para o campo.</h2>
         <p>Gratuito. Funciona em celulares e tablets Android.</p>
         <div class="acoes centro">
             <a class="btn btn-claro" href="/baixar"><Icone Nome="android" />Baixar para Android</a>
