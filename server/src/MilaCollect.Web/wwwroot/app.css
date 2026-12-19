@@ -978,3 +978,6 @@ body > main { flex: 1 0 auto; }
 .campo-rotulo-contador { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
 .contador { font-weight: 500; font-size: .8rem; color: var(--texto-suave); font-variant-numeric: tabular-nums; }
 .contador-excedido { color: #8A1C12; font-weight: 700; }
+
+/* Contadores animados: dígitos de largura igual */
+[data-contar] { font-variant-numeric: tabular-nums; }

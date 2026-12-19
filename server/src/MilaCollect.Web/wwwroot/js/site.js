@@ -54,3 +54,50 @@ document.addEventListener('keydown', function (e) {
     var d = document.querySelector('details.menu-cartao[open]');
     if (d) { d.removeAttribute('open'); d.querySelector('summary').focus(); }
 });
+
+// Números que contam de 0 até o valor ao entrar na tela (uma vez só). O HTML já traz o valor final
+// (busca, leitores de tela e quem está sem JS); aqui só anima. Formato brasileiro e prefixo/sufixo mantidos.
+(function () {
+    var alvos = document.querySelectorAll('[data-contar]');
+    if (!alvos.length || !('IntersectionObserver' in window)) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var duracao = 1500;
+    var fmt = function (v, casas) {
+        return v.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
+    };
+    var itens = [];
+    alvos.forEach(function (el) {
+        var texto = el.textContent.trim();
+        var m = texto.match(/^([^\d]*)([\d.]+(?:,\d+)?)(.*)$/);
+        if (!m) return;
+        var numero = m[2];
+        var casas = numero.indexOf(',') >= 0 ? numero.split(',')[1].length : 0;
+        var valor = parseFloat(numero.replace(/\./g, '').replace(',', '.'));
+        if (!isFinite(valor)) return;
+        // Largura do valor final reservada: o layout não pula enquanto os dígitos mudam.
+        el.style.display = 'inline-block';
+        el.style.minWidth = el.getBoundingClientRect().width + 'px';
+        el.setAttribute('aria-label', texto);
+        itens.push({ el: el, antes: m[1], depois: m[3], valor: valor, casas: casas, texto: texto });
+        el.textContent = m[1] + fmt(0, casas) + m[3];
+    });
+    var animar = function (it) {
+        var inicio = null;
+        var passo = function (t) {
+            if (inicio === null) inicio = t;
+            var p = Math.min(1, (t - inicio) / duracao);
+            var e = 1 - Math.pow(1 - p, 3); // desacelera no fim
+            it.el.textContent = p < 1 ? it.antes + fmt(it.valor * e, it.casas) + it.depois : it.texto;
+            if (p < 1) requestAnimationFrame(passo);
+        };
+        requestAnimationFrame(passo);
+    };
+    var obs = new IntersectionObserver(function (entradas) {
+        entradas.forEach(function (e) {
+            if (!e.isIntersecting) return;
+            obs.unobserve(e.target);
+            itens.forEach(function (it) { if (it.el === e.target) animar(it); });
+        });
+    }, { threshold: 0.6 });
+    itens.forEach(function (it) { obs.observe(it.el); });
+})();
