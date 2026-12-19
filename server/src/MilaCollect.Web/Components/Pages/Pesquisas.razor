@@ -45,55 +45,98 @@
         }
         else
         {
-            <div class="grade-pesquisas">
-                @foreach (var item in lista)
+            @if (lista.Count > PorPagina || !string.IsNullOrWhiteSpace(Busca))
+            {
+                <form method="get" action="/pesquisas" class="busca-pesquisas" role="search">
+                    <label class="campo"><span class="sr">Buscar pesquisa pelo nome</span>
+                        <input type="search" name="busca" value="@Busca" placeholder="Buscar pelo nome…" autocomplete="off" /></label>
+                    <button class="btn btn-suave" type="submit">Buscar</button>
+                    @if (!string.IsNullOrWhiteSpace(Busca)) { <a class="btn btn-suave" href="/pesquisas">Limpar</a> }
+                </form>
+            }
+            @if (filtrada.Count == 0)
+            {
+                <p class="msg">Nenhuma pesquisa com “@Busca” no nome.</p>
+            }
+            else
+            {
+                @if (!string.IsNullOrWhiteSpace(Busca) || Paginas > 1)
                 {
-                    var f = item.Summary;
-                    var pode = FormService.CanEdit(f.Role);
-                    <article class="cartao-pesquisa">
-                        <div class="chips-linha">
-                            <span class="chip">@Papel(f.Role)</span>
-                            @if (!item.Published) { <span class="chip chip-alerta">Não publicada</span> }
-                            else if (item.DraftUpdatedAt is not null) { <span class="chip chip-alerta" title="Há mudanças salvas no editor ainda não publicadas">Rascunho</span> }
-                            @if (f.Visibility == FormVisibility.Public) { <span class="chip chip-claro">Pública</span> }
-                        </div>
-                        <h2><a href="@(item.Published ? $"/pesquisas/{f.Id}" : $"/pesquisas/{f.Id}/editar")">@f.Title</a></h2>
-                        @if (!string.IsNullOrWhiteSpace(f.Description)) { <p class="suave limita">@f.Description.Replace("**", "").Replace("__", "")</p> }
-                        <p class="meta">
-                            @if (item.Published) { <text>Versão @f.CurrentVersion · @(f.ResponseCount == 1 ? "1 resposta" : $"{f.ResponseCount} respostas")@(f.Role == FormRole.Interviewer ? " suas" : "")</text> }
-                            else { <text>Em edição</text> }
-                            · de @f.OwnerName
-                        </p>
-                        <div class="acoes-p">
-                            @if (item.Published) { <a class="btn btn-principal btn-p" href="/pesquisas/@f.Id">Respostas</a> }
-                            @if (item.Published && FormService.CanSeeAll(f.Role)) { <a class="btn btn-suave btn-p" href="/pesquisas/@f.Id/painel">Painel</a> }
-                            @if (pode) { <a class="btn @(item.Published ? "btn-suave" : "btn-principal") btn-p" href="/pesquisas/@f.Id/editar">Editar</a> }
-                            @if (pode && item.Published) { <a class="btn btn-suave btn-p" href="/pesquisas/@f.Id/compartilhar">Compartilhar</a> }
-                            @if (pode)
-                            {
-                                <form method="post" @formname="@($"dup-{f.Id}")" @onsubmit="() => DuplicarAsync(f.Id)">
-                                    <AntiforgeryToken />
-                                    <button class="btn btn-suave btn-p" type="submit">Duplicar</button>
-                                </form>
-                            }
-                            @if (!item.Published && f.Role == FormRole.Owner && f.ResponseCount == 0)
-                            {
-                                <form method="post" @formname="@($"del-{f.Id}")" @onsubmit="() => ExcluirAsync(f.Id)">
-                                    <AntiforgeryToken />
-                                    <button class="btn btn-suave btn-p" type="submit" data-confirmar="Excluir a pesquisa “@f.Title”? Ela ainda não foi publicada; o rascunho será apagado.">Excluir</button>
-                                </form>
-                            }
-                            else if (f.Role == FormRole.Owner)
-                            {
-                                <form method="post" @formname="@($"lix-{f.Id}")" @onsubmit="() => LixeiraAsync(f.Id)">
-                                    <AntiforgeryToken />
-                                    <button class="btn btn-perigo btn-p" type="submit" data-confirmar="Mover “@f.Title” para a lixeira? Ela some para a equipe, o link público e a busca param e o app deixa de receber respostas dela. Dá para restaurar em até 30 dias.">Apagar</button>
-                                </form>
-                            }
-                        </div>
-                    </article>
+                    <p class="suave contagem-pesquisas">@(filtrada.Count == 1 ? "1 pesquisa" : $"{filtrada.Count} pesquisas")@(Paginas > 1 ? $" · página {PaginaAtual} de {Paginas}" : "")</p>
                 }
-            </div>
+                <div class="grade-pesquisas">
+                    @foreach (var item in pagina)
+                    {
+                        var f = item.Summary;
+                        var pode = FormService.CanEdit(f.Role);
+                        var principal = item.Published ? $"/pesquisas/{f.Id}" : $"/pesquisas/{f.Id}/editar";
+                        <article class="cartao-pesquisa">
+                            <div class="chips-linha">
+                                <span class="chip">@Papel(f.Role)</span>
+                                @if (!item.Published) { <span class="chip chip-alerta">Não publicada</span> }
+                                else if (item.DraftUpdatedAt is not null) { <span class="chip chip-alerta" title="Há mudanças salvas no editor ainda não publicadas">Rascunho</span> }
+                                @if (f.Visibility == FormVisibility.Public) { <span class="chip chip-claro">Pública</span> }
+                            </div>
+                            <h2 class="limita"><a class="cartao-link" href="@principal">@f.Title</a></h2>
+                            @if (!string.IsNullOrWhiteSpace(f.Description)) { <p class="suave limita">@f.Description.Replace("**", "").Replace("__", "")</p> }
+                            <p class="meta">
+                                @if (item.Published) { <text>Versão @f.CurrentVersion · @(f.ResponseCount == 1 ? "1 resposta" : $"{f.ResponseCount} respostas")@(f.Role == FormRole.Interviewer ? " suas" : "")</text> }
+                                else { <text>Em edição</text> }
+                                · de @f.OwnerName
+                            </p>
+                            <details class="menu-cartao">
+                                <summary aria-label="Opções da pesquisa “@f.Title”" title="Opções">
+                                    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="5" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="12" cy="19" r="2" /></svg>
+                                </summary>
+                                <div class="menu-cartao-lista">
+                                    @if (item.Published) { <a href="/pesquisas/@f.Id">Respostas</a> }
+                                    @if (item.Published && FormService.CanSeeAll(f.Role)) { <a href="/pesquisas/@f.Id/painel">Painel</a> }
+                                    @if (pode) { <a href="/pesquisas/@f.Id/editar">Editar questionário</a> }
+                                    @if (pode && item.Published) { <a href="/pesquisas/@f.Id/compartilhar">Compartilhar e equipe</a> }
+                                    @if (pode)
+                                    {
+                                        <form method="post" @formname="@($"dup-{f.Id}")" @onsubmit="() => DuplicarAsync(f.Id)">
+                                            <AntiforgeryToken />
+                                            <button type="submit">Duplicar</button>
+                                        </form>
+                                    }
+                                    @if (!item.Published && f.Role == FormRole.Owner && f.ResponseCount == 0)
+                                    {
+                                        <form method="post" @formname="@($"del-{f.Id}")" @onsubmit="() => ExcluirAsync(f.Id)" class="menu-perigo">
+                                            <AntiforgeryToken />
+                                            <button type="submit" data-confirmar="Excluir a pesquisa “@f.Title”? Ela ainda não foi publicada; o rascunho será apagado.">Excluir</button>
+                                        </form>
+                                    }
+                                    else if (f.Role == FormRole.Owner)
+                                    {
+                                        <form method="post" @formname="@($"lix-{f.Id}")" @onsubmit="() => LixeiraAsync(f.Id)" class="menu-perigo">
+                                            <AntiforgeryToken />
+                                            <button type="submit" data-confirmar="Mover “@f.Title” para a lixeira? Ela some para a equipe, o link público e a busca param e o app deixa de receber respostas dela. Dá para restaurar em até 30 dias.">Apagar</button>
+                                        </form>
+                                    }
+                                </div>
+                            </details>
+                        </article>
+                    }
+                </div>
+                @if (Paginas > 1)
+                {
+                    <nav class="paginacao" aria-label="Páginas">
+                        @if (PaginaAtual > 1) { <a class="btn btn-suave btn-p" href="@Url(PaginaAtual - 1)" rel="prev">← Anterior</a> }
+                        else { <span class="btn btn-suave btn-p desativado" aria-disabled="true">← Anterior</span> }
+                        <span class="paginacao-numeros">
+                            @foreach (var n in NumerosPagina())
+                            {
+                                if (n == 0) { <span class="paginacao-reticencias">…</span> }
+                                else if (n == PaginaAtual) { <span class="paginacao-num atual" aria-current="page">@n</span> }
+                                else { <a class="paginacao-num" href="@Url(n)" aria-label="Página @n">@n</a> }
+                            }
+                        </span>
+                        @if (PaginaAtual < Paginas) { <a class="btn btn-suave btn-p" href="@Url(PaginaAtual + 1)" rel="next">Próxima →</a> }
+                        else { <span class="btn btn-suave btn-p desativado" aria-disabled="true">Próxima →</span> }
+                    </nav>
+                }
+            }
         }
 
         @if (lixeira is { Count: > 0 })
@@ -146,11 +189,58 @@
     }
     private static DateTime Local(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Fuso);
 
+    // Paginação e busca: até 15 cartões por página, a mais mexida primeiro (?pagina=2&busca=cacau).
+    private const int PorPagina = 15;
+    [SupplyParameterFromQuery(Name = "pagina")] public int? PaginaPedida { get; set; }
+    [SupplyParameterFromQuery(Name = "busca")] public string? Busca { get; set; }
+    private List<SiteFormItem> filtrada = [];
+    private List<SiteFormItem> pagina = [];
+    private int Paginas => Math.Max(1, (filtrada.Count + PorPagina - 1) / PorPagina);
+    private int PaginaAtual { get; set; } = 1;
+
     protected override async Task OnInitializedAsync()
     {
         if (!await LoadUserAsync()) return;
         lista = await Editor.ListAsync(Me!.Id, Ct);
         lixeira = await Lixeira.ListAsync(Me.Id, Ct);
+
+        var termo = SemAcento(Busca?.Trim() ?? "");
+        filtrada = lista
+            .Where(i => termo.Length == 0 || SemAcento(i.Summary.Title).Contains(termo))
+            .OrderByDescending(i => i.DraftUpdatedAt is { } d && d > i.Summary.UpdatedAt ? d : i.Summary.UpdatedAt)
+            .ToList();
+        PaginaAtual = Math.Clamp(PaginaPedida ?? 1, 1, Paginas);
+        pagina = filtrada.Skip((PaginaAtual - 1) * PorPagina).Take(PorPagina).ToList();
+    }
+
+    private string Url(int n)
+    {
+        var q = new List<string>();
+        if (!string.IsNullOrWhiteSpace(Busca)) q.Add("busca=" + Uri.EscapeDataString(Busca.Trim()));
+        if (n > 1) q.Add("pagina=" + n);
+        return q.Count == 0 ? "/pesquisas" : "/pesquisas?" + string.Join("&", q);
+    }
+
+    /// <summary>1, a vizinhança da página atual e a última; 0 = reticências.</summary>
+    private IEnumerable<int> NumerosPagina()
+    {
+        var ultimo = 0;
+        for (var n = 1; n <= Paginas; n++)
+        {
+            if (n != 1 && n != Paginas && Math.Abs(n - PaginaAtual) > 1) continue;
+            if (ultimo != 0 && n - ultimo > 1) yield return 0;
+            yield return n;
+            ultimo = n;
+        }
+    }
+
+    private static string SemAcento(string texto)
+    {
+        var d = texto.Normalize(System.Text.NormalizationForm.FormD);
+        var sb = new System.Text.StringBuilder(d.Length);
+        foreach (var c in d)
+            if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark) sb.Append(char.ToLowerInvariant(c));
+        return sb.ToString();
     }
 
     private async Task LixeiraAsync(Guid id)

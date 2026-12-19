@@ -42,3 +42,15 @@ document.addEventListener('click', function (e) {
     var c = e.target.closest('[data-confirmar]');
     if (c && !confirm(c.getAttribute('data-confirmar'))) e.preventDefault();
 });
+
+// Menu dos cartões (⋮): um aberto por vez; fecha ao clicar fora ou com Esc (o foco volta ao botão).
+document.addEventListener('click', function (e) {
+    document.querySelectorAll('details.menu-cartao[open]').forEach(function (d) {
+        if (!d.contains(e.target)) d.removeAttribute('open');
+    });
+});
+document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var d = document.querySelector('details.menu-cartao[open]');
+    if (d) { d.removeAttribute('open'); d.querySelector('summary').focus(); }
+});

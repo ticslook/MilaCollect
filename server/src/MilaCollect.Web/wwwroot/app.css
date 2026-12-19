@@ -424,9 +424,42 @@ body:has([data-modo-app]) .voltar { display: none; }
 .msg-erro { background: #FBE3E1; color: #8A1C12; }
 .cartao-p { background: var(--branco); border: 1px solid var(--borda); border-radius: var(--raio-p); box-shadow: var(--sombra); padding: 24px; margin-bottom: 20px; display: grid; gap: 12px; align-content: start; }
 .grade-pesquisas { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; margin-bottom: 28px; }
-.cartao-pesquisa { background: var(--branco); border: 1px solid var(--borda); border-radius: var(--raio-p); box-shadow: var(--sombra); padding: 22px; display: grid; gap: 10px; align-content: start; }
+.cartao-pesquisa { position: relative; background: var(--branco); border: 1px solid var(--borda); border-radius: var(--raio-p); box-shadow: var(--sombra); padding: 20px 22px; display: grid; gap: 8px; align-content: start; grid-template-rows: auto auto auto 1fr; min-height: 200px; min-width: 0; transition: border-color .15s, box-shadow .15s; }
+.cartao-pesquisa:hover { border-color: var(--g300); }
+.cartao-pesquisa:has(.menu-cartao[open]) { z-index: 20; }
+.cartao-pesquisa h2 { margin: 0; font-size: 1.1rem; line-height: 1.3; padding-right: 30px; }
+.cartao-pesquisa .chips-linha { padding-right: 40px; min-height: 26px; }
+.cartao-pesquisa p { margin: 0; }
+.cartao-pesquisa .suave { font-size: .93rem; line-height: 1.45; }
+.cartao-pesquisa .meta { align-self: end; }
+/* O cartão inteiro leva à ação principal (link do título esticado); o menu fica por cima. */
+.cartao-link::after { content: ""; position: absolute; inset: 0; border-radius: var(--raio-p); }
+.cartao-link:focus-visible { outline: none; }
+.cartao-link:focus-visible::after { outline: 3px solid var(--g300); outline-offset: 2px; }
 .cartao-pesquisa h2 a { color: var(--g900); text-decoration: none; }
 .cartao-pesquisa h2 a:hover { text-decoration: underline; }
+.menu-cartao { position: absolute; top: 12px; right: 12px; z-index: 2; }
+.menu-cartao summary { list-style: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; cursor: pointer; color: var(--g700); fill: currentColor; }
+.menu-cartao summary::-webkit-details-marker { display: none; }
+.menu-cartao summary:hover, .menu-cartao[open] summary { background: var(--g100); }
+.menu-cartao-lista { position: absolute; right: 0; top: calc(100% + 6px); min-width: 220px; max-width: calc(100vw - 48px); background: var(--branco); border: 1px solid var(--borda); border-radius: 14px; box-shadow: 0 14px 34px rgba(5, 31, 32, .16); padding: 8px; display: grid; gap: 2px; }
+.menu-cartao-lista a, .menu-cartao-lista button { display: block; width: 100%; text-align: left; padding: 10px 12px; border-radius: 10px; border: 0; background: none; font: inherit; font-size: .95rem; font-weight: 500; color: var(--texto); text-decoration: none; cursor: pointer; }
+.menu-cartao-lista a:hover, .menu-cartao-lista button:hover, .menu-cartao-lista a:focus-visible, .menu-cartao-lista button:focus-visible { background: var(--surface); color: var(--g900); outline: none; }
+.menu-cartao-lista form { margin: 0; }
+.menu-cartao-lista .menu-perigo { border-top: 1px solid var(--borda); margin-top: 4px; padding-top: 4px; }
+.menu-cartao-lista .menu-perigo button { color: #8A1C12; }
+.menu-cartao-lista .menu-perigo button:hover, .menu-cartao-lista .menu-perigo button:focus-visible { background: #FBE3E1; color: #8A1C12; }
+.busca-pesquisas { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 14px; max-width: 560px; }
+.busca-pesquisas .campo { flex: 1 1 220px; }
+.contagem-pesquisas { margin: 0 0 12px; font-size: .9rem; }
+.paginacao { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; margin: -8px 0 28px; }
+.paginacao-numeros { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.paginacao-num { min-width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; font-weight: 600; text-decoration: none; color: var(--g800); }
+.paginacao-num:hover { background: var(--g100); }
+.paginacao-num.atual { background: var(--g700); color: var(--branco); }
+.paginacao-reticencias { padding: 0 4px; color: var(--texto-suave); }
+.paginacao .desativado { opacity: .45; pointer-events: none; }
+@media (max-width: 420px) { .paginacao .btn { padding-inline: 12px; } }
 .limita { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .meta { font-size: .9rem; color: var(--texto-suave); }
 .acoes-p { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
