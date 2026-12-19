@@ -336,12 +336,15 @@ body:has([data-modo-app]) .voltar { display: none; }
 .documento table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: .93rem; }
 .documento th, .documento td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--borda); vertical-align: top; }
 .documento th { color: var(--texto); background: var(--branco); }
-.aviso { display: grid; justify-items: center; text-align: center; gap: 16px; padding: 56px 28px; border-radius: var(--raio); background: var(--branco); border: 1px solid var(--borda); box-shadow: var(--sombra); }
+.aviso { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 16px; padding: 56px 28px; border-radius: var(--raio); background: var(--branco); border: 1px solid var(--borda); box-shadow: var(--sombra); }
 .aviso .cartao-icone { width: 64px; height: 64px; border-radius: 20px; }
 .aviso .cartao-icone .icone { width: 32px; height: 32px; }
 .aviso h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); }
 .aviso p { color: var(--texto-suave); max-width: 34rem; }
 .aviso .acoes { margin-top: 8px; justify-content: center; }
+/* Em tela estreita, nada passa da borda do cartão: o botão quebra a linha em vez de empurrar o layout. */
+.aviso > * { max-width: 100%; }
+.aviso .btn { white-space: normal; text-align: center; }
 .aviso code { background: var(--g100); padding: 2px 8px; border-radius: 6px; }
 .perfil { display: flex; align-items: center; gap: 14px; text-align: left; }
 .perfil img { border-radius: 50%; }
@@ -408,7 +411,7 @@ body:has([data-modo-app]) .voltar { display: none; }
 .lead-p { color: var(--texto-suave); }
 .sobretitulo { font-size: .8rem; text-transform: uppercase; letter-spacing: .12em; font-weight: 700; color: var(--g700); }
 .suave { color: var(--texto-suave); }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .chips-linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .chip { display: inline-flex; align-items: center; padding: 3px 12px; border-radius: 999px; background: var(--g800); color: var(--branco); font-size: .8rem; font-weight: 600; }
 .chip-claro { background: var(--g100); color: var(--g900); }
@@ -458,7 +461,7 @@ body:has([data-modo-app]) .voltar { display: none; }
 .link-p { font-size: .9rem; }
 
 /* Tabela */
-.tabela-rolagem { overflow-x: auto; background: var(--branco); border: 1px solid var(--borda); border-radius: var(--raio-p); }
+.tabela-rolagem { position: relative; overflow-x: auto; background: var(--branco); border: 1px solid var(--borda); border-radius: var(--raio-p); }
 .tabela { width: 100%; border-collapse: collapse; font-size: .94rem; }
 .tabela th, .tabela td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--borda); vertical-align: middle; }
 .tabela th { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--texto-suave); background: var(--surface); }
