@@ -68,7 +68,7 @@ public sealed class FormEditorService(AppDbContext db, FormService forms)
 
     public async Task<Guid> CreateAsync(User me, string? title, CancellationToken ct = default)
     {
-        var def = NewDefinition(Guid.NewGuid().ToString(), string.IsNullOrWhiteSpace(title) ? "Nova pesquisa" : title.Trim(), me.Name);
+        var def = NewDefinition(Guid.NewGuid().ToString(), string.IsNullOrWhiteSpace(title) ? "" : title.Trim(), me.Name);
         return await CreateFromAsync(me, def, ct);
     }
 
@@ -166,7 +166,13 @@ public sealed class FormEditorService(AppDbContext db, FormService forms)
     // ===================== Publicar =====================
 
     /// <summary>Problemas que impedem publicar (as mesmas regras do app).</summary>
-    public static List<string> Problems(FormDefinition def) => FormValidator.Validate(def);
+    public static List<string> Problems(FormDefinition def)
+    {
+        var problems = FormValidator.Validate(def);
+        // Título: o Validate já cobre o vazio; aqui entra o limite de tamanho (só para publicar).
+        if (!string.IsNullOrWhiteSpace(def.Title) && FormValidator.TitleProblem(def.Title) is { } t) problems.Insert(0, t);
+        return problems;
+    }
 
     /// <summary>Mudanças de estrutura em relação à versão publicada (vazia se é a primeira publicação).</summary>
     public static List<string> Changes(FormDefinition? published, FormDefinition def) =>

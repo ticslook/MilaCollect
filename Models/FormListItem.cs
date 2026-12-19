@@ -15,7 +15,7 @@ public class FormListItem
     public static FormListItem From(LocalForm form, int responseCount) => new()
     {
         Id = form.Id,
-        Title = form.Title,
+        Title = string.IsNullOrWhiteSpace(form.Title) ? "Sem título" : form.Title,
         Description = form.Description,
         OriginLabel = form.OriginLabel,
         HasUpdate = Services.FormUpdates.AvailableVersion(form.Id) is not null,

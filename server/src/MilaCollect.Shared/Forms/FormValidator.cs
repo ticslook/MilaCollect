@@ -10,6 +10,16 @@ public static partial class FormValidator
 
     public static bool IsValidCode(string? code) => !string.IsNullOrEmpty(code) && CodeRegex().IsMatch(code);
 
+    /// <summary>Tamanho máximo do título (com espaços). Vale ao editar e publicar; pesquisas antigas com título
+    /// maior continuam abrindo e sendo aplicadas, por isso não entra em <see cref="Validate"/>.</summary>
+    public const int MaxTitleLength = 110;
+
+    /// <summary>Motivo para não salvar/publicar por causa do título, ou null.</summary>
+    public static string? TitleProblem(string? title) =>
+        string.IsNullOrWhiteSpace(title) ? "Dê um título à pesquisa."
+        : title.Trim().Length > MaxTitleLength ? $"O título tem {title.Trim().Length} caracteres; o máximo é {MaxTitleLength}. Encurte o título."
+        : null;
+
     /// <summary>Problemas que impedem aplicar a pesquisa. Lista vazia = pronta.</summary>
     public static List<string> Validate(FormDefinition form, Dictionary<Question, int>? perQuestion = null)
     {

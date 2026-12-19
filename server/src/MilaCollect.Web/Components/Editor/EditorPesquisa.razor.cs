@@ -57,6 +57,7 @@ public partial class EditorPesquisa : ComponentBase, IAsyncDisposable
     private List<string> problems = new();
     private List<string> changes = new();
     private bool publishing;
+    private int titleMax = MilaCollect.Services.FormValidator.MaxTitleLength;
     private string? publishMessage;
     private string? publishError;
 
@@ -82,6 +83,8 @@ public partial class EditorPesquisa : ComponentBase, IAsyncDisposable
             meta = await editor.OpenAsync(Id, userId);
             def = meta.Definition;
             savedAt = meta.DraftUpdatedAt;
+            // Título antigo maior que o limite não é cortado: o campo aceita o tamanho atual e o Publicar pede para encurtar.
+            titleMax = Math.Max(MilaCollect.Services.FormValidator.MaxTitleLength, def.Title?.Length ?? 0);
             if (def.AllQuestions().FirstOrDefault() is null) AddQuestion(def.Blocks[0], null, markDirty: false);
         }
         catch (FormException ex)

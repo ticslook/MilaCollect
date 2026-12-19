@@ -14,9 +14,12 @@
                 <!-- Dados gerais -->
                 <Border Style="{StaticResource Card}">
                     <VerticalStackLayout Spacing="8">
-                        <Label Text="Título da pesquisa" Style="{StaticResource FieldLabel}" />
-                        <Entry x:Name="TitleEntry" Placeholder="Ex.: Diagnóstico da produção" TextColor="{StaticResource TextDark}"
-                               TextChanged="OnTitleChanged" />
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="Título da pesquisa" Style="{StaticResource FieldLabel}" />
+                            <Label x:Name="TitleCounter" Grid.Column="1" FontSize="12" TextColor="{StaticResource TextMuted}" VerticalOptions="End" />
+                        </Grid>
+                        <Entry x:Name="TitleEntry" Placeholder="Nova pesquisa" TextColor="{StaticResource TextDark}"
+                               MaxLength="110" TextChanged="OnTitleChanged" />
                         <Label Text="Descrição (aparece antes de iniciar)" Style="{StaticResource FieldLabel}" Margin="0,6,0,0" />
                         <Editor x:Name="DescriptionEditor" Placeholder="Objetivo, público, instruções..." AutoSize="TextChanges"
                                 MinimumHeightRequest="80" TextColor="{StaticResource TextDark}" TextChanged="OnDescriptionChanged" />

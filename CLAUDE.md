@@ -23,6 +23,9 @@ Toda a interface e as mensagens são em **português (pt-BR)**. A Mileni é quem
 - **Pesquisa embutida (1.5.1+)**: só a "Pesquisa de exemplo" (`Resources/Raw/forms/exemplo-milacollect.milacollect`, id
   `exemplo-milacollect`, 9 perguntas genéricas). A da UNIR (pesquisa da Mileni) saiu do app: quem já tinha continua com ela e
   as respostas; na abertura ela vira "Importada" (`FormRepository.FormerEmbeddedIds`). Nada da UNIR em conteúdo novo público.
+- **Título da pesquisa (1.5.3+)**: até 110 caracteres (`FormValidator.MaxTitleLength`/`TitleProblem`), com contador "N/110" e
+  placeholder "Nova pesquisa" (o campo começa vazio) no app e no site. Vale para salvar no app e publicar (app e site); pesquisas
+  antigas com título maior continuam abrindo e sendo aplicadas (não entra no `Validate`).
 - **Pesquisa importada ou baixada não é editável**: só aplicar ou "Duplicar para editar" (cópia com novo id GUID).
   A embutida também não é editável; pode duplicar.
 - **Regra de versão**: com respostas na versão atual, mudanças de texto são livres; mudanças de estrutura

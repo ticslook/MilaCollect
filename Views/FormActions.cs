@@ -117,6 +117,7 @@ public static class FormActions
             return;
         }
         var problems = FormValidator.Validate(form);
+        if (!string.IsNullOrWhiteSpace(form.Title) && FormValidator.TitleProblem(form.Title) is { } titulo) problems.Insert(0, titulo);
         if (problems.Count > 0)
         {
             await Sheets.AlertAsync("Pesquisa incompleta", "Corrija antes de publicar:\n\n• " + string.Join("\n• ", problems.Take(5)), icon: Icons.Warning);

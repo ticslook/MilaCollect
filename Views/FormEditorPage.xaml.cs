@@ -81,7 +81,10 @@ public partial class FormEditorPage : ContentPage
         await TryRecoverDraftAsync();
 
         _loadingFields = true;
+        // Pesquisas antigas podem ter título maior que o limite: não corta, só pede para encurtar ao salvar.
+        TitleEntry.MaxLength = Math.Max(FormValidator.MaxTitleLength, _work.Title?.Length ?? 0);
         TitleEntry.Text = _work.Title;
+        UpdateTitleCounter();
         DescriptionEditor.Text = _work.Description;
         NumbersSwitch.IsToggled = _work.ShowNumbers;
         LocationSwitch.IsToggled = _work.RecordLocation;
@@ -174,7 +177,15 @@ public partial class FormEditorPage : ContentPage
     {
         if (_loadingFields) return;
         _work.Title = e.NewTextValue ?? "";
+        UpdateTitleCounter();
         MarkDirty();
+    }
+
+    private void UpdateTitleCounter()
+    {
+        var n = _work.Title?.Length ?? 0;
+        TitleCounter.Text = $"{n}/{FormValidator.MaxTitleLength}";
+        TitleCounter.TextColor = n > FormValidator.MaxTitleLength ? Color.FromArgb("#B3261E") : (Color)Application.Current!.Resources["TextMuted"];
     }
 
     private void OnDescriptionChanged(object? sender, TextChangedEventArgs e)
@@ -885,7 +896,12 @@ public partial class FormEditorPage : ContentPage
     {
         if (_local is null) return false;
 
-        if (string.IsNullOrWhiteSpace(_work.Title)) _work.Title = "Pesquisa sem título";
+        if (FormValidator.TitleProblem(_work.Title) is { } titulo)
+        {
+            await Sheets.AlertAsync("Título da pesquisa", titulo, icon: Icons.Warning);
+            TitleEntry.Focus();
+            return false;
+        }
         for (int i = 0; i < _work.Blocks.Count; i++)
             if (string.IsNullOrWhiteSpace(_work.Blocks[i].Title)) _work.Blocks[i].Title = $"Bloco {i + 1}";
 

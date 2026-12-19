@@ -972,3 +972,8 @@ body > main { flex: 1 0 auto; }
     .esq-filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .esq-abas { gap: 14px; overflow: hidden; }
 }
+
+/* Contador de caracteres ao lado do rótulo (título da pesquisa) */
+.campo-rotulo-contador { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.contador { font-weight: 500; font-size: .8rem; color: var(--texto-suave); font-variant-numeric: tabular-nums; }
+.contador-excedido { color: #8A1C12; font-weight: 700; }

@@ -2,7 +2,7 @@
 @attribute [Authorize]
 @rendermode @(new InteractiveServerRenderMode(prerender: true))
 
-<PageTitle>@(def is null ? "Editor" : $"Editar: {Short(def.Title, 50)}") · MilaCollect</PageTitle>
+<PageTitle>@(def is null ? "Editor" : $"Editar: {(string.IsNullOrWhiteSpace(def.Title) ? "Sem título" : Short(def.Title, 50))}") · MilaCollect</PageTitle>
 <HeadContent><meta name="robots" content="noindex" /></HeadContent>
 
 <div class="pagina painel editor">
@@ -46,8 +46,13 @@
 
             @* ---------- Pesquisa ---------- *@
             <section class="cartao-p ed-capa">
-                <label class="campo"><span>Título da pesquisa</span>
-                    <input class="ed-titulo" maxlength="300" @bind="def.Title" @bind:event="oninput" @bind:after="Changed" placeholder="Ex.: Rastreabilidade do Cacau" /></label>
+                <label class="campo"><span class="campo-rotulo-contador">Título da pesquisa
+                        <small class="contador @((def.Title?.Length ?? 0) > MilaCollect.Services.FormValidator.MaxTitleLength ? "contador-excedido" : "")" aria-live="polite">@(def.Title?.Length ?? 0)/@MilaCollect.Services.FormValidator.MaxTitleLength</small></span>
+                    <input class="ed-titulo" maxlength="@titleMax" @bind="def.Title" @bind:event="oninput" @bind:after="Changed" placeholder="Nova pesquisa" /></label>
+                @if ((def.Title?.Length ?? 0) > MilaCollect.Services.FormValidator.MaxTitleLength)
+                {
+                    <p class="msg msg-erro">O título passou de @MilaCollect.Services.FormValidator.MaxTitleLength caracteres. Encurte para poder publicar.</p>
+                }
                 <label class="campo"><span>Descrição (aparece antes de começar)</span>
                     <textarea rows="3" maxlength="2000" @bind="def.Description" @bind:event="oninput" @bind:after="Changed"
                               placeholder="Objetivo, quem aplica, tempo estimado… Aceita **negrito** e *itálico*."></textarea></label>

@@ -227,7 +227,7 @@ public class FormRepository
         var def = new FormDefinition
         {
             Id = Guid.NewGuid().ToString("N"),
-            Title = "Nova pesquisa",
+            Title = "",
             Description = "",
             Author = author,
             CreatedAt = DateTime.Now,
