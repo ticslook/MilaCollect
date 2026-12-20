@@ -1,4 +1,5 @@
 @page "/sobre"
+@inject IConfiguration Config
 
 <PageTitle>Sobre o projeto · MilaCollect</PageTitle>
 <HeadContent><meta name="description" content="Como nasceu o MilaCollect, aplicativo de coleta de pesquisas de campo feito em Rondônia, e quem está por trás dele." /></HeadContent>
@@ -6,30 +7,30 @@
 <div class="pagina">
     <article class="documento">
         <p class="sobretitulo">Sobre o projeto</p>
-        <h1>Feito em Rondônia, a partir de uma pesquisa de campo.</h1>
+        <h1>Desenvolvido em Rondônia, a partir de uma pesquisa de campo.</h1>
 
-        <p class="sobre-lead">O MilaCollect foi idealizado por Mileni Cassimiro durante a sua pesquisa sobre a rastreabilidade do cacau em São Felipe D'Oeste, Rondônia. Ao experimentar ferramentas de coleta já existentes, ela encontrou limites na gestão dos dados e nos tipos de pergunta de que a pesquisa precisava. Dessas necessidades, e das muitas sugestões dela, nasceram as ideias que viraram o app.</p>
-        <p class="sobre-lead">Hoje há internet em boa parte do campo, inclusive via satélite, mas não em todo lugar. Um app que depende de conexão o tempo todo deixa entrevistados de fora ou cria lacunas que comprometem o resultado. Por isso o MilaCollect funciona sem internet: grava a entrevista, registra fotos e localização e sincroniza quando houver sinal, entregando tudo pronto para a análise.</p>
+        <p class="sobre-lead">O MilaCollect foi idealizado por Mileni Cassimiro durante a sua pesquisa de mestrado sobre a cacauicultura familiar e a rastreabilidade do cacau em Rondônia. Ao testar ferramentas de coleta já existentes, ela identificou limitações na gestão dos dados e nos tipos de pergunta de que o estudo necessitava. Dessas necessidades, e das várias sugestões dela, surgiram as ideias que se tornaram o aplicativo.</p>
+        <p class="sobre-lead">Hoje há internet em boa parte do campo, inclusive via satélite, mas não em todos os lugares. Um aplicativo que depende de conexão o tempo todo exclui participantes ou gera lacunas que comprometem o resultado. Por isso, o MilaCollect funciona sem internet: grava a coleta, registra fotos e localização e sincroniza quando houver sinal, entregando os dados prontos para análise.</p>
+        <p class="sobre-lead">Embora tenha sido concebido a partir da pesquisa de campo, o aplicativo atende a outros contextos em que a conexão é instável ou o registro precisa ser rápido, como o controle de presença em eventos, minicursos e atividades de extensão universitária, inclusive por instituições de ensino. Também se aplica a Dias de Campo promovidos por órgãos públicos, nos quais o registro de presença costuma ser feito em listas de papel. Com o MilaCollect, os dados são digitais desde a coleta, o que facilita a conferência e a emissão de certificados.</p>
 
         <section class="pessoa" id="mileni" aria-labelledby="mileni-nome">
             <img class="pessoa-foto" src="img/equipe/mileni.jpg" alt="Foto de Mileni Cassimiro" width="160" height="160" loading="lazy" />
             <div>
                 <p class="pessoa-papel">Idealização</p>
                 <h2 id="mileni-nome">Mileni Cassimiro</h2>
-                <p>Mestranda bolsista no Programa de Pós-Graduação em Gestão de Agronegócios e Sustentabilidade (PPGAgro) e graduanda em Administração pela Universidade Federal de Rondônia (UNIR), campus de Cacoal. Bacharela em Ciências Contábeis pela UNIR, campus de Cacoal. Especialista em Docência do Ensino Superior e MBA em Economia, Mercado e Finanças, ambos pelas Faculdades Focus.</p>
-                <p>Integra os grupos de pesquisa Grupo Interdisciplinar de Pesquisas em Gestão e Desenvolvimento Regional (GPGDR) e MISI Impact Lab, de Mensuração de Impacto em Sustentabilidade e Inovação. É membro da equipe dos projetos de extensão Sistema de Inteligência de Dados Socioeconômicos (SISCAC), no diretório de Agronegócio, e AgroHub, Gestão Inteligente no Agronegócio, como monitora de inovação na gestão de tecnologias rurais.</p>
-                <p>Na graduação em Ciências Contábeis, foi monitora bolsista das disciplinas de Contabilidade Introdutória e Contabilidade Empresarial. No ensino médio, recebeu Menção Honrosa na Olimpíada Brasileira de Matemática das Escolas Públicas (OBMEP) de 2017 e foi reconhecida como aluna destaque em 2018 pela Escola Estadual de Ensino Fundamental e Médio Felipe Camarão, em São Felipe D'Oeste, Rondônia.</p>
+                <p>Mestranda bolsista no Programa de Pós-Graduação em Gestão de Agronegócios e Sustentabilidade (PPGAgro) da Universidade Federal de Rondônia (UNIR), campus Cacoal. Bacharela em Ciências Contábeis pela UNIR, graduanda em Administração, especialista em Docência do Ensino Superior e MBA em Economia, Mercado e Finanças.</p>
+                <p>Integra o Grupo Interdisciplinar de Pesquisas em Gestão e Desenvolvimento Regional (GPGDR), o MISI Impact Lab, de Mensuração de Impacto em Sustentabilidade e Inovação, e o Ecossistema Local de Inovação de Cacoal, Rondônia (ELI). Nos projetos de extensão, é responsável pela divulgação dos dados do agronegócio no Sistema de Inteligência de Dados Socioeconômicos (SISCAC) e atua como monitora de inovação na gestão de tecnologias rurais no AgroHub, Gestão Inteligente no Agronegócio.</p>
                 <p class="pessoa-fonte">Fonte: <a href="https://busca-cv-lattes.cnpq.br/curriculo/9348852674173401" target="_blank" rel="noopener">Currículo Lattes</a>.</p>
             </div>
         </section>
 
         <section class="pessoa" id="edson" aria-labelledby="edson-nome">
-            <img class="pessoa-foto" src="img/equipe/edson-2.jpg" alt="Foto de Edson" width="160" height="160" loading="lazy" />
+            <img class="pessoa-foto" src="img/equipe/edson-3.jpg" alt="Foto de Edson Justino" width="160" height="160" loading="lazy" />
             <div>
                 <p class="pessoa-papel">Desenvolvimento</p>
                 <h2 id="edson-nome">Edson Justino</h2>
-                <p>Graduado em Sistemas de Informação e pós-graduado em Gestão Pública. Trabalha na Agência de Defesa Sanitária Agrosilvopastoril do Estado de Rondônia (IDARON) como Técnico em Agropecuária.</p>
-                <p>No MilaCollect, desenvolveu o aplicativo Android e o site: o editor de questionários, a coleta sem internet com fotos, áudio e GPS, a exportação para planilhas e a sincronização com o painel online.</p>
+                <p>Bacharel em Sistemas de Informação, especialista em Gestão e Administração Pública e Gestão Ambiental, formado em Técnico em Agropecuária pela Escola Família Agrícola Pe. Ezequiel Ramin de Cacoal. Servidor da Agência de Defesa Sanitária Agrosilvopastoril do Estado de Rondônia (IDARON).</p>
+                @if (!string.IsNullOrWhiteSpace(Config["Site:LattesEdson"])) { <p class="pessoa-fonte">Fonte: <a href="@Config["Site:LattesEdson"]" target="_blank" rel="noopener">Currículo Lattes</a>.</p> }
             </div>
         </section>
     </article>

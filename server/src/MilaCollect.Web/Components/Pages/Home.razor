@@ -1,4 +1,5 @@
 ﻿@page "/"
+@inject IConfiguration Config
 
 <PageTitle>MilaCollect: coleta de dados em campo, com ou sem conexão à internet</PageTitle>
 <HeadContent>
@@ -321,10 +322,11 @@
                 <a class="pessoa-link" href="https://busca-cv-lattes.cnpq.br/curriculo/9348852674173401" target="_blank" rel="noopener">Currículo Lattes</a>
             </article>
             <article class="cartao equipe-cartao revelar">
-                <img class="pessoa-foto" src="img/equipe/edson-2.jpg" alt="" width="112" height="112" loading="lazy" />
+                <img class="pessoa-foto" src="img/equipe/edson-3.jpg" alt="" width="112" height="112" loading="lazy" />
                 <p class="pessoa-papel">Desenvolvimento</p>
                 <h3>Edson Justino</h3>
-                <p>Graduado em Sistemas de Informação, pós-graduado em Gestão Pública e Técnico em Agropecuária na IDARON. Desenvolveu o aplicativo Android e o site.</p>
+                <p>Bacharel em Sistemas de Informação, especialista em Gestão e Administração Pública e Gestão Ambiental, formado em Técnico em Agropecuária pela Escola Família Agrícola Pe. Ezequiel Ramin de Cacoal. Servidor da Agência de Defesa Sanitária Agrosilvopastoril do Estado de Rondônia (IDARON).</p>
+                @if (!string.IsNullOrWhiteSpace(Config["Site:LattesEdson"])) { <a class="pessoa-link" href="@Config["Site:LattesEdson"]" target="_blank" rel="noopener">Currículo Lattes</a> }
             </article>
         </div>
         <p class="equipe-mais revelar"><a class="btn btn-suave" href="/sobre"><Icone Nome="seta" />Conheça o projeto</a></p>
@@ -335,7 +337,7 @@
 <section class="final" aria-labelledby="final-titulo">
     <div class="container final-caixa revelar">
         <h2 id="final-titulo">Leve sua coleta de dados para o campo.</h2>
-        <p>Gratuito. Funciona em celulares e tablets Android.</p>
+        <p>Gratuito. Disponível para celulares e tablets Android.</p>
         <div class="acoes centro">
             <a class="btn btn-claro" href="/baixar"><Icone Nome="android" />Baixar para Android</a>
             @if (Logado) { <a class="btn btn-fantasma" href="/pesquisas"><Icone Nome="seta" />Minhas pesquisas</a> }
