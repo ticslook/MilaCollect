@@ -1005,3 +1005,4 @@ body > main { flex: 1 0 auto; }
 /* Painel: título "Indicadores" acima dos números (leve destaque, como os títulos de bloco) */
 .painel h2.pv-indicadores { font-size: 1.15rem; margin: 6px 0 12px; padding-left: 12px; border-left: 4px solid var(--g700); }
 @media print { .painel h2.pv-indicadores { font-size: 12pt; margin: 6px 0 6px; break-after: avoid; page-break-after: avoid; } }
+.equipe-cartao .pessoa-dissertacao { margin-top: -4px; font-size: .92rem; }
