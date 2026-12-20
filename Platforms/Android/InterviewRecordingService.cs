@@ -7,7 +7,7 @@ namespace MilaCollect.Platforms.Android;
 
 /// <summary>
 /// Serviço em primeiro plano (microfone) que mantém a gravação da entrevista ativa com a tela apagada
-/// ou com outro app aberto. Mostra a notificação "Gravando a entrevista".
+/// ou com outro app aberto. Mostra a notificação "Gravação em andamento".
 /// </summary>
 [Service(Exported = false, ForegroundServiceType = ForegroundService.TypeMicrophone)]
 public class InterviewRecordingService : Service
@@ -44,7 +44,7 @@ public class InterviewRecordingService : Service
 
         var builder = OperatingSystem.IsAndroidVersionAtLeast(26) ? new Notification.Builder(this, ChannelId) : new Notification.Builder(this);
         var notification = builder
-            .SetContentTitle("Gravando a entrevista")
+            .SetContentTitle("Gravação em andamento")
             .SetContentText("Toque para voltar ao questionário")
             .SetSmallIcon(global::Android.Resource.Drawable.PresenceAudioOnline)
             .SetOngoing(true)

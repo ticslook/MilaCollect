@@ -36,7 +36,7 @@
             </ul>
         </div>
         <div class="hero-celular">
-            <Celular Src="img/telas/questionario.jpg" Alt="Tela do app aplicando o bloco 1 de um questionário, com perguntas de múltipla escolha e número" Prioridade="true" />
+            <Celular Src="img/telas/questionario.jpg" Alt="Tela do aplicativo aplicando o bloco 1 de um questionário, com perguntas de múltipla escolha e número" Prioridade="true" />
             <div class="selo-flutuante selo-a"><Icone Nome="offline" /> Sem conexão?<small>Os dados permanecem<br />seguros no dispositivo</small></div>
             <div class="selo-flutuante selo-b"><Icone Nome="gps" /> -11,9012, -61,5034<small>precisão de 4 m</small></div>
         </div>
@@ -86,7 +86,7 @@
 <section id="editor" class="secao secao-clara" aria-labelledby="editor-titulo">
     <div class="container lado-a-lado">
         <div class="lado-midia revelar">
-            <Celular Src="img/telas/editor-tipos.jpg" Alt="Editor do app mostrando a escolha do tipo de resposta: resposta curta, parágrafo, termo de consentimento, múltipla escolha, caixas de seleção, lista suspensa e sim ou não" />
+            <Celular Src="img/telas/editor-tipos.jpg" Alt="Editor do aplicativo mostrando a escolha do tipo de resposta: resposta curta, parágrafo, termo de consentimento, múltipla escolha, caixas de seleção, lista suspensa e sim ou não" />
         </div>
         <div class="lado-texto">
             <header class="secao-cabeca alinhado-esquerda revelar">
@@ -104,9 +104,9 @@
             </div>
 
             <ul class="lista-check revelar">
-                <li><Icone Nome="condicao" /><span><strong>Lógica de pulo:</strong> mostre uma pergunta só quando outra tiver certa resposta.</span></li>
-                <li><Icone Nome="validacao" /><span><strong>Validações:</strong> e-mail, telefone, mínimos e máximos, casas decimais, datas e quantidade de marcações.</span></li>
-                <li><Icone Nome="editor" /><span><strong>Controle de versões:</strong> se a estrutura mudar depois de iniciada a coleta, o aplicativo avisa e cria uma nova versão.</span></li>
+                <li><Icone Nome="condicao" /><span><strong>Lógica de pulo:</strong> exiba uma pergunta somente quando outra receber determinada resposta.</span></li>
+                <li><Icone Nome="validacao" /><span><strong>Validações:</strong> e-mail, telefone, valores mínimos e máximos, casas decimais, datas e quantidade de marcações.</span></li>
+                <li><Icone Nome="editor" /><span><strong>Versões seguras:</strong> se a estrutura mudar com respostas já coletadas, o aplicativo avisa e cria uma nova versão.</span></li>
             </ul>
         </div>
     </div>
@@ -116,22 +116,22 @@
 <section id="midia" class="secao secao-escura" aria-labelledby="midia-titulo">
     <div class="container">
         <header class="secao-cabeca revelar">
-            <p class="sobretitulo">Foto, GPS e áudio</p>
-            <h2 id="midia-titulo">Evidências registradas junto com cada resposta.</h2>
-            <p class="secao-lead">Em qualquer pergunta ou durante toda a coleta. Tudo fica armazenado no dispositivo e organizado na exportação.</p>
+            <p class="sobretitulo">Foto, localização e áudio</p>
+            <h2 id="midia-titulo">Registros de campo vinculados a cada resposta.</h2>
+            <p class="secao-lead">Anexe os registros a uma pergunta específica ou à coleta inteira. Tudo fica armazenado no dispositivo e organizado na exportação.</p>
         </header>
 
         <div class="bento bento-midia">
             <article class="cartao cartao-vidro revelar">
                 <span class="cartao-icone"><Icone Nome="foto" /></span>
                 <h3>Fotos</h3>
-                <p>Uma ou várias por pergunta, da câmera ou da galeria. Reduzidas e orientadas automaticamente para economizar espaço no aparelho.</p>
+                <p>Uma ou mais imagens por pergunta, capturadas pela câmera ou escolhidas da galeria. São redimensionadas e giradas automaticamente, o que economiza espaço de armazenamento.</p>
                 <div class="mini-fotos" aria-hidden="true"><span></span><span></span><span></span><span class="mais">+2</span></div>
             </article>
             <article class="cartao cartao-vidro revelar">
                 <span class="cartao-icone"><Icone Nome="gps" /></span>
                 <h3>Localização</h3>
-                <p>GPS sem internet, com a precisão desejada. Quando a precisão fica abaixo do esperado, o aplicativo sugere uma nova leitura.</p>
+                <p>Coordenadas de GPS registradas sem internet, com o nível de precisão que você definir. Se a precisão for baixa, o aplicativo sugere uma nova tentativa.</p>
                 <dl class="mini-gps" aria-hidden="true">
                     <div><dt>Latitude</dt><dd>-11,9012</dd></div>
                     <div><dt>Longitude</dt><dd>-61,5034</dd></div>
@@ -141,18 +141,18 @@
             <article class="cartao cartao-vidro revelar">
                 <span class="cartao-icone"><Icone Nome="audio" /></span>
                 <h3>Áudio da resposta</h3>
-                <p>Grave, pause, ouça e regrave. Indicado para respostas abertas, preservando a fala original do participante.</p>
+                <p>Grave, pause, ouça e regrave. Ideal para respostas abertas em que a fala original precisa ser preservada.</p>
                 <div class="mini-onda" aria-hidden="true">@for (var i = 0; i < 28; i++) { <span style="--h:@(Onda[i % Onda.Length])"></span> }</div>
             </article>
             <article class="cartao cartao-vidro cartao-largo revelar">
                 <div>
                     <span class="cartao-icone"><Icone Nome="play" /></span>
-                    <h3>Gravação da entrevista completa</h3>
-                    <p>Um botão no topo do questionário grava do começo ao fim, mesmo com a tela apagada, e só depois do aceite do termo. Após uma pausa, a gravação continua no mesmo arquivo. A localização da coleta também pode ser registrada.</p>
+                    <h3>Gravação do início ao fim</h3>
+                    <p>Um botão no topo da tela inicia a gravação, inclusive com a tela apagada, somente após o aceite do Termo de Consentimento. Se houver pausa, a gravação continua no mesmo arquivo. A gravação e a localização são recursos opcionais, ativados a critério do pesquisador.</p>
                 </div>
                 <div class="mini-notificacao" aria-hidden="true">
                     <span class="ponto-rec"></span>
-                    <div><strong>Gravando a entrevista</strong><small>MilaCollect · 12:48</small></div>
+                    <div><strong>Gravação em andamento</strong><small>MilaCollect · 12:48</small></div>
                 </div>
             </article>
         </div>
@@ -163,15 +163,21 @@
 <section id="organizacao" class="secao" aria-labelledby="org-titulo">
     <div class="container">
         <header class="secao-cabeca revelar">
-            <p class="sobretitulo">Feito para questionários grandes</p>
-            <h2 id="org-titulo">Questionários extensos,<br />bem organizados.</h2>
+            <p class="sobretitulo">Pensado para pesquisas longas</p>
+            <h2 id="org-titulo">Coletas extensas,<br />bem organizadas.</h2>
         </header>
 
         <div class="bento bento-org">
             <article class="cartao revelar">
+                <span class="cartao-icone"><Icone Nome="termo" /></span>
+                <h3>Termo de consentimento</h3>
+                <p>Leitura em tela cheia, com títulos e destaques. O botão “Li e concordo” é liberado somente após rolar até o fim do texto. A recusa também é registrada.</p>
+                <div class="mini-termo" aria-hidden="true"><span>Li e concordo</span><span class="secundario">Não concordo em participar</span></div>
+            </article>
+            <article class="cartao revelar">
                 <span class="cartao-icone"><Icone Nome="blocos" /></span>
                 <h3>Blocos recolhíveis</h3>
-                <p>Organize por temas e recolha o que já está pronto. Com “Expandir todos”, o questionário completo fica visível.</p>
+                <p>Organize a pesquisa por temas e recolha o que já foi concluído. Com “Expandir todos”, a estrutura completa fica visível.</p>
                 <div class="mini-blocos" aria-hidden="true">
                     <div class="aberto"><b>Bloco 1 · Perfil do produtor</b><i></i><i></i><i></i></div>
                     <div><b>Bloco 2 · Propriedade</b></div>
@@ -181,7 +187,7 @@
             <article class="cartao revelar">
                 <span class="cartao-icone"><Icone Nome="busca" /></span>
                 <h3>Listas com busca</h3>
-                <p>A partir de 15 opções, a lista ganha busca que ignora acentos e maiúsculas. Cole opções ou importe de CSV e XLSX.</p>
+                <p>A partir de 15 opções, a lista passa a contar com busca que ignora acentos e letras maiúsculas. Cole as opções ou importe de arquivos CSV e XLSX.</p>
                 <div class="mini-busca" aria-hidden="true">
                     <div class="campo"><Icone Nome="busca" /> sao fe</div>
                     <ul><li><b>São Fe</b>lipe <em>BA</em></li><li><b>São Fe</b>lipe D’Oeste <em>RO</em></li><li><b>São Fé</b>lix <em>BA</em></li></ul>
@@ -189,15 +195,9 @@
             </article>
             <article class="cartao cartao-destaque revelar">
                 <span class="cartao-icone"><Icone Nome="mapa" /></span>
-                <h3>Estado → Município, do IBGE</h3>
-                <p>Um toque cria as duas perguntas encadeadas: escolheu RO, aparecem só os 52 municípios de Rondônia. Código oficial do IBGE na planilha.</p>
-                <div class="mini-numeros" aria-hidden="true"><div><strong data-contar>27</strong><span>UFs</span></div><div><strong data-contar>5.571</strong><span>municípios</span></div></div>
-            </article>
-            <article class="cartao revelar">
-                <span class="cartao-icone"><Icone Nome="termo" /></span>
-                <h3>Termo de consentimento</h3>
-                <p>Texto com títulos e destaques, leitura em tela cheia e “Li e concordo” liberado só depois de rolar até o fim. Recusas ficam registradas à parte.</p>
-                <div class="mini-termo" aria-hidden="true"><span>Li e concordo</span><span class="secundario">Não concorda em participar</span></div>
+                <h3>Estado → Município (IBGE)</h3>
+                <p>Um toque cria as duas perguntas encadeadas: ao escolher o estado, aparecem apenas os seus municípios. O código oficial do IBGE é registrado na planilha.</p>
+                <div class="mini-numeros" aria-hidden="true"><div><strong data-contar>27</strong><span>Unidades da Federação</span></div><div><strong data-contar>5.571</strong><span>municípios</span></div></div>
             </article>
         </div>
     </div>
@@ -207,7 +207,7 @@
 <section id="exportar" class="secao secao-clara" aria-labelledby="exportar-titulo">
     <div class="container lado-a-lado invertido">
         <div class="lado-midia revelar">
-            <Celular Src="img/telas/exportar.jpg" Alt="Tela de exportação do app com as opções Planilha XLSX ou CSV, rótulos ou códigos e incluir em andamento" />
+            <Celular Src="img/telas/exportar.jpg" Alt="Tela de exportação do aplicativo com as opções Planilha XLSX ou CSV, rótulos ou códigos e incluir em andamento" />
         </div>
         <div class="lado-texto">
             <header class="secao-cabeca alinhado-esquerda revelar">
@@ -233,7 +233,7 @@
 <section id="compartilhar" class="secao" aria-labelledby="compartilhar-titulo">
     <div class="container lado-a-lado">
         <div class="lado-midia revelar">
-            <Celular Src="img/telas/compartilhar.jpg" Alt="Menu de uma pesquisa no app com as ações Aplicar, Duplicar para editar, Compartilhar questionário, Publicar no servidor, Sincronizar respostas, Exportar respostas e Transferir para outro aparelho" />
+            <Celular Src="img/telas/compartilhar.jpg" Alt="Menu de uma pesquisa no aplicativo com as ações Aplicar, Duplicar para editar, Compartilhar questionário, Publicar no servidor, Sincronizar respostas, Exportar respostas e Transferir para outro aparelho" />
         </div>
         <div class="lado-texto">
             <header class="secao-cabeca alinhado-esquerda revelar">
@@ -250,7 +250,7 @@
                 <article class="arquivo revelar">
                     <span class="arquivo-ext">.milabackup</span>
                     <h3><Icone Nome="transferir" /> Transferir respostas</h3>
-                    <p>Respostas, fotos e áudios de um aparelho para outro. O app mostra uma prévia e nunca duplica: vale a edição mais recente.</p>
+                    <p>Respostas, fotos e áudios de um aparelho para outro. O aplicativo mostra uma prévia e não duplica registros: prevalece a edição mais recente.</p>
                 </article>
             </div>
         </div>
@@ -268,14 +268,14 @@
         <figure class="painel-vitrine revelar">
             <picture>
                 <source media="(max-width: 720px)" srcset="img/painel/painel-celular.jpg" width="780" height="1800" />
-                <img src="img/painel/painel.jpg" width="1600" height="1250" loading="lazy" alt="Painel do MilaCollect com o total de respostas, entrevistas por dia, um gráfico para cada pergunta e o mapa das entrevistas" />
+                <img src="img/painel/painel.jpg" width="1600" height="1250" loading="lazy" alt="Painel do MilaCollect com o total de respostas, coletas por dia, um gráfico para cada pergunta e o mapa da coleta" />
             </picture>
         </figure>
         <div class="bento bento-4 painel-pontos">
             <article class="cartao cartao-vidro revelar"><span class="cartao-icone"><Icone Nome="sync" /></span><h3>Respostas em segundos</h3><p>Total de respostas, coletas por dia e por entrevistador, atualizados a cada sincronização.</p></article>
             <article class="cartao cartao-vidro revelar"><span class="cartao-icone"><Icone Nome="grafico" /></span><h3>Um gráfico por pergunta</h3><p>Percentuais, médias e nuvem de respostas abertas, com filtros por período, aparelho e resposta.</p></article>
             <article class="cartao cartao-vidro revelar"><span class="cartao-icone"><Icone Nome="mapa" /></span><h3>Mapa da coleta</h3><p>Localização de cada resposta coletada e das áreas ainda não cobertas.</p></article>
-            <article class="cartao cartao-vidro revelar"><span class="cartao-icone"><Icone Nome="pdf" /></span><h3>Relatório em PDF</h3><p>Um clique gera o relatório com todos os gráficos, também no app para o dono e os editores.</p></article>
+            <article class="cartao cartao-vidro revelar"><span class="cartao-icone"><Icone Nome="pdf" /></span><h3>Relatório em PDF</h3><p>Um clique gera o relatório com todos os gráficos, também disponível no aplicativo para o dono e os editores.</p></article>
         </div>
     </div>
 </section>
@@ -291,8 +291,8 @@
         <div class="bento bento-4">
             <article class="cartao revelar"><span class="cartao-icone"><Icone Nome="sync" /></span><h3>Sincronização</h3><p>As respostas são enviadas quando houver conexão, sem duplicidade: todas, uma pesquisa ou uma única resposta.</p></article>
             <article class="cartao revelar"><span class="cartao-icone"><Icone Nome="link" /></span><h3>Responder por link</h3><p>Um endereço público e QR code para responder pelo navegador, com termo e encerramento.</p></article>
-            <article class="cartao revelar"><span class="cartao-icone"><Icone Nome="equipe" /></span><h3>Equipes</h3><p>Convide editores e entrevistadores; cada um vê só o que precisa.</p></article>
-            <article class="cartao revelar"><span class="cartao-icone"><Icone Nome="editor" /></span><h3>Editor no site</h3><p>Crie e publique pesquisas pelo computador e baixe no app pelo código (Pesquisas → Nova → Baixar do servidor).</p></article>
+            <article class="cartao revelar"><span class="cartao-icone"><Icone Nome="equipe" /></span><h3>Equipes</h3><p>Convide editores e entrevistadores; cada um acessa apenas o que precisa.</p></article>
+            <article class="cartao revelar"><span class="cartao-icone"><Icone Nome="editor" /></span><h3>Editor no site</h3><p>Crie e publique pesquisas pelo computador e baixe no aplicativo pelo código (Pesquisas → Nova → Baixar do servidor).</p></article>
         </div>
     </div>
 </section>
@@ -317,7 +317,7 @@
                 <img class="pessoa-foto" src="img/equipe/edson-2.jpg" alt="" width="112" height="112" loading="lazy" />
                 <p class="pessoa-papel">Desenvolvimento</p>
                 <h3>Edson Justino</h3>
-                <p>Graduado em Sistemas de Informação, pós-graduado em Gestão Pública e Técnico em Agropecuária na IDARON. Desenvolveu o app Android e o site.</p>
+                <p>Graduado em Sistemas de Informação, pós-graduado em Gestão Pública e Técnico em Agropecuária na IDARON. Desenvolveu o aplicativo Android e o site.</p>
             </article>
         </div>
         <p class="equipe-mais revelar"><a class="btn btn-suave" href="/sobre"><Icone Nome="seta" />Conheça o projeto</a></p>

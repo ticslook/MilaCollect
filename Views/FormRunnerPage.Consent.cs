@@ -120,7 +120,7 @@ public partial class FormRunnerPage
         stack.Children.Add(lockHint);
         stack.Children.Add(status);
 
-        stack.Children.Add(SmallLink("Não concorda em participar", async () =>
+        stack.Children.Add(SmallLink("Não concordo em participar", async () =>
         {
             if (question.ContinueOnRefusal)
             {

@@ -91,7 +91,7 @@ JSON (camelCase, indentado) com cabeçalho em português e o `FormDefinition` em
   entrevista nas chaves `_loc_entrevista` e `_audio_entrevista` (chaves com "_" não contam como resposta). Ver `MediaValue`.
 - Termo de consentimento (`type` `Consent`): `consentText` (formatação simples: `#` títulos, `**negrito**`, `*itálico*`,
   listas `-` e `1.`), `requireFullRead` (o "Li e concordo" só libera após rolar até o fim, na tela `ConsentReaderPage`),
-  `consentRefusal` (vazio/"encerrar" = "Não concorda em participar" salva a resposta como recusa; "continuar").
+  `consentRefusal` (vazio/"encerrar" = "Não concordo em participar" salva a resposta como recusa; "continuar").
   Resposta `sim`/`nao` + data/hora em `{id}__em`. A gravação da entrevista só começa depois do aceite.
 - Lista suspensa: busca automática com 15+ opções (`Question.SearchThreshold`; ignora acentos e maiúsculas) via
   `Sheets.PickAsync` (CollectionView virtualizada). Encadeada: `listParentId` (lista suspensa anterior) e `parent` em cada
@@ -177,7 +177,7 @@ Views/
                      áudio (Gravar/Pausar/Parar, Ouvir/Regravar/Remover) e a barra da entrevista (local + gravação inteira).
                      Só uma gravação por vez. Ao sair/finalizar/trocar de bloco, a gravação em andamento é parada e salva;
                      "Continuar" a gravação da entrevista grava outro trecho e junta no mesmo arquivo.
-                     .Consent.cs: termo (Ler o termo completo, Li e concordo, Não concorda em participar)
+                     .Consent.cs: termo (Ler o termo completo, Li e concordo, Não concordo em participar)
   ConsentReaderPage  Termo em tela cheia (MarkdownLite.cs); avisa quando a leitura chegou ao fim
   Sheets.cs          Folhas inferiores e diálogos próprios (ChooseAsync com grupos/ícones, ConfirmAsync, AlertAsync, PromptAsync,
                      PromptMultilineAsync, PickAsync = lista com busca virtualizada). Fechar uma folha esconde o teclado
@@ -195,7 +195,7 @@ Views/
   FormListPage       Lista antiga de pesquisas (substituída pela aba Pesquisas; rota mantida)
   Layouts.cs         CenterContent: limita a largura do conteúdo em tablets (760)
 Platforms/Android/
-  InterviewRecordingService.cs         Serviço em primeiro plano (tipo microphone) com notificação "Gravando a entrevista"
+  InterviewRecordingService.cs         Serviço em primeiro plano (tipo microphone) com notificação "Gravação em andamento"
   WebAuthenticatorCallbackActivity.cs  Recebe o retorno milacollect:// do login
   AndroidManifest.xml                  <queries> CustomTabs (WebAuthenticator) e IMAGE_CAPTURE (MediaPicker); permissões CAMERA,
                                        localização, RECORD_AUDIO, FOREGROUND_SERVICE(_MICROPHONE), POST_NOTIFICATIONS

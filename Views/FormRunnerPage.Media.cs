@@ -502,7 +502,7 @@ public partial class FormRunnerPage
         if (_interviewRecorder is { } rec)
         {
             int before = existing?.Seconds ?? 0;
-            void Tick() => label.Text = (rec.IsPaused ? "Gravação pausada · " : "Gravando a entrevista · ")
+            void Tick() => label.Text = (rec.IsPaused ? "Gravação pausada · " : "Gravação em andamento · ")
                                         + MediaValue.Duration(before + (int)rec.Elapsed.TotalSeconds);
             Tick();
             _interviewTimer = Dispatcher.CreateTimer();
