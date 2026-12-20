@@ -2,21 +2,21 @@
   "formato": "milacollect-form",
   "versaoEsquema": 2,
   "id": "exemplo-milacollect",
-  "versao": 1,
+  "versao": 2,
   "autor": "MilaCollect",
   "criadoEm": "2026-12-19T00:00:00Z",
   "exportadoEm": "2026-12-19T00:00:00Z",
   "formulario": {
     "id": "exemplo-milacollect",
     "schemaVersion": 2,
-    "version": 1,
+    "version": 2,
     "author": "MilaCollect",
     "title": "Pesquisa de exemplo",
     "description": "Um questionário curto para conhecer o MilaCollect: mostra os principais tipos de pergunta, a localização e a foto. Aplique para testar, veja as respostas e exporte. Quando quiser, apague ou duplique para editar.",
     "showNumbers": true,
     "blocks": [
       {
-        "title": "Sobre a pessoa entrevistada",
+        "title": "Perfil dos participantes",
         "questions": [
           {
             "id": "q1_faixa_etaria",

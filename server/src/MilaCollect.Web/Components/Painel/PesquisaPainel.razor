@@ -25,9 +25,9 @@
             <div class="pv-barra">
                 <span class="pv-vivo @(atualizando ? "atualizando" : null)" role="status" aria-live="polite">
                     <span class="pv-pulso" aria-hidden="true"></span>
-                    @(atualizando ? "Atualizando…" : $"Ao vivo · atualizado às {Hora(view.LoadedAtUtc)}")
+                    @(atualizando ? "Atualizando…" : $"Ao vivo · atualizado às {Hora(view.LoadedAtUtc)}.")
                 </span>
-                <span class="suave pv-dica">Novas respostas do app e do link aparecem sozinhas.</span>
+                <span class="suave pv-dica">Novas respostas, enviadas pelo aplicativo ou pelo link, aparecem automaticamente.</span>
                 @* PDF pelo próprio navegador ("Salvar como PDF" na janela de impressão): nada roda no servidor. *@
                 <button type="button" class="btn btn-suave btn-p pv-pdf"
                         onclick="document.querySelectorAll('.pv-gerado').forEach(e=>e.textContent=new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}));(window.MilaApp?MilaApp.imprimir():window.print())">
@@ -61,11 +61,12 @@
                 @if (Filtrando) { <div class="filtros-botoes"><button type="button" class="btn btn-suave btn-p" @onclick="LimparAsync">Limpar</button></div> }
             </div>
 
-            <section class="pv-kpis" aria-label="Resumo">
-                <div class="pv-kpi"><span>Respostas</span><strong>@Fmt.Inteiro(d.Total)</strong></div>
-                <div class="pv-kpi"><span>Hoje</span><strong>@Fmt.Inteiro(d.Today)</strong></div>
-                <div class="pv-kpi"><span>Aparelhos</span><strong>@Fmt.Inteiro(d.ByDevice.Count)</strong></div>
-                <div class="pv-kpi"><span>Recusas do termo</span><strong>@Fmt.Inteiro(d.Refused)</strong></div>
+            <h2 class="pv-indicadores" id="pv-indicadores">Indicadores</h2>
+            <section class="pv-kpis" aria-labelledby="pv-indicadores">
+                <div class="pv-kpi"><span>Respostas:</span><strong>@Fmt.Inteiro(d.Total)</strong></div>
+                <div class="pv-kpi"><span>Respostas hoje:</span><strong>@Fmt.Inteiro(d.Today)</strong></div>
+                <div class="pv-kpi"><span>Aparelhos:</span><strong>@Fmt.Inteiro(d.ByDevice.Count)</strong></div>
+                <div class="pv-kpi"><span>Recusas de consentimento:</span><strong>@Fmt.Inteiro(d.Refused)</strong></div>
             </section>
 
             @if (d.Total == 0)

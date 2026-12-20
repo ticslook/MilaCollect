@@ -472,7 +472,7 @@ public partial class Question
 
     public static string TypeLabel(QuestionType type) => type switch
     {
-        QuestionType.SingleChoice => "Múltipla escolha",
+        QuestionType.SingleChoice => "Escolha única",
         QuestionType.MultiChoice => "Caixas de seleção",
         QuestionType.Text => "Resposta curta",
         QuestionType.Paragraph => "Parágrafo",

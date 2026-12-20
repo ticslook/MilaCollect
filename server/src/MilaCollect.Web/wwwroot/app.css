@@ -1001,3 +1001,7 @@ body > main { flex: 1 0 auto; }
     .mini-campo { flex: none; }
     .mini-seta { align-self: center; transform: rotate(90deg); line-height: 1; }
 }
+
+/* Painel: título "Indicadores" acima dos números (leve destaque, como os títulos de bloco) */
+.painel h2.pv-indicadores { font-size: 1.15rem; margin: 6px 0 12px; padding-left: 12px; border-left: 4px solid var(--g700); }
+@media print { .painel h2.pv-indicadores { font-size: 12pt; margin: 6px 0 6px; break-after: avoid; page-break-after: avoid; } }
