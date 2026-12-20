@@ -1,15 +1,13 @@
 ﻿@page "/"
 @inject IConfiguration Config
 
-<PageTitle>MilaCollect: coleta de dados em campo, com ou sem conexão à internet</PageTitle>
-<HeadContent>
-    <meta name="description" content="Aplicativo Android para coleta de dados em campo, com ou sem conexão à internet: editor com 17 tipos de pergunta, foto, GPS, áudio, termo de consentimento, listas do IBGE e exportação para XLSX e CSV." />
-    <meta property="og:title" content="MilaCollect: coleta de dados em campo, com ou sem conexão à internet" />
-    <meta property="og:description" content="Elabore o questionário, aplique no celular ou tablet, com ou sem conexão, e exporte uma planilha pronta para análise." />
-    <meta property="og:type" content="website" />
-    <meta property="og:locale" content="pt_BR" />
+<Seo Caminho="/"
+     Titulo="MilaCollect: aplicativo de coleta de dados em campo, com ou sem internet"
+     Descricao="Aplicativo gratuito para Android que coleta dados de pesquisa de campo mesmo sem internet: questionários com 17 tipos de pergunta, foto, GPS, áudio, termo de consentimento, listas do IBGE e exportação para XLSX e CSV."
+     DescricaoCompartilhar="Elabore o questionário, aplique no celular ou tablet, com ou sem conexão, e exporte uma planilha pronta para análise.">
     <link rel="preload" as="image" href="img/telas/questionario.jpg" fetchpriority="high" />
-</HeadContent>
+    @((MarkupString)$"<script type=\"application/ld+json\">{DadosEstruturados()}</script>")
+</Seo>
 
 @* ============ 1. Abertura ============ *@
 <section class="hero" aria-labelledby="hero-titulo">
@@ -356,6 +354,41 @@
     protected override async Task OnInitializedAsync()
     {
         Logado = AuthState is not null && (await AuthState).User.Identity?.IsAuthenticated == true;
+    }
+
+    /// <summary>schema.org para o Google: o site (WebSite), quem faz (Organization) e o aplicativo (SoftwareApplication).</summary>
+    private string DadosEstruturados()
+    {
+        var b = Seo.Base(Config);
+        var dados = new Dictionary<string, object>
+        {
+            ["@context"] = "https://schema.org",
+            ["@graph"] = new object[]
+            {
+                new Dictionary<string, object>
+                {
+                    ["@type"] = "WebSite", ["@id"] = b + "/#site", ["url"] = b + "/", ["name"] = "MilaCollect",
+                    ["alternateName"] = "Mila Collect", ["inLanguage"] = "pt-BR", ["publisher"] = new Dictionary<string, object> { ["@id"] = b + "/#org" },
+                },
+                new Dictionary<string, object>
+                {
+                    ["@type"] = "Organization", ["@id"] = b + "/#org", ["name"] = "MilaCollect", ["alternateName"] = "Mila Collect",
+                    ["url"] = b + "/", ["logo"] = b + "/img/logo-512.png",
+                },
+                new Dictionary<string, object>
+                {
+                    ["@type"] = "SoftwareApplication", ["@id"] = b + "/#app", ["name"] = "MilaCollect", ["alternateName"] = "Mila Collect",
+                    ["description"] = "Aplicativo de coleta de dados para pesquisa de campo, com ou sem internet: questionários, foto, GPS, áudio, termo de consentimento e exportação para planilha.",
+                    ["applicationCategory"] = "BusinessApplication", ["applicationSubCategory"] = "Coleta de dados de pesquisa",
+                    ["operatingSystem"] = "Android", ["inLanguage"] = "pt-BR", ["isAccessibleForFree"] = true,
+                    ["url"] = b + "/", ["downloadUrl"] = b + "/baixar", ["image"] = b + "/img/compartilhar.jpg",
+                    ["publisher"] = new Dictionary<string, object> { ["@id"] = b + "/#org" },
+                    ["offers"] = new Dictionary<string, object> { ["@type"] = "Offer", ["price"] = "0", ["priceCurrency"] = "BRL" },
+                },
+            },
+        };
+        // "</" nunca aparece no JSON (sem risco de fechar o <script>); acentos ficam como \uXXXX, válido em JSON.
+        return System.Text.Json.JsonSerializer.Serialize(dados).Replace("</", "<\\/");
     }
 
     private static readonly string[] Onda = ["30%", "55%", "80%", "45%", "95%", "60%", "35%", "70%", "50%", "85%", "40%", "65%", "25%", "75%"];

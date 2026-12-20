@@ -1,0 +1,47 @@
+@* Título, descrição, endereço canônico e cartão de compartilhamento (Open Graph/Twitter) das páginas públicas.
+   O endereço canônico usa o Site__CanonicalHost (padrão milacollect.com), mesmo quando a página foi aberta por outro domínio. *@
+@inject IConfiguration Config
+
+<PageTitle>@Titulo</PageTitle>
+<HeadContent>
+    <meta name="description" content="@Descricao" />
+    <link rel="canonical" href="@Url" />
+    <meta property="og:site_name" content="MilaCollect" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:url" content="@Url" />
+    <meta property="og:title" content="@(TituloCompartilhar ?? Titulo)" />
+    <meta property="og:description" content="@(DescricaoCompartilhar ?? Descricao)" />
+    <meta property="og:image" content="@Imagem" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="MilaCollect: aplicativo de coleta de dados em campo, com ou sem internet" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="@(TituloCompartilhar ?? Titulo)" />
+    <meta name="twitter:description" content="@(DescricaoCompartilhar ?? Descricao)" />
+    <meta name="twitter:image" content="@Imagem" />
+    @ChildContent
+</HeadContent>
+
+@code {
+    [Parameter, EditorRequired] public string Titulo { get; set; } = "";
+    [Parameter, EditorRequired] public string Descricao { get; set; } = "";
+    /// <summary>Caminho da página, ex. "/sobre" ("/" = início).</summary>
+    [Parameter, EditorRequired] public string Caminho { get; set; } = "/";
+    [Parameter] public string? TituloCompartilhar { get; set; }
+    [Parameter] public string? DescricaoCompartilhar { get; set; }
+    /// <summary>Marcação extra no head (ex. JSON-LD da página inicial).</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    public static string Base(IConfiguration config)
+    {
+        var host = config["Site:CanonicalHost"]?.Trim().TrimEnd('/');
+        if (string.IsNullOrEmpty(host)) host = "milacollect.com";
+        if (host.StartsWith("https://")) host = host[8..];
+        else if (host.StartsWith("http://")) host = host[7..];
+        return "https://" + host;
+    }
+
+    private string Url => Base(Config) + (Caminho == "/" ? "/" : Caminho);
+    private string Imagem => Base(Config) + "/img/compartilhar.jpg";
+}

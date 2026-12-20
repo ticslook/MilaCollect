@@ -1,4 +1,5 @@
-﻿<!DOCTYPE html>
+﻿@inject IConfiguration Config
+<!DOCTYPE html>
 <html lang="pt-BR">
 
 <head>
@@ -10,6 +11,11 @@
     <link rel="icon" href="@Assets["img/icone.svg"]" type="image/svg+xml" />
     <link rel="stylesheet" href="@Assets["app.css"]" />
     <script>document.documentElement.classList.add('js')</script>
+    @if (!string.IsNullOrWhiteSpace(Config["Site:GoogleVerificacao"]))
+    {
+        @* Search Console, método "Tag HTML": só o código (o valor de content), na variável Site__GoogleVerificacao. *@
+        <meta name="google-site-verification" content="@Config["Site:GoogleVerificacao"]!.Trim()" />
+    }
     <HeadOutlet />
 </head>
 
