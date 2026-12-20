@@ -41,6 +41,9 @@ Toda a interface e as mensagens são em **português (pt-BR)**. A Mileni é quem
   Áudio: `{id}` + `{id}_duracao_s`; áudio da resposta: `{id}_audio` + `{id}_audio_duracao_s`.
   GPS: `{id}_lat`, `{id}_lon`, `{id}_precisao_m`, `{id}_capturado_em` (CSV com ponto decimal).
   Entrevista: `loc_entrevista_*` e `audio_entrevista` (+ `_duracao_s`), logo depois das colunas fixas.
+  Cabeçalho da aba Respostas em duas cores (`XlsxHeaderColors`, no Shared, depois do MiniExcel): colunas da coleta
+  (fixas + loc/áudio da entrevista; `ExportCore.CollectionColumnCount`) em cinza-azulado, respostas em verde claro;
+  Dicionário com as colunas fixas no topo e a coluna "grupo" (Coleta/Resposta); aba Sobre explica as cores.
   Colunas fixas: id_resposta, coletado_em, entrevistador, **aparelho** (nome do aparelho que coletou), status
   (finalizada / em andamento / recusou participar), versao_questionario.
   Termo: `{id}` = Concordou/Não concordou e `{id}_em` = data/hora do aceite. Recusas ficam fora das "finalizadas".

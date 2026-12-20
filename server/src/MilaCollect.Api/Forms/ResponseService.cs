@@ -113,6 +113,7 @@ public sealed class ResponseService(FormService forms)
             var sheets = ExportCore.BuildSheets(columns, data, def, about);
             using var ms = new MemoryStream();
             await MiniExcelLibs.MiniExcel.SaveAsAsync(ms, sheets, excelType: MiniExcelLibs.ExcelType.XLSX, cancellationToken: ct);
+            XlsxHeaderColors.Apply(ms, "Respostas", ExportCore.CollectionColumnCount(columns));
             return new ExportFile(ms.ToArray(), baseName + ".xlsx", ExportCore.XlsxContentType);
         }
 

@@ -20,7 +20,27 @@ public static class ExportCore
     public record Column(string Header, Func<ExportRow, Dictionary<string, string>, object?> Value);
 
     public const string XlsxContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-    public static readonly List<string> DictionaryColumns = new() { "nº", "codigo", "texto", "tipo", "obrigatoria", "bloco", "condicao", "opcoes", "regras" };
+    public static readonly List<string> DictionaryColumns = new() { "nº", "codigo", "grupo", "texto", "tipo", "obrigatoria", "bloco", "condicao", "opcoes", "regras" };
+
+    /// <summary>Colunas fixas da planilha que descrevem a coleta (não são respostas dos participantes).</summary>
+    private static readonly (string Code, string Text, string Options)[] CollectionFields =
+    {
+        ("id_resposta", "Identificador da resposta", ""),
+        ("coletado_em", "Data e hora da coleta", "aaaa-mm-dd hh:mm"),
+        ("entrevistador", "Quem coletou (conta do aplicativo ou \"Visitante\")", ""),
+        ("aparelho", "Nome do aparelho que coletou (ou \"link\", se respondida pelo navegador)", ""),
+        ("status", "Situação da resposta", "finalizada; em andamento; recusou participar"),
+        ("versao_questionario", "Versão do questionário usada na coleta", ""),
+    };
+
+    /// <summary>Quantas das primeiras colunas são dados da coleta (fixas + localização e gravação da entrevista).</summary>
+    public static int CollectionColumnCount(List<Column> columns) =>
+        columns.TakeWhile(c => CollectionFields.Any(f => f.Code == c.Header)
+            || c.Header.StartsWith("loc_entrevista", StringComparison.Ordinal)
+            || c.Header.StartsWith("audio_entrevista", StringComparison.Ordinal)).Count();
+
+    /// <summary>Explicação das cores do cabeçalho (aba Sobre).</summary>
+    public const string HeaderColorsNote = "Cabeçalho da aba Respostas: colunas em cinza-azulado = dados da coleta (quem coletou, quando, aparelho, situação, versão, localização e gravação da entrevista); colunas em verde = respostas dos participantes. No Dicionário, a coluna \"grupo\" indica Coleta ou Resposta";
 
     public static string MediaFolder(string file) => file.EndsWith(".m4a", StringComparison.OrdinalIgnoreCase) ? "audios" : "fotos";
 
@@ -53,6 +73,7 @@ public static class ExportCore
             new() { ["Campo"] = "Valores", ["Valor"] = useLabels ? "Rótulos (texto das opções)" : "Códigos das opções" },
             new() { ["Campo"] = "Múltipla escolha", ["Valor"] = "Uma coluna por opção (codigo__opcao): 1 = marcou, 0 = não marcou" },
             new() { ["Campo"] = "Grades", ["Valor"] = "Múltipla escolha: uma coluna por linha (codigo__linha). Caixas: uma coluna por linha e coluna (codigo__linha__coluna) com 1/0" },
+            new() { ["Campo"] = "Cores do cabeçalho", ["Valor"] = HeaderColorsNote },
             new() { ["Campo"] = "Gerado por", ["Valor"] = generatedBy },
         };
         if (form.HasMediaFiles && mediaNote != null)
@@ -420,6 +441,19 @@ public static class ExportCore
                 ["opcoes"] = "audio_entrevista = arquivo .m4a (pasta audios/); audio_entrevista_duracao_s = duração em segundos",
                 ["regras"] = $"até {form.EffectiveInterviewAudioMaxMinutes} min"
             });
+
+        // Grupo de cada variável: dados da coleta ou respostas dos participantes (as fixas vêm primeiro).
+        foreach (var item in list)
+        {
+            var code = item["codigo"] as string ?? "";
+            item["grupo"] = code.StartsWith("loc_entrevista", StringComparison.Ordinal) || code.StartsWith("audio_entrevista", StringComparison.Ordinal)
+                ? "Coleta" : "Resposta";
+        }
+        list.InsertRange(0, CollectionFields.Select(f => new Dictionary<string, object?>
+        {
+            ["nº"] = "", ["codigo"] = f.Code, ["grupo"] = "Coleta", ["texto"] = f.Text, ["tipo"] = "Dado da coleta",
+            ["obrigatoria"] = "", ["bloco"] = "", ["condicao"] = "", ["opcoes"] = f.Options, ["regras"] = ""
+        }));
         return list;
     }
 

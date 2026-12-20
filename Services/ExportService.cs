@@ -90,7 +90,11 @@ public static class ExportService
             var sheets = ExportCore.BuildSheets(columns, data, form, about);
 
             var path = Path.Combine(dir, baseName + ".xlsx");
-            await Task.Run(() => MiniExcelLibs.MiniExcel.SaveAs(path, sheets, overwriteFile: true));
+            await Task.Run(() =>
+            {
+                MiniExcelLibs.MiniExcel.SaveAs(path, sheets, overwriteFile: true);
+                XlsxHeaderColors.Apply(path, "Respostas", ExportCore.CollectionColumnCount(columns));
+            });
             return new() { new ExportedFile(path, baseName + ".xlsx", ExportCore.XlsxContentType) };
         }
         else

@@ -111,7 +111,7 @@ p { margin: 0; }
 .hero-grade > *, .lado-a-lado > *, .bento > * { min-width: 0; }
 .sobretitulo { font-size: .82rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--g700); margin-bottom: 18px; }
 .hero .sobretitulo { color: var(--g300); }
-.hero h1 { font-size: clamp(2.5rem, 5.6vw, 4.6rem); letter-spacing: -0.04em; line-height: 1.02; max-width: 12ch; }
+.hero h1 { font-size: clamp(2.5rem, 5.6vw, 4.6rem); letter-spacing: -0.04em; line-height: 1.02; max-width: 13ch; }
 .destaque {
     background: linear-gradient(90deg, var(--g100), var(--g300));
     -webkit-background-clip: text; background-clip: text; color: transparent;
@@ -284,7 +284,7 @@ p { margin: 0; }
 .planilha-linha { display: grid; grid-template-columns: .8fr 1.1fr 1.1fr 1fr .8fr 1fr; min-width: 560px; }
 .planilha-linha span { padding: 10px 12px; border-right: 1px solid var(--borda); border-top: 1px solid var(--borda); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .planilha-linha span:last-child { border-right: 0; }
-.planilha-linha.cabeca span { border-top: 0; background: var(--g800); color: var(--g100); font-weight: 600; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: .78rem; }
+.planilha-linha.cabeca span { border-top: 0; background: #DAF1DE; color: var(--g800); font-weight: 600; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: .78rem; }
 .chips { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 22px 0 0; }
 .chips li { font-size: .86rem; font-weight: 600; padding: 7px 14px; border-radius: 999px; background: var(--g100); color: var(--g800); }
 
@@ -981,3 +981,11 @@ body > main { flex: 1 0 auto; }
 
 /* Contadores animados: dígitos de largura igual */
 [data-contar] { font-variant-numeric: tabular-nums; }
+
+/* Planilha de exemplo: cabeçalho em duas cores, como no XLSX exportado (coleta x respostas) */
+.planilha-linha.cabeca span.col-coleta { background: #E3E9EF; color: #2E3B47; }
+.planilha-legenda { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 12px 0 0; font-size: .85rem; color: var(--texto-suave); }
+.planilha-legenda span { display: inline-flex; align-items: center; gap: 8px; }
+.planilha-legenda span::before { content: ""; width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--borda); }
+.leg-coleta::before { background: #E3E9EF; }
+.leg-resposta::before { background: #DAF1DE; }

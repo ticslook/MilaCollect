@@ -196,7 +196,7 @@
             <article class="cartao cartao-destaque revelar">
                 <span class="cartao-icone"><Icone Nome="mapa" /></span>
                 <h3>Estado → Município (IBGE)</h3>
-                <p>Um toque cria as duas perguntas encadeadas: ao escolher o estado, aparecem apenas os seus municípios. O código oficial do IBGE é registrado na planilha.</p>
+                <p>Um toque adiciona duas perguntas encadeadas, com os 27 estados e os 5.571 municípios do país. Ao escolher o estado, aparecem apenas os municípios dele. O código oficial do IBGE é registrado na planilha.</p>
                 <div class="mini-numeros" aria-hidden="true"><div><strong data-contar>27</strong><span>Unidades da Federação</span></div><div><strong data-contar>5.571</strong><span>municípios</span></div></div>
             </article>
         </div>
@@ -214,14 +214,16 @@
                 <p class="sobretitulo">Exportação</p>
                 <h2 id="exportar-titulo">Da coleta à análise, sem redigitação.</h2>
                 <p class="secao-lead">Uma planilha XLSX com as abas Respostas, Dicionário e Sobre, ou CSV para R, SPSS e Python. Rótulos ou códigos, uma coluna por opção nas caixas de seleção, e fotos e áudios num .zip organizado.</p>
+                <p class="secao-lead">No cabeçalho da planilha, as primeiras colunas (em cinza) registram os dados da coleta: quem coletou, quando e com qual aparelho. As demais (em verde) trazem as respostas dos participantes.</p>
             </header>
-            <div class="planilha revelar" role="img" aria-label="Exemplo de planilha exportada com colunas id_resposta, coletado_em, aparelho, q1_sexo, q2_idade e q5_municipio">
-                <div class="planilha-linha cabeca"><span>id_resposta</span><span>coletado_em</span><span>aparelho</span><span>q1_sexo</span><span>q2_idade</span><span>q5_municipio</span></div>
+            <div class="planilha revelar" role="img" aria-label="Exemplo de planilha exportada: colunas da coleta id_resposta, coletado_em e aparelho, e colunas de resposta q1_sexo, q2_idade e q5_municipio">
+                <div class="planilha-linha cabeca"><span class="col-coleta">id_resposta</span><span class="col-coleta">coletado_em</span><span class="col-coleta">aparelho</span><span>q1_sexo</span><span>q2_idade</span><span>q5_municipio</span></div>
                 <div class="planilha-linha"><span>12</span><span>03/12 09:41</span><span>Tablet 1</span><span>Feminino</span><span>47</span><span>1101484</span></div>
                 <div class="planilha-linha"><span>13</span><span>03/12 10:27</span><span>Tablet 2</span><span>Masculino</span><span>52</span><span>1100122</span></div>
                 <div class="planilha-linha"><span>14</span><span>03/12 11:05</span><span>Celular 1</span><span>Feminino</span><span>39</span><span>1101484</span></div>
                 <div class="planilha-linha"><span>15</span><span>03/12 11:48</span><span>Celular 2</span><span>Masculino</span><span>61</span><span>1100122</span></div>
             </div>
+            <p class="planilha-legenda revelar" aria-hidden="true"><span class="leg-coleta">Dados da coleta</span><span class="leg-resposta">Respostas dos participantes</span></p>
             <ul class="chips revelar" aria-label="Formatos">
                 <li>XLSX</li><li>CSV UTF-8</li><li>Dicionário de variáveis</li><li>Fotos e áudios em .zip</li>
             </ul>
