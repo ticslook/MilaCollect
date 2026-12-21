@@ -43,17 +43,76 @@ document.addEventListener('click', function (e) {
     if (c && !confirm(c.getAttribute('data-confirmar'))) e.preventDefault();
 });
 
-// Menu dos cartões (⋮): um aberto por vez; fecha ao clicar fora ou com Esc (o foco volta ao botão).
-document.addEventListener('click', function (e) {
-    document.querySelectorAll('details.menu-cartao[open]').forEach(function (d) {
-        if (!d.contains(e.target)) d.removeAttribute('open');
+// Menus suspensos (<details>): avatar, ⋮ dos cartões, "Ações" da administração, "Importar".
+// Um aberto por vez; fecha ao tocar fora, ao abrir outro, ao escolher um item e com Esc (o foco volta ao botão).
+// Dentro de área com rolagem (tabelas), a lista é posicionada fora dela (fixed) e abre para cima se faltar espaço.
+(function () {
+    var SELETOR = 'details.conta, details.menu-cartao, details.menu-acoes, details.importar';
+    var LISTA = '.conta-menu, .menu-cartao-lista, .menu-lista';
+    var abertos = function () { return document.querySelectorAll(SELETOR.split(', ').map(function (s) { return s + '[open]'; }).join(', ')); };
+    var fechar = function (d) {
+        d.removeAttribute('open');
+        var lista = d.querySelector(LISTA);
+        if (lista && lista.dataset.fixo) { lista.style.cssText = ''; delete lista.dataset.fixo; }
+    };
+    var posicionar = function (d) {
+        var lista = d.querySelector(LISTA);
+        if (!lista || !d.closest('.tabela-rolagem')) return;
+        var botao = d.querySelector('summary').getBoundingClientRect();
+        lista.dataset.fixo = '1';
+        lista.style.position = 'fixed';
+        lista.style.right = 'auto';
+        lista.style.top = '0px';
+        lista.style.left = '0px';
+        var alt = lista.offsetHeight, larg = lista.offsetWidth;
+        var embaixo = window.innerHeight - botao.bottom;
+        var top = (embaixo < alt + 12 && botao.top > embaixo) ? botao.top - alt - 6 : botao.bottom + 6;
+        var left = Math.max(8, Math.min(botao.right - larg, window.innerWidth - larg - 8));
+        lista.style.top = Math.max(8, top) + 'px';
+        lista.style.left = left + 'px';
+    };
+    document.querySelectorAll(SELETOR).forEach(function (d) {
+        var s = d.querySelector('summary');
+        if (s) s.setAttribute('aria-expanded', d.open ? 'true' : 'false');
     });
-});
-document.addEventListener('keydown', function (e) {
-    if (e.key !== 'Escape') return;
-    var d = document.querySelector('details.menu-cartao[open]');
-    if (d) { d.removeAttribute('open'); d.querySelector('summary').focus(); }
-});
+    document.addEventListener('toggle', function (e) {
+        var d = e.target;
+        if (!(d instanceof HTMLDetailsElement) || !d.matches(SELETOR)) return;
+        var s = d.querySelector('summary');
+        if (s) s.setAttribute('aria-expanded', d.open ? 'true' : 'false');
+        if (d.open) {
+            abertos().forEach(function (o) { if (o !== d && !o.contains(d)) fechar(o); });
+            posicionar(d);
+        } else {
+            var lista = d.querySelector(LISTA);
+            if (lista && lista.dataset.fixo) { lista.style.cssText = ''; delete lista.dataset.fixo; }
+        }
+    }, true);
+    document.addEventListener('click', function (e) {
+        abertos().forEach(function (d) {
+            if (!d.contains(e.target)) { fechar(d); return; }
+            // Escolheu um item (link ou botão dentro da lista): fecha. Formulários (Importar) continuam abertos.
+            var item = e.target.closest('a, button');
+            if (item && !d.matches('details.importar') && d.querySelector(LISTA) && d.querySelector(LISTA).contains(item))
+                setTimeout(function () { fechar(d); }, 0);
+        });
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        abertos().forEach(function (d) { fechar(d); var s = d.querySelector('summary'); if (s) s.focus(); });
+    });
+    // Lista posicionada fora da tabela: acompanha o botão ao rolar; se o botão sair da tela, fecha.
+    var reposicionar = function () {
+        abertos().forEach(function (d) {
+            var l = d.querySelector(LISTA);
+            if (!l || !l.dataset.fixo) return;
+            var b = d.querySelector('summary').getBoundingClientRect();
+            if (b.bottom < 0 || b.top > window.innerHeight) fechar(d); else posicionar(d);
+        });
+    };
+    window.addEventListener('scroll', reposicionar, { passive: true, capture: true });
+    window.addEventListener('resize', reposicionar);
+})();
 
 // Números que contam de 0 até o valor ao entrar na tela (uma vez só). O HTML já traz o valor final
 // (busca, leitores de tela e quem está sem JS); aqui só anima. Formato brasileiro e prefixo/sufixo mantidos.
