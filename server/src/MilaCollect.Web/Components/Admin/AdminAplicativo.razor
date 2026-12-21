@@ -1,0 +1,109 @@
+@page "/admin/aplicativo"
+@attribute [Authorize]
+@inherits AdminBase
+
+<PageTitle>Aplicativo · Administração · MilaCollect</PageTitle>
+<HeadContent><meta name="robots" content="noindex" /></HeadContent>
+
+<div class="pagina painel">
+    <div class="container">
+        @if (!Permitido) { <NaoEncontrada /> }
+        else if (a is not null)
+        {
+            <AdminCabecalho Atual="/admin/aplicativo" Titulo="Aplicativo" Ok="@Ok" Erro="@Erro"
+                            Descricao="Quais versões do app ainda estão em uso, para saber quando dá para desligar o que só serve às versões antigas." />
+
+            <section class="cartao adm-bloco">
+                <h2>Como a versão é conhecida</h2>
+                <p>A partir da <strong>1.5.5</strong> o app informa a própria versão. Antes dela, o servidor só consegue estimar:
+                    <strong>1.1</strong> = usa o endereço antigo (milacollect.ticslook.com); <strong>1.1–1.2</strong> = entrou pelo login antigo;
+                    <strong>1.3–1.5.4</strong> = entrou pelo login novo sem informar a versão; <strong>até 1.5.4</strong> = só renovou a sessão ou sincronizou.
+                    A versão é atualizada a cada login, renovação de sessão e sincronização.</p>
+                @if (a.Antigas.Count == 0)
+                {
+                    <p class="msg msg-ok">Nenhuma conta usou as versões 1.1 a 1.4 desde que o servidor passou a registrar a versão.
+                        Se continuar assim por algumas semanas, dá para criar <code>Auth__LoginAntigo=false</code> no Render e tirar o endereço milacollect.ticslook.com.</p>
+                }
+                else
+                {
+                    <p class="msg msg-alerta">@a.Antigas.Count @(a.Antigas.Count == 1 ? "conta ainda usa" : "contas ainda usam") uma versão antiga (1.1 a 1.4).
+                        Enquanto isso, mantenha o login antigo (<code>Auth__LoginAntigo</code>) e o endereço milacollect.ticslook.com.</p>
+                }
+            </section>
+
+            <h2 class="pv-indicadores">Contas por versão</h2>
+            <div class="tabela-rolagem">
+                <table class="tabela tabela-admin">
+                    <thead><tr><th>Versão</th><th>Contas</th><th>Usaram nos últimos 30 dias</th><th>Último uso</th></tr></thead>
+                    <tbody>
+                        @foreach (var v in a.Versoes)
+                        {
+                            <tr class="@(v.Antiga ? "adm-antiga" : null)">
+                                <td><strong>@v.Versao</strong>@if (v.Antiga) { <span class="chip chip-alerta">Antiga</span> }</td>
+                                <td>@v.Contas</td>
+                                <td>@v.Ativas30d</td>
+                                <td>@Data(v.UltimoUso)</td>
+                            </tr>
+                        }
+                        @if (a.ContasSemDado > 0)
+                        {
+                            <tr><td>Sem registro</td><td>@a.ContasSemDado</td><td colspan="2" class="suave">Não usaram o app desde que a versão passou a ser registrada (ou só usam o site).</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @if (a.Antigas.Count > 0)
+            {
+                <h2 class="pv-indicadores">Contas em versão antiga</h2>
+                <div class="tabela-rolagem">
+                    <table class="tabela tabela-admin">
+                        <thead><tr><th>Conta</th><th>Versão</th><th>Último uso</th></tr></thead>
+                        <tbody>
+                            @foreach (var c in a.Antigas)
+                            {
+                                <tr><td><strong>@c.Nome</strong><div class="suave adm-sub">@c.Email</div></td><td>@c.Versao</td><td>@Data(c.VistoEm)</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+
+            <h2 class="pv-indicadores">Aparelhos (@a.Aparelhos.Count)</h2>
+            @if (a.AparelhosPorVersao.Count > 0)
+            {
+                <p class="chips-linha adm-versoes">
+                    @foreach (var (versao, n) in a.AparelhosPorVersao)
+                    {
+                        <span class="chip @(AppVersions.IsOld(versao) ? "chip-alerta" : "chip-claro")">@versao: @n</span>
+                    }
+                </p>
+            }
+            <p class="suave">Aparelhos que já sincronizaram respostas, pelo envio mais recente de cada um.</p>
+            <div class="tabela-rolagem">
+                <table class="tabela tabela-admin">
+                    <thead><tr><th>Aparelho</th><th>Conta</th><th>Versão do app</th><th>Respostas</th><th>Último envio</th></tr></thead>
+                    <tbody>
+                        @foreach (var d in a.Aparelhos)
+                        {
+                            <tr class="@(d.Antiga ? "adm-antiga" : null)">
+                                <td>@d.Nome</td><td>@d.Conta</td><td>@d.Versao</td><td>@Fmt.Inteiro(d.Respostas)</td><td>@Data(d.UltimoEnvio)</td>
+                            </tr>
+                        }
+                        @if (a.Aparelhos.Count == 0) { <tr><td colspan="5" class="suave">Nenhum aparelho sincronizou respostas ainda.</td></tr> }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private AdminService.Aplicativo? a;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!await AutorizarAsync()) return;
+        a = await AdminSvc.AplicativoAsync(Ct);
+    }
+}

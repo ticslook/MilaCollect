@@ -1,0 +1,116 @@
+@page "/admin/pesquisas"
+@attribute [Authorize]
+@inherits AdminBase
+
+<PageTitle>Pesquisas · Administração · MilaCollect</PageTitle>
+<HeadContent><meta name="robots" content="noindex" /></HeadContent>
+
+<div class="pagina painel">
+    <div class="container">
+        @if (!Permitido) { <NaoEncontrada /> }
+        else if (p is not null)
+        {
+            <AdminCabecalho Atual="/admin/pesquisas" Titulo="Pesquisas" Ok="@Ok" Erro="@Erro"
+                            Descricao="Todas as pesquisas do site, inclusive as que estão na lixeira. Aqui não aparece o conteúdo das respostas." />
+
+            <form class="adm-filtros" method="get" action="/admin/pesquisas">
+                <label class="campo"><span>Buscar por título, código ou dono</span><input type="search" name="q" value="@Busca" /></label>
+                <label class="campo"><span>Mostrar</span>
+                    <select name="filtro">
+                        @foreach (var (valor, rotulo) in AdminService.FiltrosPesquisas)
+                        {
+                            <option value="@valor" selected="@(valor == (Filtro ?? ""))">@rotulo</option>
+                        }
+                    </select>
+                </label>
+                <label class="campo"><span>Ordenar por</span>
+                    <select name="ordem">
+                        @foreach (var (valor, rotulo) in AdminService.OrdensPesquisas)
+                        {
+                            <option value="@valor" selected="@(valor == (Ordem ?? "atividade"))">@rotulo</option>
+                        }
+                    </select>
+                </label>
+                <button class="btn btn-principal btn-p" type="submit">Filtrar</button>
+            </form>
+
+            <p class="suave adm-total">@p.Total @(p.Total == 1 ? "pesquisa" : "pesquisas")</p>
+            <div class="tabela-rolagem">
+                <table class="tabela tabela-admin">
+                    <thead><tr><th>Pesquisa</th><th>Dono</th><th>Versão</th><th>Respostas</th><th>Última resposta</th><th>Equipe</th><th>Link público</th><th><span class="sr">Ações</span></th></tr></thead>
+                    <tbody>
+                        @foreach (var f in p.Itens)
+                        {
+                            <tr class="@(f.NaLixeira ? "adm-lixeira" : null)">
+                                <td>
+                                    <strong>@f.Titulo</strong>
+                                    <div class="suave adm-sub">
+                                        Código @f.Codigo · criada em @Data(f.Criada)
+                                        <span class="chip chip-claro">@(f.Publica ? "Pública" : "Privada")</span>
+                                        @if (f.NaLixeira) { <span class="chip">Na lixeira desde @Data(f.ApagadaEm)</span> }
+                                    </div>
+                                </td>
+                                <td>@f.Dono<div class="suave adm-sub">@f.DonoEmail</div></td>
+                                <td>@f.Versao</td>
+                                <td>@Fmt.Inteiro(f.Respostas)</td>
+                                <td>@Data(f.UltimaResposta)</td>
+                                <td>@(f.Membros > 0 ? $"{f.Membros} {(f.Membros == 1 ? "pessoa" : "pessoas")}" : "—")</td>
+                                <td>
+                                    @if (f.LinkSlug is null) { <span>—</span> }
+                                    else { <span>/r/@f.LinkSlug</span><div class="suave adm-sub">@f.LinkSituacao</div> }
+                                </td>
+                                <td class="adm-acoes">
+                                    @if (f.LinkSlug is not null || f.NaLixeira)
+                                    {
+                                        <details class="menu-acoes">
+                                            <summary class="btn btn-suave btn-p">Ações</summary>
+                                            <div class="menu-lista">
+                                                @if (f.NaLixeira)
+                                                {
+                                                    <form method="post" @formname="@($"restaurar-{f.Id}")" @onsubmit="() => AgirAsync(() => AdminSvc.RestaurarAsync(Me!, f.Id, Ct))">
+                                                        <AntiforgeryToken />
+                                                        <button type="submit" data-confirmar="Restaurar “@f.Titulo” da lixeira? Ela volta para o dono e a equipe como estava.">Restaurar da lixeira</button>
+                                                    </form>
+                                                }
+                                                @if (f.LinkSlug is not null && f.LinkDesativado)
+                                                {
+                                                    <form method="post" @formname="@($"reativar-{f.Id}")" @onsubmit="() => AgirAsync(() => AdminSvc.AlterarLinkAsync(Me!, f.Id, true, Ct))">
+                                                        <AntiforgeryToken />
+                                                        <button type="submit" data-confirmar="Reativar o link público /r/@f.LinkSlug? Ele volta a receber respostas.">Reativar link</button>
+                                                    </form>
+                                                }
+                                                else if (f.LinkSlug is not null)
+                                                {
+                                                    <form method="post" @formname="@($"desativar-{f.Id}")" @onsubmit="() => AgirAsync(() => AdminSvc.AlterarLinkAsync(Me!, f.Id, false, Ct))" class="menu-perigo">
+                                                        <AntiforgeryToken />
+                                                        <button type="submit" data-confirmar="Desativar o link público /r/@f.LinkSlug de “@f.Titulo”? Ele para de receber respostas até ser reativado (aqui ou pelo dono no painel).">Desativar link</button>
+                                                    </form>
+                                                }
+                                            </div>
+                                        </details>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <AdminPaginacao Numero="p.Numero" Paginas="p.Paginas" Link="ComPagina" />
+        }
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "q")] public string? Busca { get; set; }
+    [SupplyParameterFromQuery(Name = "filtro")] public string? Filtro { get; set; }
+    [SupplyParameterFromQuery(Name = "ordem")] public string? Ordem { get; set; }
+    [SupplyParameterFromQuery(Name = "pagina")] public int? PaginaQ { get; set; }
+
+    private AdminService.Pagina<AdminService.PesquisaLinha>? p;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!await AutorizarAsync()) return;
+        p = await AdminSvc.PesquisasAsync(Busca, Filtro, Ordem, PaginaQ ?? 1, Ct);
+    }
+}

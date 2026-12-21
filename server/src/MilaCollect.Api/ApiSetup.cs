@@ -71,6 +71,11 @@ public static class ApiSetup
         services.AddScoped<PublicLinkService>();
         services.AddScoped<FormTrash>();
         services.AddScoped<MilaCollect.Api.Admin.AdminService>();
+        services.AddScoped<MilaCollect.Api.Admin.EventLog>();
+        services.AddSingleton<MilaCollect.Api.Admin.ContaStatus>();
+        // Últimos 100 erros em memória (aba Registro da administração).
+        services.AddSingleton<MilaCollect.Api.Admin.ErrosRecentes>();
+        services.AddSingleton<ILoggerProvider>(sp => sp.GetRequiredService<MilaCollect.Api.Admin.ErrosRecentes>());
         services.AddHostedService<FormTrashCleanup>();
         services.AddSingleton<Dashboard.DashboardNotifier>();
         services.AddScoped<Dashboard.DashboardService>();
@@ -137,6 +142,18 @@ public static class ApiSetup
                 // Na API, sem login = 401/403 (o app trata), e não redirecionamento para a página do site.
                 o.Events.OnRedirectToLogin = ctx => ApiOuRedireciona(ctx, StatusCodes.Status401Unauthorized);
                 o.Events.OnRedirectToAccessDenied = ctx => ApiOuRedireciona(ctx, StatusCodes.Status403Forbidden);
+                // Conta bloqueada ou sessões encerradas pela administração: o cookie deixa de valer.
+                o.Events.OnValidatePrincipal = async ctx =>
+                {
+                    if (!Guid.TryParse(ctx.Principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var id)) return;
+                    var status = ctx.HttpContext.RequestServices.GetRequiredService<MilaCollect.Api.Admin.ContaStatus>();
+                    var estado = await status.GetAsync(id, ctx.HttpContext.RequestAborted);
+                    if (!MilaCollect.Api.Admin.ContaStatus.Vale(estado, ctx.Properties.IssuedUtc?.UtcDateTime))
+                    {
+                        ctx.RejectPrincipal();
+                        await ctx.HttpContext.SignOutAsync(AuthSchemes.Site);
+                    }
+                };
             })
             .AddCookie(AuthSchemes.External, o =>
             {
@@ -154,6 +171,26 @@ public static class ApiSetup
                     IssuerSigningKey = jwt.IsConfigured ? jwt.Key() : new SymmetricSecurityKey(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)),
                     NameClaimType = "name",
                     ClockSkew = TimeSpan.FromMinutes(1)
+                };
+                // Conta bloqueada ou sessões encerradas: o token do app (até 1 h) para de valer na hora.
+                o.Events = new JwtBearerEvents
+                {
+                    OnTokenValidated = async ctx =>
+                    {
+                        if (!Guid.TryParse(ctx.Principal?.FindFirstValue("sub"), out var id)) { ctx.Fail("token_invalido"); return; }
+                        var status = ctx.HttpContext.RequestServices.GetRequiredService<MilaCollect.Api.Admin.ContaStatus>();
+                        var estado = await status.GetAsync(id, ctx.HttpContext.RequestAborted);
+                        if (!MilaCollect.Api.Admin.ContaStatus.Vale(estado, ctx.SecurityToken.ValidFrom))
+                            ctx.Fail(estado?.Bloqueada == true ? "conta_bloqueada" : "sessao_encerrada");
+                    },
+                    OnChallenge = async ctx =>
+                    {
+                        // Conta bloqueada: o app mostra a mensagem em vez de "entre de novo".
+                        if (ctx.AuthenticateFailure?.Message != "conta_bloqueada") return;
+                        ctx.HandleResponse();
+                        ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                        await ctx.Response.WriteAsJsonAsync(new ApiError("conta_bloqueada", MilaCollect.Api.Admin.ContaStatus.MensagemBloqueada));
+                    }
                 };
             });
 
@@ -202,6 +239,22 @@ public static class ApiSetup
     public static WebApplication UseMilaCollectApi(this WebApplication app)
     {
         app.UseAuthentication();
+        // Administração (/admin): para quem não está em Admin__Emails (ou não entrou), a página "não existe" (404),
+        // antes do [Authorize] mandar para "Entrar". As páginas conferem de novo pela conta no banco, em toda carga e ação.
+        app.UseWhen(ctx => ctx.Request.Path.StartsWithSegments("/admin"), branch => branch.Use(async (ctx, next) =>
+        {
+            var email = ctx.User.FindFirstValue(ClaimTypes.Email);
+            if (ctx.User.Identity?.IsAuthenticated != true || !Admin.AdminService.IsAdmin(email, ctx.RequestServices.GetRequiredService<IConfiguration>()))
+            {
+                // Ação (POST) não vira a página "não encontrada" (ela recusaria o formulário com 400): 404 puro.
+                if (!HttpMethods.IsGet(ctx.Request.Method) && !HttpMethods.IsHead(ctx.Request.Method)
+                    && ctx.Features.Get<Microsoft.AspNetCore.Diagnostics.IStatusCodePagesFeature>() is { } paginas)
+                    paginas.Enabled = false;
+                ctx.Response.StatusCode = StatusCodes.Status404NotFound;
+                return;
+            }
+            await next();
+        }));
         app.UseAuthorization();
         app.UseRateLimiter();
         return app;
@@ -263,6 +316,8 @@ public static class ApiSetup
 
     private static Task ApiOuRedireciona(RedirectContext<CookieAuthenticationOptions> ctx, int status)
     {
+        // A API desafia o token e o cookie: se o token já respondeu (ex.: conta bloqueada), não mexe mais.
+        if (ctx.Response.HasStarted) return Task.CompletedTask;
         if (ctx.Request.Path.StartsWithSegments("/api"))
             ctx.Response.StatusCode = status;
         else

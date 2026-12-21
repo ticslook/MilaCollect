@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using MilaCollect.Api.Admin;
 using MilaCollect.Api.Data;
 using MilaCollect.Api.Storage;
 using MilaCollect.Shared;
@@ -87,7 +88,12 @@ public static class AuthEndpoints
             if (user is null)
                 return Results.Json(new ApiError("codigo_invalido", "O login não foi concluído. Tente entrar de novo."),
                     statusCode: StatusCodes.Status401Unauthorized);
+            if (user.BlockedAt is not null)
+                return Results.Json(new ApiError("conta_bloqueada", ContaStatus.MensagemBloqueada), statusCode: StatusCodes.Status403Forbidden);
+            AppVersions.Record(user, http, AppVersions.SemVersaoLoginNovo, substituir: true);
             var pair = await tokens.IssueAsync(user, ClientOf(http), ct: ct);
+            await http.RequestServices.GetRequiredService<EventLog>().AddAsync(AdminEventKinds.LoginApp, user,
+                detail: "Versão " + user.AppVersion, ct: ct);
             return Results.Ok(new LoginExchangeResponse(pair.AccessToken, pair.ExpiresIn, pair.RefreshToken, pair.RefreshExpiresIn,
                 user.Name, user.Email, user.PictureUrl));
         }).RequireRateLimiting(ApiSetup.AuthRateLimit);
@@ -95,7 +101,10 @@ public static class AuthEndpoints
         api.MapPost("/auth/refresh", async (RefreshRequest body, TokenService tokens, HttpContext http, IOptions<JwtOptions> jwt, CancellationToken ct) =>
         {
             if (!jwt.Value.IsConfigured) return NotConfigured("Jwt__SigningKey");
-            var (pair, failure) = await tokens.RefreshAsync(body.RefreshToken, ClientOf(http), ct);
+            var (pair, failure) = await tokens.RefreshAsync(body.RefreshToken, ClientOf(http), ct,
+                u => AppVersions.Record(u, http, AppVersions.SemVersao, substituir: false));
+            if (failure == RefreshFailure.Blocked)
+                return Results.Json(new ApiError("conta_bloqueada", ContaStatus.MensagemBloqueada), statusCode: StatusCodes.Status401Unauthorized);
             return pair is not null
                 ? Results.Ok(pair)
                 : Results.Json(new ApiError("refresh_invalido", failure switch
@@ -181,13 +190,20 @@ public static class AuthEndpoints
         var user = await UpsertUserAsync(result.Principal, db, ct);
         await http.SignOutAsync(AuthSchemes.External);
         if (user is null) return Results.Redirect($"{AppCallbackScheme}://#error=login_invalido");
+        var eventos = http.RequestServices.GetRequiredService<EventLog>();
+        if (user.BlockedAt is not null)
+        {
+            await eventos.AddAsync(AdminEventKinds.LoginRecusado, user, detail: "App", ct: ct);
+            return Results.Redirect($"{AppCallbackScheme}://#error=conta_bloqueada");
+        }
 
         if (pkce)
             return Results.Redirect($"{AppCallbackScheme}://#code={Uri.EscapeDataString(codes.Issue(user.Id, challenge!))}");
 
         // Fluxo antigo (APK 1.1/1.2): tokens direto na URL. Desligar com Auth__LoginAntigo=false quando todos atualizarem.
-
+        AppVersions.Record(user, http, AppVersions.LoginAntigo, substituir: true);
         var pair = await tokens.IssueAsync(user, ClientOf(http), ct: ct);
+        await eventos.AddAsync(AdminEventKinds.LoginApp, user, detail: "Versão " + user.AppVersion + " (login antigo)", ct: ct);
         var fragment = string.Join("&", new Dictionary<string, string?>
         {
             ["access_token"] = pair.AccessToken,
@@ -216,6 +232,13 @@ public static class AuthEndpoints
         var user = await UpsertUserAsync(result.Principal, db, ct);
         await http.SignOutAsync(AuthSchemes.External);
         if (user is null) return Results.Redirect("/entrar?erro=1");
+        var eventos = http.RequestServices.GetRequiredService<EventLog>();
+        if (user.BlockedAt is not null)
+        {
+            await eventos.AddAsync(AdminEventKinds.LoginRecusado, user, detail: "Site", ct: ct);
+            return Results.Redirect("/entrar?bloqueada=1");
+        }
+        await eventos.AddAsync(AdminEventKinds.LoginSite, user, ct: ct);
 
         var identity = new ClaimsIdentity(new[]
         {

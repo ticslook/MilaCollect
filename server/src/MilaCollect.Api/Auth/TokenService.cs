@@ -25,7 +25,7 @@ public class JwtOptions
     public SymmetricSecurityKey Key() => new(Encoding.UTF8.GetBytes(SigningKey!));
 }
 
-public enum RefreshFailure { None, Invalid, Expired, Reused }
+public enum RefreshFailure { None, Invalid, Expired, Reused, Blocked }
 
 /// <summary>Emite access tokens (JWT) e gira refresh tokens (só o hash vai para o banco).</summary>
 public class TokenService(AppDbContext db, IOptions<JwtOptions> options, TimeProvider clock)
@@ -42,13 +42,16 @@ public class TokenService(AppDbContext db, IOptions<JwtOptions> options, TimePro
     }
 
     /// <summary>Troca um refresh token por um par novo. Reuso de um token já trocado revoga a sessão inteira.</summary>
-    public async Task<(TokenResponse? Tokens, RefreshFailure Failure)> RefreshAsync(string rawToken, string? client, CancellationToken ct = default)
+    public async Task<(TokenResponse? Tokens, RefreshFailure Failure)> RefreshAsync(string rawToken, string? client, CancellationToken ct = default,
+        Action<User>? touch = null)
     {
         if (string.IsNullOrWhiteSpace(rawToken)) return (null, RefreshFailure.Invalid);
         var now = clock.GetUtcNow().UtcDateTime;
         var hash = Hash(rawToken);
         var token = await db.RefreshTokens.Include(t => t.User).FirstOrDefaultAsync(t => t.TokenHash == hash, ct);
         if (token?.User is null) return (null, RefreshFailure.Invalid);
+        // Conta bloqueada (os tokens também foram revogados no bloqueio): a mensagem é a do bloqueio.
+        if (token.User.BlockedAt is not null) return (null, RefreshFailure.Blocked);
 
         if (token.RevokedAt is not null)
         {
@@ -64,6 +67,7 @@ public class TokenService(AppDbContext db, IOptions<JwtOptions> options, TimePro
         token.ReplacedById = next.Id;
         db.RefreshTokens.Add(next);
         token.User.LastLoginAt = now;
+        touch?.Invoke(token.User);
         await db.SaveChangesAsync(ct);
 
         return (new TokenResponse(CreateAccessToken(token.User, now), _opt.AccessTokenMinutes * 60, raw, _opt.RefreshTokenDays * 86400),

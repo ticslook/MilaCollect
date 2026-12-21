@@ -1,0 +1,61 @@
+@page "/admin"
+@attribute [Authorize]
+@inherits AdminBase
+
+<PageTitle>Administração · MilaCollect</PageTitle>
+<HeadContent><meta name="robots" content="noindex" /></HeadContent>
+
+<div class="pagina painel">
+    <div class="container">
+        @if (!Permitido) { <NaoEncontrada /> }
+        else if (v is not null)
+        {
+            var t = v.Totais;
+            var origem = Math.Max(1, t.RespostasApp + t.RespostasLink);
+            <AdminCabecalho Atual="/admin" Titulo="Visão geral" Ok="@Ok" Erro="@Erro"
+                            Descricao="@($"Todas as contas e pesquisas do site. Dados de {Data(v.GeradoEm)}; recarregue a página para atualizar.")" />
+
+            <section class="pv-kpis adm-kpis" aria-label="Indicadores">
+                <div class="pv-kpi"><span>Usuários:</span><strong>@Fmt.Inteiro(t.Usuarios)</strong><small>@t.UsuariosNovos7d novos e @t.UsuariosAtivos7d ativos em 7 dias@(t.Bloqueadas > 0 ? $" · {t.Bloqueadas} bloqueadas" : "")</small></div>
+                <div class="pv-kpi"><span>Pesquisas:</span><strong>@Fmt.Inteiro(t.Pesquisas)</strong><small>@t.PesquisasPublicas públicas · @t.PesquisasComEquipe com equipe · @t.LinksAtivos links ativos · @t.PesquisasNaLixeira na lixeira</small></div>
+                <div class="pv-kpi"><span>Respostas:</span><strong>@Fmt.Inteiro(t.Respostas)</strong><small>@t.RespostasHoje hoje · @t.Respostas7d em 7 dias · @t.Recusas recusas de consentimento</small></div>
+                <div class="pv-kpi"><span>Aparelhos:</span><strong>@Fmt.Inteiro(t.Aparelhos)</strong><small>que já enviaram respostas pelo app</small></div>
+            </section>
+
+            <section class="cartao adm-bloco">
+                <h2>Origem das respostas</h2>
+                <div class="adm-origem" role="img" aria-label="@($"Aplicativo: {t.RespostasApp}; link: {t.RespostasLink}")">
+                    <span class="app" style="width:@Fmt.Css(100.0 * t.RespostasApp / origem)%"></span>
+                    <span class="link" style="width:@Fmt.Css(100.0 * t.RespostasLink / origem)%"></span>
+                </div>
+                <p class="adm-legenda">
+                    <span><i class="app"></i>Aplicativo: <strong>@Fmt.Inteiro(t.RespostasApp)</strong> (@Fmt.Pct(100.0 * t.RespostasApp / origem))</span>
+                    <span><i class="link"></i>Link público: <strong>@Fmt.Inteiro(t.RespostasLink)</strong> (@Fmt.Pct(100.0 * t.RespostasLink / origem))</span>
+                </p>
+            </section>
+
+            <div class="adm-graficos">
+                <section class="cartao adm-grafico">
+                    <h2>Cadastros por dia</h2>
+                    <p class="suave">Últimos 30 dias (horário de Rondônia)</p>
+                    <GraficoColunas Barras="v.CadastrosPorDia" Descricao="Cadastros por dia nos últimos 30 dias" />
+                </section>
+                <section class="cartao adm-grafico">
+                    <h2>Respostas por dia</h2>
+                    <p class="suave">Últimos 30 dias, recebidas pelo servidor (app e link)</p>
+                    <GraficoColunas Barras="v.RespostasPorDia" Descricao="Respostas por dia nos últimos 30 dias" />
+                </section>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private AdminService.Visao? v;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!await AutorizarAsync()) return;
+        v = await AdminSvc.VisaoGeralAsync(Ct);
+    }
+}

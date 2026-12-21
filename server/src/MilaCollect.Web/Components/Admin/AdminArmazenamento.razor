@@ -1,0 +1,75 @@
+@page "/admin/armazenamento"
+@attribute [Authorize]
+@inherits AdminBase
+
+<PageTitle>Armazenamento · Administração · MilaCollect</PageTitle>
+<HeadContent><meta name="robots" content="noindex" /></HeadContent>
+
+<div class="pagina painel">
+    <div class="container">
+        @if (!Permitido) { <NaoEncontrada /> }
+        else if (s is not null)
+        {
+            <AdminCabecalho Atual="/admin/armazenamento" Titulo="Armazenamento" Ok="@Ok" Erro="@Erro"
+                            Descricao="Espaço usado no banco de dados (Neon) e nas fotos e áudios (Backblaze B2), comparado com o limite dos planos gratuitos." />
+
+            <div class="adm-graficos">
+                <section class="cartao adm-bloco">
+                    <h2>Banco de dados</h2>
+                    @if (s.BancoBytes is long banco)
+                    {
+                        <Medidor Usado="banco" Limite="s.BancoLimite" Rotulo="Banco de dados" />
+                        <p class="suave">Tamanho informado pelo Postgres (dados, índices e espaço reservado). Limite do plano gratuito do Neon: @Tamanho(s.BancoLimite).</p>
+                        @if (s.Tabelas.Count > 0)
+                        {
+                            <table class="tabela tabela-admin adm-mini">
+                                <thead><tr><th>Tabela</th><th>Tamanho</th></tr></thead>
+                                <tbody>@foreach (var t in s.Tabelas) { <tr><td>@t.Nome</td><td>@Tamanho(t.Bytes)</td></tr> }</tbody>
+                            </table>
+                        }
+                    }
+                    else
+                    {
+                        <p class="suave">Tamanho indisponível neste servidor (sem banco Postgres).</p>
+                    }
+                </section>
+                <section class="cartao adm-bloco">
+                    <h2>Fotos e áudios</h2>
+                    <Medidor Usado="s.MidiaBytes" Limite="s.MidiaLimite" Rotulo="Fotos e áudios" />
+                    <p class="suave">Soma dos arquivos confirmados no envio (o mesmo que fica no Backblaze B2). Limite gratuito: @Tamanho(s.MidiaLimite).</p>
+                    <ul class="adm-lista">
+                        <li>Fotos: <strong>@Fmt.Inteiro(s.Fotos)</strong> (@Tamanho(s.FotosBytes))</li>
+                        <li>Áudios: <strong>@Fmt.Inteiro(s.Audios)</strong> (@Tamanho(s.AudiosBytes))</li>
+                        @if (s.Pendentes > 0) { <li>Envios não concluídos: <strong>@Fmt.Inteiro(s.Pendentes)</strong> (o app tenta de novo na próxima sincronização)</li> }
+                    </ul>
+                </section>
+            </div>
+
+            @if (s.MaioresPesquisas.Count > 0)
+            {
+                <h2 class="pv-indicadores">Pesquisas com mais fotos e áudios</h2>
+                <div class="tabela-rolagem">
+                    <table class="tabela tabela-admin">
+                        <thead><tr><th>Pesquisa</th><th>Dono</th><th>Arquivos</th><th>Tamanho</th></tr></thead>
+                        <tbody>
+                            @foreach (var m in s.MaioresPesquisas)
+                            {
+                                <tr><td>@m.Titulo</td><td>@m.Dono</td><td>@Fmt.Inteiro(m.Arquivos)</td><td>@Tamanho(m.Bytes)</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    private AdminService.Armazenamento? s;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!await AutorizarAsync()) return;
+        s = await AdminSvc.ArmazenamentoAsync(Ct);
+    }
+}

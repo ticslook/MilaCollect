@@ -12,6 +12,30 @@ public class User
     public string? PictureUrl { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime LastLoginAt { get; set; } = DateTime.UtcNow;
+    /// <summary>Conta bloqueada pela administração: não entra no site nem no app e não sincroniza.</summary>
+    public DateTime? BlockedAt { get; set; }
+    /// <summary>Sessões (cookie do site e tokens do app) emitidas antes desta data não valem mais.</summary>
+    public DateTime? SessionsRevokedAt { get; set; }
+    /// <summary>Versão do app usada por último ("1.5.5"; "1.1–1.2" = login antigo; ver AppVersions).</summary>
+    public string? AppVersion { get; set; }
+    public DateTime? AppSeenAt { get; set; }
+}
+
+/// <summary>Registro de eventos da administração: logins, bloqueios, links desativados, restaurações.</summary>
+public class AdminEvent
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    /// <summary>Tipo (ver AdminEventKinds).</summary>
+    public string Kind { get; set; } = "";
+    public Guid? ActorId { get; set; }
+    /// <summary>Quem fez (nome e e-mail no momento do evento).</summary>
+    public string? Actor { get; set; }
+    public Guid? TargetUserId { get; set; }
+    public Guid? TargetFormId { get; set; }
+    /// <summary>Alvo (conta ou pesquisa) como texto, para continuar legível se o alvo for apagado.</summary>
+    public string? Target { get; set; }
+    public string? Detail { get; set; }
 }
 
 /// <summary>Refresh token: só o hash SHA-256 é guardado. Rotativo: cada uso gera outro e revoga o anterior.</summary>
@@ -107,6 +131,8 @@ public class Response
     public string? DeviceId { get; set; }
     public string? DeviceName { get; set; }
     public ResponseSource Source { get; set; } = ResponseSource.App;
+    /// <summary>Versão do app que enviou (a partir da 1.5.5; antes, nula).</summary>
+    public string? AppVersion { get; set; }
     public bool Refused { get; set; }
     /// <summary>Respostas no mesmo formato do app (jsonb).</summary>
     public string AnswersJson { get; set; } = "{}";

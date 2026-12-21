@@ -1021,3 +1021,42 @@ body > main { flex: 1 0 auto; }
     .tabela-admin th, .tabela-admin td { display: table-cell !important; white-space: nowrap; }
     .adm-kpis { grid-template-columns: 1fr; }
 }
+.adm-abas { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 20px; padding: 0; border-bottom: 1px solid var(--borda); }
+.adm-abas a { padding: 10px 14px; font-weight: 600; font-size: .92rem; color: var(--texto-suave); text-decoration: none; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.adm-abas a:hover { color: var(--g800); }
+.adm-abas a.ativa { color: var(--g800); border-bottom-color: var(--g700); }
+.adm-bloco { margin-bottom: 18px; }
+.adm-bloco h2 { font-size: 1.05rem; margin: 0 0 10px; }
+.adm-bloco p { margin: 8px 0; }
+.adm-origem { display: flex; height: 16px; border-radius: 999px; overflow: hidden; background: var(--surface); }
+.adm-origem .app, .adm-legenda i.app { background: var(--g700); }
+.adm-origem .link, .adm-legenda i.link { background: var(--g300); }
+.adm-legenda { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: .9rem; }
+.adm-legenda i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.adm-filtros { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin: 0 0 14px; }
+.adm-filtros .btn { flex: 0 0 auto; }
+.adm-total { margin: 0 0 8px; font-size: .88rem; }
+.adm-paginacao { display: flex; gap: 14px; align-items: center; justify-content: center; margin: 16px 0 6px; font-size: .9rem; }
+.adm-acoes { text-align: right; white-space: nowrap; }
+.menu-acoes { position: relative; display: inline-block; }
+.menu-acoes > summary { list-style: none; cursor: pointer; }
+.menu-acoes > summary::-webkit-details-marker { display: none; }
+.menu-lista { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 210px; background: var(--branco); border: 1px solid var(--borda); border-radius: var(--raio-p); box-shadow: 0 10px 30px rgba(5, 31, 32, .14); padding: 6px; display: grid; gap: 2px; text-align: left; }
+.menu-lista form { margin: 0; }
+.menu-lista button { width: 100%; text-align: left; background: none; border: 0; padding: 10px 12px; border-radius: 8px; font: inherit; font-size: .9rem; color: var(--texto); cursor: pointer; }
+.menu-lista button:hover { background: var(--surface); }
+.menu-lista .menu-perigo button { color: #8A1C12; }
+.chip-perigo { background: #FBE3E1; color: #8A1C12; }
+.adm-bloqueada td { background: #FDF4F3; }
+.adm-antiga td { background: #FDF8EC; }
+.adm-versoes { margin: 0 0 10px; }
+.adm-medidor { height: 14px; border-radius: 999px; background: var(--surface); overflow: hidden; margin: 6px 0; }
+.adm-medidor span { display: block; height: 100%; background: var(--g700); border-radius: 999px; }
+.adm-medidor.alerta span { background: #C98A12; }
+.adm-medidor.critico span { background: #B3261E; }
+.adm-medidor-texto { margin: 4px 0 8px; font-size: .95rem; }
+.adm-lista { margin: 8px 0 0; padding-left: 18px; font-size: .92rem; display: grid; gap: 4px; }
+.adm-mini { margin-top: 10px; }
+.adm-mini th, .adm-mini td { padding: 6px 10px; }
+.adm-categoria { font-size: .78rem; word-break: break-all; max-width: 220px; }
+.tabela-admin .chip { margin-left: 4px; font-size: .72rem; padding: 2px 9px; }

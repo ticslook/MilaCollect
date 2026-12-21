@@ -1,0 +1,73 @@
+@page "/admin/registro"
+@attribute [Authorize]
+@inherits AdminBase
+@inject ErrosRecentes Erros
+
+<PageTitle>Registro · Administração · MilaCollect</PageTitle>
+<HeadContent><meta name="robots" content="noindex" /></HeadContent>
+
+<div class="pagina painel">
+    <div class="container">
+        @if (!Permitido) { <NaoEncontrada /> }
+        else if (p is not null)
+        {
+            <AdminCabecalho Atual="/admin/registro" Titulo="Registro de eventos" Ok="@Ok" Erro="@Erro"
+                            Descricao="Logins e ações da administração (bloqueios, sessões encerradas, links e restaurações). Guardado por um ano." />
+
+            <form class="adm-filtros" method="get" action="/admin/registro">
+                <label class="campo"><span>Mostrar</span>
+                    <select name="filtro">
+                        @foreach (var (valor, rotulo) in AdminService.FiltrosEventos)
+                        {
+                            <option value="@valor" selected="@(valor == (Filtro ?? ""))">@rotulo</option>
+                        }
+                    </select>
+                </label>
+                <button class="btn btn-principal btn-p" type="submit">Filtrar</button>
+            </form>
+
+            <div class="tabela-rolagem">
+                <table class="tabela tabela-admin">
+                    <thead><tr><th>Quando</th><th>Evento</th><th>Quem</th><th>Alvo</th><th>Detalhe</th></tr></thead>
+                    <tbody>
+                        @foreach (var e in p.Itens)
+                        {
+                            <tr><td>@Data(e.Em)</td><td>@e.Tipo</td><td>@(e.Autor ?? "—")</td><td>@(e.Alvo ?? "—")</td><td>@(e.Detalhe ?? "")</td></tr>
+                        }
+                        @if (p.Itens.Count == 0) { <tr><td colspan="5" class="suave">Nenhum evento registrado ainda.</td></tr> }
+                    </tbody>
+                </table>
+            </div>
+            <AdminPaginacao Numero="p.Numero" Paginas="p.Paginas" Link="ComPagina" />
+
+            var erros = Erros.Listar();
+            <h2 class="pv-indicadores">Erros recentes do servidor (@erros.Count)</h2>
+            <p class="suave">Os últimos @ErrosRecentes.Max erros desde que o servidor ligou pela última vez (o Render reinicia o servidor quando ele dorme, e a lista recomeça).</p>
+            <div class="tabela-rolagem">
+                <table class="tabela tabela-admin">
+                    <thead><tr><th>Quando</th><th>Onde</th><th>Mensagem</th></tr></thead>
+                    <tbody>
+                        @foreach (var e in erros)
+                        {
+                            <tr><td>@Data(e.Em)</td><td class="adm-categoria">@e.Categoria</td><td>@e.Mensagem@if (e.Excecao is not null) { <div class="suave adm-sub">@e.Excecao</div> }</td></tr>
+                        }
+                        @if (erros.Count == 0) { <tr><td colspan="3" class="suave">Nenhum erro desde que o servidor ligou.</td></tr> }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "filtro")] public string? Filtro { get; set; }
+    [SupplyParameterFromQuery(Name = "pagina")] public int? PaginaQ { get; set; }
+
+    private AdminService.Pagina<AdminService.EventoLinha>? p;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!await AutorizarAsync()) return;
+        p = await AdminSvc.EventosAsync(Filtro, PaginaQ ?? 1, Ct);
+    }
+}

@@ -1,0 +1,30 @@
+@* Cabeçalho e abas da administração. *@
+<div class="painel-cabeca">
+    <div>
+        <p class="sobretitulo">Administração</p>
+        <h1>@Titulo</h1>
+        @if (!string.IsNullOrEmpty(Descricao)) { <p class="lead-p">@Descricao</p> }
+    </div>
+</div>
+<nav class="adm-abas" aria-label="Seções da administração">
+    @foreach (var (href, rotulo) in Abas)
+    {
+        <a href="@href" aria-current="@(href == Atual ? "page" : null)" class="@(href == Atual ? "ativa" : null)">@rotulo</a>
+    }
+</nav>
+@if (!string.IsNullOrEmpty(Ok)) { <p class="msg msg-ok" role="status">@Ok</p> }
+@if (!string.IsNullOrEmpty(Erro)) { <p class="msg msg-erro" role="alert">@Erro</p> }
+
+@code {
+    [Parameter, EditorRequired] public string Atual { get; set; } = "";
+    [Parameter, EditorRequired] public string Titulo { get; set; } = "";
+    [Parameter] public string? Descricao { get; set; }
+    [Parameter] public string? Ok { get; set; }
+    [Parameter] public string? Erro { get; set; }
+
+    private static readonly (string Href, string Rotulo)[] Abas =
+    [
+        ("/admin", "Visão geral"), ("/admin/usuarios", "Usuários"), ("/admin/pesquisas", "Pesquisas"),
+        ("/admin/aplicativo", "Aplicativo"), ("/admin/armazenamento", "Armazenamento"), ("/admin/registro", "Registro")
+    ];
+}

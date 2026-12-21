@@ -1,0 +1,24 @@
+@* Barra de uso com alerta acima de 80% do limite. *@
+@{
+    var pct = Limite <= 0 ? 0 : 100.0 * Usado / Limite;
+    var classe = pct >= 95 ? "critico" : pct >= 80 ? "alerta" : null;
+}
+<div class="adm-medidor @classe" role="meter" aria-label="@Rotulo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@Fmt.Css(Math.Min(100, pct))">
+    <span style="width:@Fmt.Css(Math.Min(100, Math.Max(pct, Usado > 0 ? 1 : 0)))%"></span>
+</div>
+<p class="adm-medidor-texto"><strong>@Tam(Usado)</strong> de @Tam(Limite) (@Fmt.Pct(pct))</p>
+@if (pct >= 80)
+{
+    <p class="msg msg-alerta">Acima de 80% do limite. Vale planejar: apagar o que não é mais usado ou passar para um plano pago.</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public long Usado { get; set; }
+    [Parameter, EditorRequired] public long Limite { get; set; }
+    [Parameter] public string Rotulo { get; set; } = "Uso";
+
+    private static readonly System.Globalization.CultureInfo PtBr = new("pt-BR");
+    private static string Tam(long b) => b >= 1024L * 1024 * 1024
+        ? (b / 1024.0 / 1024 / 1024).ToString("0.##", PtBr) + " GB"
+        : (b / 1024.0 / 1024).ToString("0.#", PtBr) + " MB";
+}

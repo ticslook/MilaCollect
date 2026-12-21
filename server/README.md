@@ -63,7 +63,8 @@ dotnet user-secrets --project src\MilaCollect.Web set "ConnectionStrings:Default
 | `Site__ApkNotas` | não | O que mudou, mostrado no aviso do app; itens separados por `\|`. |
 | `Site__ApkMinimoObrigatorio` | não | versionCode mínimo: abaixo dele o app só deixa continuar depois de atualizar. Vazio = nunca obrigatório. |
 | `Site__CanonicalHost` | não | Endereço principal (ex.: `milacollect.com`). Com ele, páginas abertas por outro domínio redirecionam com 301 para `https://milacollect.com` e os links de convite/compartilhar usam esse endereço. Vazio = desligado. Ligue só depois que o DNS e o certificado de `milacollect.com` estiverem ativos no Render. |
-| `Admin__Emails` | não | E-mails (separados por vírgula) das contas que veem a página `/admin` (administração global: totais, usuários e pesquisas). Vazio = ninguém; para os outros a página "não existe" (404). |
+| `Admin__Emails` | não | E-mails (separados por vírgula) das contas que veem a administração `/admin` (visão geral, usuários, pesquisas, aplicativo, armazenamento e registro; bloquear conta, encerrar sessões, desativar link e restaurar pesquisa). Vazio = ninguém; para os outros a página "não existe" (404). |
+| `Admin__LimiteBancoMb` / `Admin__LimiteMidiaGb` | não | Limites mostrados em Administração → Armazenamento (padrão 512 MB do Neon e 10 GB do B2; alerta acima de 80%). |
 | `Site__GoogleVerificacao` | não | Código do Google Search Console (método "Tag HTML": só o valor de `content`). Vazio = sem a tag. |
 | `Site__LattesEdson` | não | Endereço do Currículo Lattes do Edson. Vazio = o link não aparece (página inicial e Sobre). |
 | `Site__ContatoEmail` | não | E-mail de contato exibido na política de privacidade e nos termos. |

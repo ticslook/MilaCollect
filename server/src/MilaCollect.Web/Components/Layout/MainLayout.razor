@@ -1,4 +1,5 @@
 ﻿@inherits LayoutComponentBase
+@inject IConfiguration Config
 
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
 
@@ -44,6 +45,10 @@ else
                             <a href="/pesquisas/nova">Nova pesquisa</a>
                             <a href="/convite">Aceitar convite</a>
                             <a href="/baixar">Baixar o app</a>
+                            @if (MilaCollect.Api.Admin.AdminService.IsAdmin(context.User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value, Config))
+                            {
+                                <a href="/admin">Administração</a>
+                            }
                             <a href="/conta/sair">Sair</a>
                         </div>
                     </details>

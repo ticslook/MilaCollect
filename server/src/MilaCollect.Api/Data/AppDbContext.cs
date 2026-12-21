@@ -15,6 +15,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Response> Responses => Set<Response>();
     public DbSet<MediaFile> MediaFiles => Set<MediaFile>();
     public DbSet<PublicLink> PublicLinks => Set<PublicLink>();
+    public DbSet<AdminEvent> AdminEvents => Set<AdminEvent>();
 
     /// <summary>Chaves do ASP.NET Data Protection (cookies sobrevivem aos reinícios do Render).</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -34,6 +35,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Email).HasMaxLength(320);
             e.Property(x => x.Name).HasMaxLength(200);
             e.Property(x => x.PictureUrl).HasMaxLength(1000);
+            e.Property(x => x.AppVersion).HasMaxLength(40);
+        });
+
+        b.Entity<AdminEvent>(e =>
+        {
+            e.HasIndex(x => x.CreatedAt);
+            e.Property(x => x.Kind).HasMaxLength(40);
+            e.Property(x => x.Actor).HasMaxLength(400);
+            e.Property(x => x.Target).HasMaxLength(400);
+            e.Property(x => x.Detail).HasMaxLength(1000);
         });
 
         b.Entity<RefreshToken>(e =>
@@ -96,6 +107,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.RespondentName).HasMaxLength(200);
             e.Property(x => x.DeviceId).HasMaxLength(64);
             e.Property(x => x.DeviceName).HasMaxLength(100);
+            e.Property(x => x.AppVersion).HasMaxLength(40);
             e.Property(x => x.Source).HasConversion<string>().HasMaxLength(16);
             e.HasOne(x => x.Form).WithMany().HasForeignKey(x => x.FormId).OnDelete(DeleteBehavior.Cascade);
         });

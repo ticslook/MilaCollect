@@ -119,6 +119,10 @@ public sealed class FormTrashCleanup(IServiceScopeFactory scopes, ILogger<FormTr
                 int total = 0, n;
                 do { n = await trash.PurgeExpiredAsync(time.GetUtcNow().UtcDateTime, stoppingToken); total += n; } while (n == 50);
                 if (total > 0) log.LogInformation("Lixeira: {Count} pesquisas apagadas de vez (mais de 30 dias)", total);
+                // Registro de eventos da administração: guarda um ano.
+                var eventos = await scope.ServiceProvider.GetRequiredService<MilaCollect.Api.Admin.EventLog>()
+                    .PurgeOldAsync(time.GetUtcNow().UtcDateTime, stoppingToken);
+                if (eventos > 0) log.LogInformation("Registro: {Count} eventos com mais de um ano apagados", eventos);
             }
             catch (OperationCanceledException) { return; }
             catch (Exception ex) { log.LogError(ex, "Falha na limpeza da lixeira de pesquisas"); }

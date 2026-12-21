@@ -1,0 +1,105 @@
+@page "/admin/usuarios"
+@attribute [Authorize]
+@inherits AdminBase
+
+<PageTitle>Usuários · Administração · MilaCollect</PageTitle>
+<HeadContent><meta name="robots" content="noindex" /></HeadContent>
+
+<div class="pagina painel">
+    <div class="container">
+        @if (!Permitido) { <NaoEncontrada /> }
+        else if (p is not null)
+        {
+            <AdminCabecalho Atual="/admin/usuarios" Titulo="Usuários" Ok="@Ok" Erro="@Erro"
+                            Descricao="Contas que entraram com o Google no site ou no app. Bloquear e encerrar sessões podem ser desfeitos; nada é apagado." />
+
+            <form class="adm-filtros" method="get" action="/admin/usuarios">
+                <label class="campo"><span>Buscar por nome ou e-mail</span><input type="search" name="q" value="@Busca" /></label>
+                <label class="campo"><span>Ordenar por</span>
+                    <select name="ordem">
+                        @foreach (var (valor, rotulo) in AdminService.OrdensUsuarios)
+                        {
+                            <option value="@valor" selected="@(valor == (Ordem ?? "recentes"))">@rotulo</option>
+                        }
+                    </select>
+                </label>
+                <button class="btn btn-principal btn-p" type="submit">Filtrar</button>
+            </form>
+
+            <p class="suave adm-total">@p.Total @(p.Total == 1 ? "conta" : "contas")@(string.IsNullOrWhiteSpace(Busca) ? "" : " encontradas")</p>
+            <div class="tabela-rolagem">
+                <table class="tabela tabela-admin">
+                    <thead><tr><th>Conta</th><th>Cadastro</th><th>Último acesso</th><th>Pesquisas</th><th>Respostas</th><th>App</th><th><span class="sr">Ações</span></th></tr></thead>
+                    <tbody>
+                        @foreach (var u in p.Itens)
+                        {
+                            var eu = u.Id == Me?.Id;
+                            <tr class="@(u.Bloqueada ? "adm-bloqueada" : null)">
+                                <td>
+                                    <strong>@u.Nome</strong>
+                                    <div class="suave adm-sub">
+                                        @u.Email
+                                        @if (u.Admin) { <span class="chip chip-claro">Admin</span> }
+                                        @if (u.Bloqueada) { <span class="chip chip-perigo">Bloqueada</span> }
+                                    </div>
+                                </td>
+                                <td>@Data(u.Cadastro)</td>
+                                <td>@Data(u.UltimoAcesso)</td>
+                                <td>@u.Pesquisas</td>
+                                <td>@Fmt.Inteiro(u.Respostas)@if (u.Enviadas > 0) { <div class="suave adm-sub">enviou @Fmt.Inteiro(u.Enviadas)</div> }</td>
+                                <td>@(u.AppVersao ?? "—")@if (u.AppVistoEm is not null) { <div class="suave adm-sub">@Data(u.AppVistoEm)</div> }</td>
+                                <td class="adm-acoes">
+                                    @if (!eu)
+                                    {
+                                        <details class="menu-acoes">
+                                            <summary class="btn btn-suave btn-p">Ações</summary>
+                                            <div class="menu-lista">
+                                                <form method="post" @formname="@($"sessoes-{u.Id}")" @onsubmit="() => AgirAsync(() => AdminSvc.EncerrarSessoesAsync(Me!, u.Id, Ct))">
+                                                    <AntiforgeryToken />
+                                                    <button type="submit" data-confirmar="Encerrar as sessões de @u.Nome no site e no app? A conta continua ativa; a pessoa só precisa entrar de novo.">Encerrar sessões</button>
+                                                </form>
+                                                @if (u.Bloqueada)
+                                                {
+                                                    <form method="post" @formname="@($"desbloquear-{u.Id}")" @onsubmit="() => AgirAsync(() => AdminSvc.DesbloquearAsync(Me!, u.Id, Ct))">
+                                                        <AntiforgeryToken />
+                                                        <button type="submit" data-confirmar="Desbloquear a conta de @u.Nome? Ela volta a entrar no site e no app.">Desbloquear</button>
+                                                    </form>
+                                                }
+                                                else
+                                                {
+                                                    <form method="post" @formname="@($"bloquear-{u.Id}")" @onsubmit="() => AgirAsync(() => AdminSvc.BloquearAsync(Me!, u.Id, Ct))" class="menu-perigo">
+                                                        <AntiforgeryToken />
+                                                        <button type="submit" data-confirmar="Bloquear a conta de @u.Nome (@u.Email)? Ela sai do site e do app e não consegue entrar nem sincronizar até ser desbloqueada. Pesquisas e respostas ficam como estão.">Bloquear</button>
+                                                    </form>
+                                                }
+                                            </div>
+                                        </details>
+                                    }
+                                    else
+                                    {
+                                        <span class="suave">Você</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <AdminPaginacao Numero="p.Numero" Paginas="p.Paginas" Link="ComPagina" />
+        }
+    </div>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "q")] public string? Busca { get; set; }
+    [SupplyParameterFromQuery(Name = "ordem")] public string? Ordem { get; set; }
+    [SupplyParameterFromQuery(Name = "pagina")] public int? PaginaQ { get; set; }
+
+    private AdminService.Pagina<AdminService.UsuarioLinha>? p;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!await AutorizarAsync()) return;
+        p = await AdminSvc.UsuariosAsync(Busca, Ordem, PaginaQ ?? 1, Ct);
+    }
+}

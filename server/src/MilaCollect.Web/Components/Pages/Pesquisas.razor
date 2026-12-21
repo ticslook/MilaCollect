@@ -3,7 +3,6 @@
 @inherits PainelBase
 @inject FormEditorService Editor
 @inject FormTrash Lixeira
-@inject IConfiguration Config
 
 <PageTitle>Minhas pesquisas · MilaCollect</PageTitle>
 <HeadContent><meta name="robots" content="noindex" /></HeadContent>
@@ -17,10 +16,6 @@
                 <p class="lead-p">Crie pesquisas aqui ou no app, acompanhe as respostas e trabalhe em equipe.</p>
             </div>
             <div class="acoes-p">
-                @if (MilaCollect.Api.Admin.AdminService.IsAdmin(Me?.Email, Config))
-                {
-                    <a class="btn btn-suave" href="/admin">Administração</a>
-                }
                 <form method="post" @formname="nova" @onsubmit="NovaAsync">
                     <AntiforgeryToken />
                     <button class="btn btn-principal" type="submit"><Icone Nome="editor" />Nova pesquisa</button>

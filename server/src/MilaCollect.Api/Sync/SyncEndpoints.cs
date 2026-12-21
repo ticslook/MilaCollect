@@ -35,12 +35,15 @@ public static class SyncEndpoints
 
     private static async Task<IResult> SyncAsync(SyncRequest body, ClaimsPrincipal principal, FormService forms,
         IMediaStorage storage, ILoggerFactory logs, IOptions<LimitsOptions> limitOptions, Dashboard.DashboardNotifier notifier,
-        CancellationToken ct)
+        HttpContext http, CancellationToken ct)
     {
         var limits = limitOptions.Value;
         var db = forms.Db;
         var me = await AuthEndpoints.FindUserAsync(principal, db, ct);
         if (me is null) return Results.Unauthorized();
+        // Versão do app (administração → Aplicativo). Salva junto com as respostas.
+        Admin.AppVersions.Record(me, http, Admin.AppVersions.SemVersao, substituir: false);
+        var appVersion = Admin.AppVersions.FromRequest(http);
 
         var clientFormId = (body.FormId ?? "").Trim();
         if (clientFormId.Length is 0 or > 100) return Error("pesquisa_invalida", "Identificador da pesquisa inválido.");
@@ -153,12 +156,14 @@ public static class SyncEndpoints
                 };
                 db.Responses.Add(entity);
                 Apply(entity, item);
+                entity.AppVersion = appVersion;
                 status = "criada";
             }
             else if (Utc(item.UpdatedAt) > entity.UpdatedAt)
             {
                 Apply(entity, item);
                 entity.ReceivedAt = DateTime.UtcNow;
+                entity.AppVersion = appVersion;
                 status = "atualizada";
             }
             else

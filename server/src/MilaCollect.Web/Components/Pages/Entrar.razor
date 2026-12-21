@@ -28,6 +28,10 @@
                     {
                         <p><strong>O login ainda não está disponível neste servidor.</strong> Volte em breve.</p>
                     }
+                    else if (Bloqueada)
+                    {
+                        <p class="msg msg-erro"><strong>Esta conta está bloqueada.</strong> Ela foi bloqueada pela administração do MilaCollect. Se acha que é um engano, escreva para o contato em <a href="/privacidade#contato">Privacidade</a>.</p>
+                    }
                     else if (Erro)
                     {
                         <p><strong>Não foi possível entrar.</strong> A conta Google precisa ter um e-mail. Tente de novo.</p>
@@ -44,6 +48,8 @@
 @code {
     [SupplyParameterFromQuery(Name = "indisponivel")] public string? IndisponivelQ { get; set; }
     [SupplyParameterFromQuery(Name = "erro")] public string? ErroQ { get; set; }
+    [SupplyParameterFromQuery(Name = "bloqueada")] public string? BloqueadaQ { get; set; }
+    private bool Bloqueada => !string.IsNullOrEmpty(BloqueadaQ);
     [SupplyParameterFromQuery(Name = "ReturnUrl")] public string? ReturnUrl { get; set; }
     private string Voltar => ReturnUrl is { Length: > 0 } r && r.StartsWith('/') && !r.StartsWith("//") ? r : "/pesquisas";
     private bool Indisponivel => !string.IsNullOrEmpty(IndisponivelQ);

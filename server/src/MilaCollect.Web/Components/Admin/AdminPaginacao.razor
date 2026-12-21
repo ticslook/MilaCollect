@@ -1,0 +1,15 @@
+@* "Anterior / Página X de Y / Próxima", mantendo busca e filtros. *@
+@if (Paginas > 1)
+{
+    <nav class="adm-paginacao" aria-label="Páginas">
+        @if (Numero > 1) { <a class="btn btn-suave btn-p" href="@Link(Numero - 1)">Anterior</a> }
+        <span>Página @Numero de @Paginas</span>
+        @if (Numero < Paginas) { <a class="btn btn-suave btn-p" href="@Link(Numero + 1)">Próxima</a> }
+    </nav>
+}
+
+@code {
+    [Parameter, EditorRequired] public int Numero { get; set; }
+    [Parameter, EditorRequired] public int Paginas { get; set; }
+    [Parameter, EditorRequired] public Func<int, string> Link { get; set; } = default!;
+}

@@ -38,7 +38,20 @@ public class AuthService
     private static readonly TimeSpan RenewMargin = TimeSpan.FromMinutes(2);
 
     // O servidor gratuito pode estar "dormindo": a primeira chamada leva até ~50 s.
-    internal static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(75) };
+    // User-Agent "MilaCollect/1.5.5 (Android 14)": o servidor guarda na sessão e a administração do site mostra
+    // quais versões do app ainda estão em uso (APKs até a 1.5.4 não mandam).
+    internal static readonly HttpClient Http = CreateHttp();
+
+    private static HttpClient CreateHttp()
+    {
+        var http = new HttpClient { Timeout = TimeSpan.FromSeconds(75) };
+        try
+        {
+            http.DefaultRequestHeaders.UserAgent.ParseAdd($"MilaCollect/{AppInfo.Current.VersionString} (Android {DeviceInfo.Current.VersionString})");
+        }
+        catch { }
+        return http;
+    }
 
     private readonly SemaphoreSlim _refreshLock = new(1, 1);
 
@@ -117,8 +130,10 @@ public class AuthService
             return false;
         }
 
-        if (Prop(result, "error") is { Length: > 0 })
-            throw new InvalidOperationException("O Google não confirmou a conta. Tente de novo.");
+        if (Prop(result, "error") is { Length: > 0 } erro)
+            throw new InvalidOperationException(erro == "conta_bloqueada"
+                ? "Esta conta foi bloqueada pela administração do MilaCollect. Se acha que é um engano, escreva para o contato da página Privacidade do site (milacollect.com/privacidade)."
+                : "O Google não confirmou a conta. Tente de novo.");
         var code = Prop(result, "code");
         if (string.IsNullOrEmpty(code))
             throw new InvalidOperationException("O servidor não devolveu a sessão. Tente de novo.");
