@@ -66,7 +66,6 @@ dotnet user-secrets --project src\MilaCollect.Web set "ConnectionStrings:Default
 | `Admin__Emails` | não | E-mails (separados por vírgula) das contas que veem a administração `/admin` (visão geral, usuários, pesquisas, aplicativo, armazenamento e registro; bloquear conta, encerrar sessões, desativar link e restaurar pesquisa). Vazio = ninguém; para os outros a página "não existe" (404). |
 | `Admin__LimiteBancoMb` / `Admin__LimiteMidiaGb` | não | Limites mostrados em Administração → Armazenamento (padrão 512 MB do Neon e 10 GB do B2; alerta acima de 80%). |
 | `Site__GoogleVerificacao` | não | Código do Google Search Console (método "Tag HTML": só o valor de `content`). Vazio = sem a tag. |
-| `Site__LattesEdson` | não | Endereço do Currículo Lattes do Edson. Vazio = o link não aparece (página inicial e Sobre). |
 | `Site__ContatoEmail` | não | E-mail de contato exibido na política de privacidade e nos termos. |
 | `Auth__LoginAntigo` | não | `true` (padrão) ainda aceita o login dos APKs 1.1/1.2, que recebem os tokens direto na URL `milacollect://`. Quando todos estiverem no APK 1.3 (código de uso único + PKCE), defina `false`. |
 | `Limites__RequestsPerMinute` | não | Envios por minuto de cada conta em sincronizar, publicar e convites. Padrão 60. |

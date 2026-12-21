@@ -1,5 +1,4 @@
 @page "/sobre"
-@inject IConfiguration Config
 
 <Seo Caminho="/sobre"
      Titulo="Sobre o MilaCollect: aplicativo de coleta de dados desenvolvido em Rondônia"
@@ -31,7 +30,7 @@
                 <p class="pessoa-papel">Desenvolvimento</p>
                 <h2 id="edson-nome">Edson Justino</h2>
                 <p>Bacharel em Sistemas de Informação, especialista em Gestão e Administração Pública e Gestão Ambiental, formado em Técnico em Agropecuária pela Escola Família Agrícola Pe. Ezequiel Ramin de Cacoal. Servidor da Agência de Defesa Sanitária Agrosilvopastoril do Estado de Rondônia (IDARON).</p>
-                @if (!string.IsNullOrWhiteSpace(Config["Site:LattesEdson"])) { <p class="pessoa-fonte">Fonte: <a href="@Config["Site:LattesEdson"]" target="_blank" rel="noopener">Currículo Lattes</a>.</p> }
+                <p class="pessoa-fonte">Fonte: <a href="https://busca-cv-lattes.cnpq.br/curriculo/2822347476866272" target="_blank" rel="noopener">Currículo Lattes</a>.</p>
             </div>
         </section>
     </article>
