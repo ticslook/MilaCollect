@@ -1006,3 +1006,18 @@ body > main { flex: 1 0 auto; }
 .painel h2.pv-indicadores { font-size: 1.15rem; margin: 6px 0 12px; padding-left: 12px; border-left: 4px solid var(--g700); }
 @media print { .painel h2.pv-indicadores { font-size: 12pt; margin: 6px 0 6px; break-after: avoid; page-break-after: avoid; } }
 .equipe-cartao .pessoa-dissertacao { margin-top: -4px; font-size: .92rem; }
+
+/* Administração (/admin) */
+.pv-kpi small { font-size: .8rem; color: var(--g100); opacity: .85; line-height: 1.35; }
+.adm-graficos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 4px 0 26px; }
+.adm-grafico h2 { font-size: 1.05rem; margin: 0; }
+.adm-grafico .suave { margin: 2px 0 6px; font-size: .85rem; }
+.tabela-admin td { font-size: .9rem; }
+.adm-sub { font-size: .8rem; margin-top: 2px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.adm-lixeira td { opacity: .6; }
+.painel .tabela-rolagem + h2.pv-indicadores { margin-top: 28px; }
+@media (max-width: 900px) { .adm-graficos { grid-template-columns: 1fr; } .adm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) {
+    .tabela-admin th, .tabela-admin td { display: table-cell !important; white-space: nowrap; }
+    .adm-kpis { grid-template-columns: 1fr; }
+}

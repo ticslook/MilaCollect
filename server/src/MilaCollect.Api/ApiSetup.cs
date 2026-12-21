@@ -70,6 +70,7 @@ public static class ApiSetup
         services.AddScoped<ResponseService>();
         services.AddScoped<PublicLinkService>();
         services.AddScoped<FormTrash>();
+        services.AddScoped<MilaCollect.Api.Admin.AdminService>();
         services.AddHostedService<FormTrashCleanup>();
         services.AddSingleton<Dashboard.DashboardNotifier>();
         services.AddScoped<Dashboard.DashboardService>();

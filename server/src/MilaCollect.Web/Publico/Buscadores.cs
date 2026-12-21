@@ -33,6 +33,7 @@ public static class Buscadores
             Disallow: /convite
             Disallow: /pesquisas
             Disallow: /r/
+            Disallow: /admin
 
             Sitemap: {b}/sitemap.xml
 
