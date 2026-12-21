@@ -113,14 +113,51 @@ public class SegurancaTests
 
     // ---------- Itens 1 e 2: site inteiro (sem banco) ----------
 
-    private sealed class Site : WebApplicationFactory<Program>
+    private sealed class Site(int? linkPublicoPorIp = null) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Development");
             builder.UseSetting("Database:MigrateOnStartup", "false");
             builder.UseSetting("Jwt:SigningKey", new string('k', 40));
+            if (linkPublicoPorIp is int n) builder.UseSetting("Limites:LinkPublicoPorIp", n.ToString());
         }
+    }
+
+    /// <summary>Envia pelo link público com o IP real (último do X-Forwarded-For) informado. JSON inválido de propósito:
+    /// o limite conta antes de ler o corpo, e o banco nem é consultado.</summary>
+    private static async Task<HttpStatusCode> EnviarAsync(HttpClient client, string slug, string xForwardedFor)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/public/{slug}/responses")
+        {
+            Content = new StringContent("{", Encoding.UTF8, "application/json")
+        };
+        request.Headers.TryAddWithoutValidation("X-Forwarded-For", xForwardedFor);
+        using var response = await client.SendAsync(request);
+        return response.StatusCode;
+    }
+
+    [Fact]
+    public async Task Evento_com_100_pessoas_no_mesmo_WiFi_nao_e_barrado()
+    {
+        // Plateia inteira atrás do mesmo IP (Wi-Fi do auditório): com o padrão (600 a cada 10 min) ninguém recebe 429.
+        using var site = new Site();
+        using var client = site.CreateClient();
+        for (int i = 0; i < 100; i++)
+            Assert.NotEqual(HttpStatusCode.TooManyRequests, await EnviarAsync(client, "evento", "198.51.100.7"));
+    }
+
+    [Fact]
+    public async Task Limite_do_link_publico_e_por_pesquisa()
+    {
+        // Limite baixo (configurável): a 11ª do mesmo IP na mesma pesquisa é barrada; outra pesquisa tem a sua cota.
+        using var site = new Site(linkPublicoPorIp: 10);
+        using var client = site.CreateClient();
+        for (int i = 0; i < 10; i++)
+            Assert.NotEqual(HttpStatusCode.TooManyRequests, await EnviarAsync(client, "pesquisa-a", "198.51.100.7"));
+        Assert.Equal(HttpStatusCode.TooManyRequests, await EnviarAsync(client, "pesquisa-a", "198.51.100.7"));
+        Assert.Equal(HttpStatusCode.TooManyRequests, await EnviarAsync(client, "PESQUISA-A", "198.51.100.7"));
+        Assert.NotEqual(HttpStatusCode.TooManyRequests, await EnviarAsync(client, "pesquisa-b", "198.51.100.7"));
     }
 
     [Fact]
@@ -139,22 +176,13 @@ public class SegurancaTests
     [Fact]
     public async Task X_Forwarded_For_inventado_nao_fura_o_limite_por_IP()
     {
-        using var site = new Site();
+        using var site = new Site(linkPublicoPorIp: 30);
         using var client = site.CreateClient();
         HttpStatusCode last = 0;
+        // O visitante inventa um IP diferente a cada envio; o proxy acrescenta o IP real (sempre o mesmo) no fim.
+        // Só o último conta (ForwardLimit = 1), então o limite de 30 envios vale mesmo assim.
         for (int i = 0; i < 31; i++)
-        {
-            using var request = new HttpRequestMessage(HttpMethod.Post, "/api/public/teste/responses")
-            {
-                // JSON inválido: o limite conta antes de ler o corpo, e o banco nem é consultado.
-                Content = new StringContent("{", Encoding.UTF8, "application/json")
-            };
-            // O visitante inventa um IP diferente a cada envio; o proxy acrescenta o IP real (sempre o mesmo) no fim.
-            // Só o último conta (ForwardLimit = 1), então o limite de 30 envios vale mesmo assim.
-            request.Headers.TryAddWithoutValidation("X-Forwarded-For", $"203.0.113.{i}, 198.51.100.7");
-            using var response = await client.SendAsync(request);
-            last = response.StatusCode;
-        }
+            last = await EnviarAsync(client, "teste", $"203.0.113.{i}, 198.51.100.7");
         Assert.Equal(HttpStatusCode.TooManyRequests, last);
     }
 

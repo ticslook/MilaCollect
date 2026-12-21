@@ -70,6 +70,7 @@ dotnet user-secrets --project src\MilaCollect.Web set "ConnectionStrings:Default
 | `Limites__RequestsPerMinute` | não | Envios por minuto de cada conta em sincronizar, publicar e convites. Padrão 60. |
 | `Limites__FormsPerAccount` | não | Pesquisas que uma conta pode ter como dona. Padrão 100. |
 | `Limites__MediaMegabytesPerAccount` | não | Fotos e áudios (MB) somados nas pesquisas de um dono. Padrão 5000. |
+| `Limites__LinkPublicoPorIp` | não | Envios pelo link público a cada 10 minutos, por IP e por pesquisa (num evento a plateia sai pelo mesmo Wi-Fi). Padrão 600. |
 | `Limites__MaxAnswersJsonChars` | não | Tamanho máximo das respostas de uma entrevista vinda do app. Padrão 524288. |
 
 **Domínios**: `milacollect.com` é o endereço principal. `www.milacollect.com`, `milacollect.com.br`,

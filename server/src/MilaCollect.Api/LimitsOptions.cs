@@ -21,5 +21,10 @@ public sealed class LimitsOptions
     /// <summary>Tamanho máximo das respostas de uma entrevista vindas do app (caracteres do JSON).</summary>
     public int MaxAnswersJsonChars { get; set; } = 512 * 1024;
 
+    /// <summary>Envios pelo link público a cada 10 minutos, por endereço de internet e por pesquisa
+    /// (Limites__LinkPublicoPorIp). Num evento, a plateia inteira sai pelo mesmo IP do Wi-Fi: 600 cobre um auditório.
+    /// As outras proteções continuam: campo invisível, tempo mínimo de 3 s, tamanho máximo, limite e prazo do link.</summary>
+    public int LinkPublicoPorIp { get; set; } = 600;
+
     public long MediaBytesPerAccount => Math.Max(1, MediaMegabytesPerAccount) * 1024L * 1024L;
 }

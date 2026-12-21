@@ -77,7 +77,7 @@ public static class ApiSetup
         // Enums como texto no JSON ("Owner", "Public"): mais legível para o app e para quem depura.
         services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
-        // Limites de taxa: link público por IP (30 envios a cada 10 min) e rotas da escrita por conta (padrão 60/min).
+        // Limites de taxa: link público por IP e por pesquisa (padrão 600 envios a cada 10 min) e rotas da escrita por conta (padrão 60/min).
         var limits = config.GetSection(LimitsOptions.Section).Get<LimitsOptions>() ?? new LimitsOptions();
         services.AddRateLimiter(o =>
         {
@@ -89,8 +89,11 @@ public static class ApiSetup
                     "Muitos envios seguidos. Espere alguns minutos e tente de novo."), ct);
             };
             o.AddPolicy(FormEndpoints.PublicRateLimit, http => RateLimitPartition.GetFixedWindowLimiter(
-                ClientIp(http),
-                _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(10), QueueLimit = 0 }));
+                ClientIp(http) + "|" + (http.GetRouteValue("slug") as string ?? "").ToLowerInvariant(),
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = Math.Max(10, limits.LinkPublicoPorIp), Window = TimeSpan.FromMinutes(10), QueueLimit = 0
+                }));
             // Login (site e app) e renovação de sessão: por IP (folga para uma turma inteira atrás do mesmo Wi-Fi).
             o.AddPolicy(AuthRateLimit, http => RateLimitPartition.GetFixedWindowLimiter(
                 ClientIp(http),
