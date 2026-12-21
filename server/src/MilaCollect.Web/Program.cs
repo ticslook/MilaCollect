@@ -61,8 +61,8 @@ app.UseAntiforgery();
 app.MapStaticAssets();
 app.MapMilaCollectApi();
 // Para os buscadores: robots.txt e sitemap.xml só com as páginas públicas (o endereço é sempre o principal).
-app.MapGet("/robots.txt", (IConfiguration config) => Results.Text(Buscadores.Robots(config), "text/plain; charset=utf-8"));
-app.MapGet("/sitemap.xml", (IConfiguration config) => Results.Text(Buscadores.Sitemap(config), "application/xml; charset=utf-8"));
+app.MapMethods("/robots.txt", ["GET", "HEAD"], (IConfiguration config) => Results.Text(Buscadores.Robots(config), "text/plain; charset=utf-8"));
+app.MapMethods("/sitemap.xml", ["GET", "HEAD"], (IConfiguration config) => Results.Text(Buscadores.Sitemap(config), "application/xml; charset=utf-8"));
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 
 await app.MigrateDatabaseAsync();
