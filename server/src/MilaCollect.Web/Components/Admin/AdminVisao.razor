@@ -16,17 +16,25 @@
                             Descricao="@($"Todas as contas e pesquisas do site. Dados de {Data(v.GeradoEm)}; recarregue a página para atualizar.")" />
 
             <section class="pv-kpis adm-kpis" aria-label="Indicadores">
-                <div class="pv-kpi"><span>Usuários:</span><strong>@Fmt.Inteiro(t.Usuarios)</strong><small>@t.UsuariosNovos7d novos e @t.UsuariosAtivos7d ativos em 7 dias@(t.Bloqueadas > 0 ? $" · {t.Bloqueadas} bloqueadas" : "")</small></div>
-                <div class="pv-kpi"><span>Pesquisas:</span><strong>@Fmt.Inteiro(t.Pesquisas)</strong><small>@t.PesquisasPublicas públicas · @t.PesquisasComEquipe com equipe · @t.LinksAtivos links ativos · @t.PesquisasNaLixeira na lixeira</small></div>
-                <div class="pv-kpi"><span>Respostas:</span><strong>@Fmt.Inteiro(t.Respostas)</strong><small>@t.RespostasHoje hoje · @t.Respostas7d em 7 dias · @t.Recusas recusas de consentimento</small></div>
+                <div class="pv-kpi"><span>Usuários:</span><strong>@Fmt.Inteiro(t.Usuarios)</strong><small>@N(t.UsuariosNovos7d, "novo", "novos") e @N(t.UsuariosAtivos7d, "ativo", "ativos") em 7 dias@(t.Bloqueadas > 0 ? $" · {N(t.Bloqueadas, "bloqueada", "bloqueadas")}" : "")</small></div>
+                <div class="pv-kpi"><span>Pesquisas:</span><strong>@Fmt.Inteiro(t.Pesquisas)</strong><small>@N(t.PesquisasPublicas, "pública", "públicas") · @t.PesquisasComEquipe com equipe · @N(t.LinksAtivos, "link ativo", "links ativos") · @t.PesquisasNaLixeira na lixeira</small></div>
+                <div class="pv-kpi"><span>Respostas:</span><strong>@Fmt.Inteiro(t.Respostas)</strong><small>@t.RespostasHoje hoje · @t.Respostas7d em 7 dias · @N(t.Recusas, "recusa", "recusas") de consentimento</small></div>
                 <div class="pv-kpi"><span>Aparelhos:</span><strong>@Fmt.Inteiro(t.Aparelhos)</strong><small>que já enviaram respostas pelo app</small></div>
             </section>
 
             <section class="cartao adm-bloco">
                 <h2>Origem das respostas</h2>
-                <div class="adm-origem" role="img" aria-label="@($"Aplicativo: {t.RespostasApp}; link: {t.RespostasLink}")">
-                    <span class="app" style="width:@Fmt.Css(100.0 * t.RespostasApp / origem)%"></span>
-                    <span class="link" style="width:@Fmt.Css(100.0 * t.RespostasLink / origem)%"></span>
+                <div class="adm-origem" role="group" aria-label="Origem das respostas">
+                    @if (t.RespostasApp > 0)
+                    {
+                        var dica = $"Aplicativo: {N(t.RespostasApp, "resposta", "respostas")} ({Fmt.Pct(100.0 * t.RespostasApp / origem)})";
+                        <span class="app" tabindex="0" aria-label="@dica" style="width:@Fmt.Css(100.0 * t.RespostasApp / origem)%"><span class="adm-dica" aria-hidden="true">@dica</span></span>
+                    }
+                    @if (t.RespostasLink > 0)
+                    {
+                        var dica = $"Link público: {N(t.RespostasLink, "resposta", "respostas")} ({Fmt.Pct(100.0 * t.RespostasLink / origem)})";
+                        <span class="link" tabindex="0" aria-label="@dica" style="width:@Fmt.Css(100.0 * t.RespostasLink / origem)%"><span class="adm-dica" aria-hidden="true">@dica</span></span>
+                    }
                 </div>
                 <p class="adm-legenda">
                     <span><i class="app"></i>Aplicativo: <strong>@Fmt.Inteiro(t.RespostasApp)</strong> (@Fmt.Pct(100.0 * t.RespostasApp / origem))</span>
@@ -38,7 +46,7 @@
                 <section class="cartao adm-grafico">
                     <h2>Cadastros por dia</h2>
                     <p class="suave">Últimos 30 dias (horário de Rondônia)</p>
-                    <GraficoColunas Barras="v.CadastrosPorDia" Descricao="Cadastros por dia nos últimos 30 dias" />
+                    <GraficoColunas Barras="v.CadastrosPorDia" Descricao="Cadastros por dia nos últimos 30 dias" Singular="cadastro" Plural="cadastros" />
                 </section>
                 <section class="cartao adm-grafico">
                     <h2>Respostas por dia</h2>
@@ -52,6 +60,8 @@
 
 @code {
     private AdminService.Visao? v;
+
+    private static string N(int n, string singular, string plural) => $"{Fmt.Inteiro(n)} {(n == 1 ? singular : plural)}";
 
     protected override async Task OnInitializedAsync()
     {

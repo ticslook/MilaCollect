@@ -1028,7 +1028,13 @@ body > main { flex: 1 0 auto; }
 .adm-bloco { margin-bottom: 18px; }
 .adm-bloco h2 { font-size: 1.05rem; margin: 0 0 10px; }
 .adm-bloco p { margin: 8px 0; }
-.adm-origem { display: flex; height: 16px; border-radius: 999px; overflow: hidden; background: var(--surface); }
+.adm-origem { display: flex; height: 16px; border-radius: 999px; background: var(--surface); }
+.adm-origem > span { position: relative; outline: none; min-width: 6px; }
+.adm-origem > span:first-child { border-radius: 999px 0 0 999px; }
+.adm-origem > span:last-child { border-radius: 0 999px 999px 0; }
+.adm-origem > span:only-child { border-radius: 999px; }
+.adm-origem > span:hover, .adm-origem > span:focus { filter: brightness(.85); }
+.adm-origem > span:hover .adm-dica, .adm-origem > span:focus .adm-dica { opacity: 1; visibility: visible; }
 .adm-origem .app, .adm-legenda i.app { background: var(--g700); }
 .adm-origem .link, .adm-legenda i.link { background: var(--g300); }
 .adm-legenda { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: .9rem; }
@@ -1060,3 +1066,19 @@ body > main { flex: 1 0 auto; }
 .adm-mini th, .adm-mini td { padding: 6px 10px; }
 .adm-categoria { font-size: .78rem; word-break: break-all; max-width: 220px; }
 .tabela-admin .chip { margin-left: 4px; font-size: .72rem; padding: 2px 9px; }
+
+/* Balão das colunas (GraficoColunas e barra de origem): mouse, toque ou Tab mostram rótulo e valor. */
+.gc-col { cursor: default; outline: none; }
+.gc-col::before { content: ""; position: absolute; inset: 0 -2px; border-radius: 6px; }
+.gc-col:hover .gc-barra:not(.zero), .gc-col:focus .gc-barra:not(.zero) { background: var(--g900); }
+.gc-col:hover .gc-barra.zero, .gc-col:focus .gc-barra.zero { background: var(--g300); }
+.gc-col:focus-visible::before { box-shadow: 0 0 0 2px var(--g300); }
+.gc-dica, .adm-dica { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); z-index: 5; white-space: nowrap;
+    background: var(--g900); color: var(--branco); font-size: .78rem; font-weight: 600; line-height: 1.2; padding: 6px 10px; border-radius: 8px;
+    box-shadow: 0 6px 18px rgba(5, 31, 32, .22); pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .12s; }
+.gc-dica { bottom: auto; top: 0; transform: translate(-50%, calc(-100% - 4px)); }
+.gc-ini .gc-dica { left: 0; transform: translate(0, calc(-100% - 4px)); }
+.gc-fim .gc-dica { left: auto; right: 0; transform: translate(0, calc(-100% - 4px)); }
+.gc-col:hover .gc-dica, .gc-col:focus .gc-dica { opacity: 1; visibility: visible; }
+.gc-col:hover .gc-valor, .gc-col:focus .gc-valor { visibility: hidden; }
+@media print { .gc-dica, .adm-dica { display: none !important; } }

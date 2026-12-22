@@ -100,7 +100,17 @@ public class AdministracaoTests
         var ativa = new Form { OwnerId = ana.Id, Title = "Ativa", Code = "AAA-01", Visibility = FormVisibility.Public };
         var apagada = new Form { OwnerId = ana.Id, Title = "Apagada", Code = "BBB-02", DeletedAt = DateTime.UtcNow };
         db.Forms.AddRange(ativa, apagada);
+        // O dono também tem a linha dele na equipe: "com equipe" só conta quem tem mais alguém.
+        db.FormMembers.Add(new FormMember { FormId = ativa.Id, UserId = ana.Id, Role = FormRole.Owner });
+        db.FormMembers.Add(new FormMember { FormId = apagada.Id, UserId = ana.Id, Role = FormRole.Owner });
         db.FormMembers.Add(new FormMember { FormId = ativa.Id, UserId = bia.Id, Role = FormRole.Interviewer });
+        var soDono = new Form { OwnerId = ana.Id, Title = "Só do dono", Code = "CCC-03" };
+        db.Forms.Add(soDono);
+        db.FormMembers.Add(new FormMember { FormId = soDono.Id, UserId = ana.Id, Role = FormRole.Owner });
+        var lotado = new Form { OwnerId = ana.Id, Title = "Link lotado", Code = "DDD-04" };
+        db.Forms.Add(lotado);
+        db.PublicLinks.Add(new PublicLink { FormId = lotado.Id, Slug = "lotado", MaxResponses = 1 });
+        db.Responses.Add(new Response { FormId = lotado.Id, ResponseUid = Guid.NewGuid(), Source = ResponseSource.Link });
         db.PublicLinks.Add(new PublicLink { FormId = ativa.Id, Slug = "evento" });
         for (int i = 0; i < 3; i++)
             db.Responses.Add(new Response
@@ -123,17 +133,17 @@ public class AdministracaoTests
 
         Assert.Equal(3, v.Totais.Usuarios);
         Assert.Equal(1, v.Totais.UsuariosNovos7d);
-        Assert.Equal(1, v.Totais.Pesquisas);
+        Assert.Equal(3, v.Totais.Pesquisas);
         Assert.Equal(1, v.Totais.PesquisasNaLixeira);
         Assert.Equal(1, v.Totais.PesquisasPublicas);
-        Assert.Equal(1, v.Totais.PesquisasComEquipe);
-        Assert.Equal(1, v.Totais.LinksAtivos);
-        Assert.Equal(4, v.Totais.Respostas);
-        Assert.Equal(1, v.Totais.RespostasLink);
+        Assert.Equal(1, v.Totais.PesquisasComEquipe);   // a "Só do dono" não conta
+        Assert.Equal(1, v.Totais.LinksAtivos);          // o link lotado não conta
+        Assert.Equal(5, v.Totais.Respostas);
+        Assert.Equal(2, v.Totais.RespostasLink);
         Assert.Equal(1, v.Totais.Recusas);
         Assert.Equal(1, v.Totais.Aparelhos);
         Assert.Equal(30, v.RespostasPorDia.Count);
-        Assert.Equal(4, v.RespostasPorDia.Sum(b => b.Count));
+        Assert.Equal(5, v.RespostasPorDia.Sum(b => b.Count));
     }
 
     [Fact]
@@ -145,8 +155,8 @@ public class AdministracaoTests
         var todos = await s.UsuariosAsync(null, "nome", 1, CancellationToken.None);
         Assert.Equal(["Admin", "Ana", "Bia"], todos.Itens.Select(u => u.Nome).ToArray());
         var ana = todos.Itens.Single(u => u.Nome == "Ana");
-        Assert.Equal(1, ana.Pesquisas);      // a da lixeira não conta
-        Assert.Equal(3, ana.Respostas);
+        Assert.Equal(3, ana.Pesquisas);      // a da lixeira não conta
+        Assert.Equal(4, ana.Respostas);
         Assert.Equal(3, todos.Itens.Single(u => u.Nome == "Bia").Enviadas);
         Assert.True(todos.Itens.Single(u => u.Nome == "Admin").Admin);
 
@@ -161,14 +171,19 @@ public class AdministracaoTests
         var s = Servico(c.Db);
 
         var todas = await s.PesquisasAsync(null, null, null, 1, CancellationToken.None);
-        Assert.Equal(2, todas.Total);
-        Assert.Equal("ativo", todas.Itens.Single(f => f.Titulo == "Ativa").LinkSituacao);
+        Assert.Equal(4, todas.Total);
+        var ativa = todas.Itens.Single(f => f.Titulo == "Ativa");
+        Assert.Equal("ativo", ativa.LinkSituacao);
+        Assert.Equal(1, ativa.Membros);                // só a Bia; o dono não conta
+        Assert.Equal(0, todas.Itens.Single(f => f.Titulo == "Só do dono").Membros);
+        Assert.Equal("encerrado (limite de respostas)", todas.Itens.Single(f => f.Titulo == "Link lotado").LinkSituacao);
 
         var lixeira = await s.PesquisasAsync(null, "lixeira", null, 1, CancellationToken.None);
         Assert.Equal("Apagada", Assert.Single(lixeira.Itens).Titulo);
 
-        var porDono = await s.PesquisasAsync("ana@", "ativas", null, 1, CancellationToken.None);
-        Assert.Equal("Ativa", Assert.Single(porDono.Itens).Titulo);
+        var porCodigo = await s.PesquisasAsync("aaa-01", "ativas", null, 1, CancellationToken.None);
+        Assert.Equal("Ativa", Assert.Single(porCodigo.Itens).Titulo);
+        Assert.Equal(3, (await s.PesquisasAsync("ana@", "ativas", null, 1, CancellationToken.None)).Total);
     }
 
     [Fact]
@@ -221,9 +236,9 @@ public class AdministracaoTests
         var s = Servico(c.Db);
 
         await s.AlterarLinkAsync(c.Admin, c.Ativa.Id, false, CancellationToken.None);
-        Assert.False(c.Db.PublicLinks.Single().IsOpen);
+        Assert.False(c.Db.PublicLinks.Single(l => l.FormId == c.Ativa.Id).IsOpen);
         await s.AlterarLinkAsync(c.Admin, c.Ativa.Id, true, CancellationToken.None);
-        Assert.True(c.Db.PublicLinks.Single().IsOpen);
+        Assert.True(c.Db.PublicLinks.Single(l => l.FormId == c.Ativa.Id).IsOpen);
         await Assert.ThrowsAsync<AdminException>(() => s.AlterarLinkAsync(c.Admin, c.Apagada.Id, false, CancellationToken.None));
 
         await s.RestaurarAsync(c.Admin, c.Apagada.Id, CancellationToken.None);

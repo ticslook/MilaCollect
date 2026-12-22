@@ -1,14 +1,18 @@
-@* Colunas verticais (dias, faixas de valores, horários). Com muitas colunas, só alguns rótulos aparecem. *@
+@* Colunas verticais (dias, faixas de valores, horários). Com muitas colunas, só alguns rótulos aparecem.
+   Ao passar o mouse, tocar ou focar (Tab) uma coluna, um balão mostra o rótulo e o valor dela. *@
 @using MilaCollect.Api.Dashboard
-<div class="gc" style="--n:@Barras.Count" role="img" aria-label="@Descricao">
+<div class="gc" style="--n:@Barras.Count" role="group" aria-label="@Descricao">
     <div class="gc-area">
         @for (int i = 0; i < Barras.Count; i++)
         {
             var b = Barras[i];
             var altura = Max <= 0 ? 0 : 100.0 * b.Count / Max;
-            <div class="gc-col" title="@($"{b.Label}: {b.Count}")">
-                @if (b.Count > 0 && Barras.Count <= 16) { <span class="gc-valor">@b.Count</span> }
+            var texto = $"{b.Label}: {Quantidade(b.Count)}";
+            var lado = Barras.Count < 3 ? null : i < Barras.Count / 4 ? "gc-ini" : i >= Barras.Count - Barras.Count / 4 ? "gc-fim" : null;
+            <div class="gc-col @lado" tabindex="0" aria-label="@texto">
+                @if (b.Count > 0 && Barras.Count <= 16) { <span class="gc-valor" aria-hidden="true">@b.Count</span> }
                 <span class="gc-barra @(b.Count == 0 ? "zero" : null)" style="height:@Fmt.Css(Math.Max(altura, b.Count > 0 ? 3 : 0))%"></span>
+                <span class="gc-dica" aria-hidden="true">@texto</span>
             </div>
         }
     </div>
@@ -23,6 +27,11 @@
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<DashboardBar> Barras { get; set; } = [];
     [Parameter] public string Descricao { get; set; } = "Gráfico de colunas";
+    /// <summary>Unidade do valor no balão (singular e plural).</summary>
+    [Parameter] public string Singular { get; set; } = "resposta";
+    [Parameter] public string Plural { get; set; } = "respostas";
+
+    private string Quantidade(int n) => $"{Fmt.Inteiro(n)} {(n == 1 ? Singular : Plural)}";
 
     private int Max => Barras.Count == 0 ? 0 : Barras.Max(b => b.Count);
     /// <summary>Até 8 rótulos visíveis.</summary>

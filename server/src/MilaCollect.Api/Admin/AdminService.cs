@@ -67,9 +67,11 @@ public sealed class AdminService(AppDbContext db, IConfiguration config, ContaSt
             await users.CountAsync(u => u.BlockedAt != null, ct),
             await forms.CountAsync(f => f.DeletedAt == null, ct),
             await forms.CountAsync(f => f.DeletedAt == null && f.Visibility == FormVisibility.Public, ct),
-            await forms.CountAsync(f => f.DeletedAt == null && db.FormMembers.Any(m => m.FormId == f.Id), ct),
+            // "Com equipe" = pelo menos uma pessoa além do dono (o dono também tem a linha dele em FormMembers).
+            await forms.CountAsync(f => f.DeletedAt == null && db.FormMembers.Any(m => m.FormId == f.Id && m.UserId != f.OwnerId), ct),
             await forms.CountAsync(f => f.DeletedAt != null, ct),
-            await forms.CountAsync(f => f.DeletedAt == null && db.PublicLinks.Any(l => l.FormId == f.Id && l.IsOpen && (l.ClosesAt == null || l.ClosesAt > agora)), ct),
+            await forms.CountAsync(f => f.DeletedAt == null && db.PublicLinks.Any(l => l.FormId == f.Id && l.IsOpen && (l.ClosesAt == null || l.ClosesAt > agora)
+                && (l.MaxResponses == null || db.Responses.Count(r => r.FormId == f.Id && r.Source == ResponseSource.Link) < l.MaxResponses)), ct),
             await responses.CountAsync(ct),
             await responses.CountAsync(r => r.ReceivedAt >= inicioHoje, ct),
             await responses.CountAsync(r => r.ReceivedAt >= semana, ct),
@@ -169,8 +171,9 @@ public sealed class AdminService(AppDbContext db, IConfiguration config, ContaSt
             Dono = f.Owner!.Name, DonoEmail = f.Owner.Email,
             Respostas = db.Responses.Count(r => r.FormId == f.Id),
             Ultima = db.Responses.Where(r => r.FormId == f.Id).Max(r => (DateTime?)r.ReceivedAt),
-            Membros = db.FormMembers.Count(m => m.FormId == f.Id),
-            Link = db.PublicLinks.Where(l => l.FormId == f.Id).Select(l => new { l.Slug, l.IsOpen, l.ClosesAt }).FirstOrDefault()
+            Membros = db.FormMembers.Count(m => m.FormId == f.Id && m.UserId != f.OwnerId),
+            Link = db.PublicLinks.Where(l => l.FormId == f.Id).Select(l => new { l.Slug, l.IsOpen, l.ClosesAt, l.MaxResponses }).FirstOrDefault(),
+            PeloLink = db.Responses.Count(r => r.FormId == f.Id && r.Source == ResponseSource.Link)
         });
         linhas = ordem switch
         {
@@ -183,7 +186,8 @@ public sealed class AdminService(AppDbContext db, IConfiguration config, ContaSt
         return new Pagina<PesquisaLinha>(itens.Select(x => new PesquisaLinha(x.Id, string.IsNullOrWhiteSpace(x.Title) ? "Sem título" : x.Title,
             x.Code, x.Dono, x.DonoEmail, x.CurrentVersion, x.Visibility == FormVisibility.Public, x.DeletedAt is not null, x.DeletedAt,
             x.Membros, x.Respostas, x.Ultima, x.Link?.Slug,
-            x.Link is null ? "" : !x.Link.IsOpen ? "desativado" : x.Link.ClosesAt is DateTime c && c <= agora ? "encerrado (prazo)" : "ativo",
+            x.Link is null ? "" : !x.Link.IsOpen ? "desativado" : x.Link.ClosesAt is DateTime c && c <= agora ? "encerrado (prazo)"
+                : x.Link.MaxResponses is int max && x.PeloLink >= max ? "encerrado (limite de respostas)" : "ativo",
             x.Link is { IsOpen: false }, x.CreatedAt)).ToList(), total, pagina);
     }
 
